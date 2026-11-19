@@ -398,7 +398,9 @@ object HermesInstaller {
             export HERMES_HOME=/root/.hermes
             mkdir -p /root/.hermes
             curl -fsSL ${ComponentManifest.HERMES_INSTALL_URL} -o /tmp/hermes-install.sh
-            sh /tmp/hermes-install.sh --channel ${ComponentManifest.HERMES_CHANNEL} \
+            # 官方 install.sh 使用 bash 专有语法（for ((...)) / [[ ]]），
+            # 必须用 bash 执行；用 sh(dash) 会报 "Bad for loop variable"。
+            bash /tmp/hermes-install.sh --channel ${ComponentManifest.HERMES_CHANNEL} \
               --skip-browser --skip-computer-use --non-interactive
             echo HERMES_INSTALL_OK
         """.trimIndent()
