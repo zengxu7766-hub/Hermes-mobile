@@ -323,14 +323,27 @@ object HermesInstaller {
                 export DEBIAN_PRIORITY=critical
                 export UCF_FORCE_CONFFOLD=1
                 export NEEDRESTART_MODE=a
+                export TMPDIR=/tmp
+                export TMP=/tmp
                 export PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
-                # 参考 Complete Linux Installer 的权限修复与 apt 沙箱配置
+                # ---- 参考 Complete Linux Installer 的 dpkg/apt 兼容配置 ----
+                mkdir -p /usr/sbin /usr/local/bin /usr/local/sbin /var/lib/dbus /etc/apt/apt.conf.d /etc/dpkg/dpkg.cfg.d
+                chmod 755 /usr /usr/local /usr/bin /usr/sbin /bin /sbin /etc 2>/dev/null || true
+                chmod -R 755 /usr/lib/cargo /usr/libexec 2>/dev/null || true
                 chmod -R 777 /var/lib/dpkg /var/cache /tmp /var/tmp 2>/dev/null || true
-                chmod 777 /usr /etc 2>/dev/null || true
-                rm -rf /var/lib/dpkg/*-old /var/lib/dpkg/*-new /etc/*.lock /etc/*.PID /etc/*~ /etc/apt/sources.list.d/* 2>/dev/null || true
-                mkdir -p /usr/sbin /etc/apt/apt.conf.d /var/lib/dbus
+                # 清理上次失败残留的半安装状态与 .dpkg-new 临时文件
+                rm -rf /var/lib/dpkg/*-old /var/lib/dpkg/*-new /var/lib/dpkg/lock* \
+                  /usr/bin/*.dpkg-new /usr/lib/*.dpkg-new /etc/*.lock /etc/*.PID /etc/*~ 2>/dev/null || true
                 printf '#!/bin/sh\nexit 101\n' > /usr/sbin/policy-rc.d && chmod 755 /usr/sbin/policy-rc.d
                 [ -x /usr/bin/systemctl ] || { printf '#!/bin/sh\nexit 0\n' > /usr/bin/systemctl; chmod 755 /usr/bin/systemctl; }
+                # dpkg 强制选项：Android/PRoot 无真正 chown 语义，必须 force-all 等
+                echo force-all > /etc/dpkg/dpkg.cfg.d/00-hermes
+                echo force-unsafe-io >> /etc/dpkg/dpkg.cfg.d/00-hermes
+                echo force-overwrite >> /etc/dpkg/dpkg.cfg.d/00-hermes
+                echo force-confold >> /etc/dpkg/dpkg.cfg.d/00-hermes
+                echo force-confdef >> /etc/dpkg/dpkg.cfg.d/00-hermes
+                echo force-depends >> /etc/dpkg/dpkg.cfg.d/00-hermes
+                # apt 源（Ubuntu 26.04 = resolute，ARM ports）
                 echo 'deb $repo $codename main restricted universe multiverse' > /etc/apt/sources.list
                 echo 'deb $repo $codename-updates main restricted universe multiverse' >> /etc/apt/sources.list
                 echo 'deb $repo $codename-security main restricted universe multiverse' >> /etc/apt/sources.list
@@ -342,10 +355,11 @@ object HermesInstaller {
                 dpkg --configure -a 2>/dev/null || true
                 apt-get update -o APT::Sandbox::User=root -o Acquire::http::Pipeline-Depth=0 -o Acquire::PDiffs=false
                 apt-get install -y --no-install-recommends -o APT::Sandbox::User=root \
-                  -o Dpkg::Options::="--force-unsafe-io" -o Dpkg::Options::="--force-overwrite" \
-                  -o Dpkg::Options::="--force-confdef" -o Dpkg::Options::="--force-confold" \
-                  -o Dpkg::Use-Pty=0 \
+                  -o Dpkg::Options::="--force-all" -o Dpkg::Options::="--force-unsafe-io" \
+                  -o Dpkg::Options::="--force-overwrite" -o Dpkg::Options::="--force-confdef" \
+                  -o Dpkg::Options::="--force-confold" -o Dpkg::Use-Pty=0 \
                   coreutils ca-certificates curl wget git python3 python3-venv xz-utils unzip procps net-tools
+                dpkg --configure -a 2>/dev/null || true
                 rm -f /etc/*.lock /etc/*.PID /etc/*~
                 echo HERMES_BOOTSTRAP_OK
             """.trimIndent()
