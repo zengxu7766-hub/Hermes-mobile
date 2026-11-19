@@ -1,4 +1,5 @@
 import java.net.URI
+import java.security.MessageDigest
 import java.util.Properties
 
 plugins {
@@ -106,7 +107,7 @@ tasks.register("collectReleaseDependencyMetadata") {
         val artifacts = configurations.getByName("bootstrapReleaseRuntimeClasspath").resolvedConfiguration.resolvedArtifacts
         val records = artifacts.sortedBy { it.moduleVersion.id.toString() + it.name }.map { artifact ->
             val id = artifact.moduleVersion.id
-            val hash = java.security.MessageDigest.getInstance("SHA-256").digest(artifact.file.readBytes())
+            val hash = MessageDigest.getInstance("SHA-256").digest(artifact.file.readBytes())
                 .joinToString("") { "%02x".format(it) }
             listOf(id.group, id.name, id.version, artifact.extension, hash).joinToString("\t")
         }.distinct()
