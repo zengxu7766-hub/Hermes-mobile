@@ -119,7 +119,7 @@ internal class EnvironmentChecks(private val context: Context,
         } else item(AppText.get(R.string.ui_python_dependencies), EnvironmentCheckStatus.ATTENTION,
             AppText.get(R.string.ui_installation_launch_files_and_maintenance_conditions_must_pass_first))
         val sameImage = installed && bundled?.optString("kind") == "complete" &&
-            marker?.optString("sha256") == bundled.optString("sha256")
+            legacyMarker?.optString("sha256") == bundled.optString("sha256")
         val required = bundled?.optLong("unpackedBytes", 0)?.takeIf { it in 1..12L * 1024 * 1024 * 1024 }
             ?.let { it * 2 + 64L * 1024 * 1024 }
         val enoughSpace = required != null && context.filesDir.usableSpace >= required

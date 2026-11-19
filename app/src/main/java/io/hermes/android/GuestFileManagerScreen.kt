@@ -21,6 +21,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 /** 沙箱文件管理器：浏览 guest Ubuntu 内文件，点击文本文件查看/编辑。 */
+@OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
 @Composable internal fun GuestFileManagerScreen(modifier: Modifier = Modifier) {
     val context = androidx.compose.ui.platform.LocalContext.current
     var dir by remember { mutableStateOf("/root") }
