@@ -11,10 +11,10 @@ import okhttp3.Request
 import org.apache.commons.compress.archivers.tar.TarArchiveInputStream
 import org.json.JSONObject
 import java.io.File
-import java.io.GZIPInputStream
 import java.io.RandomAccessFile
 import java.security.MessageDigest
 import java.util.concurrent.TimeUnit
+import java.util.zip.GZIPInputStream
 
 /**
  * 分步安装引擎：把 Hermes 运行环境装进 App 私有目录。
@@ -259,6 +259,7 @@ object HermesInstaller {
         updateStep(s) { it.copy(running = true, detail = "安装基础依赖（curl / git / python3）", progress = -1) }
         val marker = File(rootfsRoot(context.filesDir), ".hermes-bootstrap.json")
         if (!marker.isFile) {
+          coroutineScope {
             val runtime = BootstrapRuntime(context)
             val script = """
                 set -e
@@ -287,6 +288,7 @@ object HermesInstaller {
                 reader.cancel()
             }
             marker.writeText(JSONObject().put("installedAt", System.currentTimeMillis()).toString())
+          }
         }
         updateStep(s) { it.copy(running = false, completed = true, detail = "基础依赖就绪") }
         log("BOOTSTRAP ok")
@@ -295,6 +297,7 @@ object HermesInstaller {
     private suspend fun stepInstallHermes(context: Context) = withContext(Dispatchers.IO) {
         val s = Step.HERMES
         updateStep(s) { it.copy(running = true, detail = "安装 Hermes 核心（可能需要 10-30 分钟）", progress = -1) }
+        coroutineScope {
         val runtime = BootstrapRuntime(context)
         val script = """
             set -e
@@ -307,7 +310,7 @@ object HermesInstaller {
             echo HERMES_INSTALL_OK
         """.trimIndent()
         val process = runtime.processBuilder("/bin/sh", "-c", script).start()
-        val reader = kotlinx.coroutines.async(Dispatchers.IO) {
+        val reader = async(Dispatchers.IO) {
             process.inputStream.bufferedReader().useLines { lines ->
                 lines.forEach { line ->
                     log(line)
@@ -332,6 +335,7 @@ object HermesInstaller {
         }
         updateStep(s) { it.copy(running = false, completed = true, progress = 100, detail = "Hermes 核心已安装") }
         log("HERMES install ok")
+        }
     }
 
     private suspend fun stepVerify(context: Context) = withContext(Dispatchers.IO) {

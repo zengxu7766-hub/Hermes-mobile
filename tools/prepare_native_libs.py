@@ -1,137 +1,34 @@
 #!/usr/bin/env python3
-"""Prepare PRoot native libraries for Hermes Mobile.
+"""Compile the two manager-owned native launchers with the Android NDK.
 
-Downloads pinned Termux .deb packages (proot + its dependencies), extracts the
-shared objects / PIE executables into an Android jniLibs arm64-v8a directory,
-then cross-compiles the two manager-owned launchers with the Android NDK.
+The PRoot shared objects (libproot.so, loaders, libtalloc.so, libandroid-shmem.so)
+are vendored in app/src/main/jniLibs/arm64-v8a/ and shipped directly. They come
+from the Complete Linux Installer project, built from the Termux proot / libandroid-shmem
+/ talloc sources (GPL-2.0 / BSD / LGPL-3.0; see NATIVE-LICENSES.md).
 
-The output directory is passed to Gradle via -PnativeLibsDir. All downloads are
-SHA256-verified against the pins in this file. This script is designed to run
-inside GitHub Actions; NDK compilation is the only step that cannot run on the
-host developer machine without the SDK.
+This script only cross-compiles process_runner.c and terminal_runner.c into the
+output jniLibs directory, alongside copies of the vendored libraries. Output is
+passed to Gradle via -PnativeLibsDir.
 """
 from __future__ import annotations
 
 import argparse
 import hashlib
-import io
-import lzma
 import os
-import shutil
 import subprocess
-import tarfile
-import urllib.request
 from pathlib import Path
 
-# Pinned from the Termux stable aarch64 repository. Update together with the
-# SHA256 values; the proot loader is bundled as a separate PIE executable.
-PACKAGES = {
-    "proot": {
-        "deb": "https://packages.termux.dev/apt/termux-main/pool/main/p/proot/proot_5.1.107.102_aarch64.deb",
-        "sha256": "10a394b585c2fc2b2c8502544f4e5f1be581dc8bfff79e8ba62f16207423e030",
-        # deb member path -> output .so name
-        "extract": {
-            "usr/bin/proot": "libproot.so",
-            "usr/libexec/proot/loader": "libproot-loader.so",
-            "usr/libexec/proot/loader32": "libproot-loader32.so",
-        },
-    },
-    "libtalloc": {
-        "deb": "https://packages.termux.dev/apt/termux-main/pool/main/libt/libtalloc/libtalloc_2.5.0_aarch64.deb",
-        "sha256": "556591f43bb773ad8777e1a29522640866a55f95dab71914418b94a8c58ad5a7",
-        "extract": {"usr/lib/libtalloc.so.2.5.0": "libtalloc.so.2"},
-    },
-    "libandroid-shmem": {
-        "deb": "https://packages.termux.dev/apt/termux-main/pool/main/liba/libandroid-shmem/libandroid-shmem_0.7_aarch64.deb",
-        "sha256": "0da3a24d558b93c92bcf8d611e0826a99ff96e396b148e6cdf33b47c47c57ff6",
-        "extract": {"usr/lib/libandroid-shmem.so": "libandroid-shmem.so"},
-    },
-}
-
-TERMUX_PREFIX = "data/data/com.termux/files/"
+ROOT = Path(__file__).resolve().parents[1]
+NDK_VERSION = "27.0.12077973"
+VENDORED = ROOT / "app" / "src" / "main" / "jniLibs"
 
 
 def sha256(data: bytes) -> str:
     return hashlib.sha256(data).hexdigest()
 
 
-def fetch(url: str, expected: str, cache: Path) -> bytes:
-    cache.parent.mkdir(parents=True, exist_ok=True)
-    if cache.is_file():
-        data = cache.read_bytes()
-        if sha256(data) == expected:
-            return data
-    req = urllib.request.Request(url, headers={"User-Agent": "hermes-mobile-native-prep"})
-    with urllib.request.urlopen(req, timeout=120) as r:
-        data = r.read()
-    actual = sha256(data)
-    if actual != expected:
-        raise ValueError(f"sha256 mismatch for {url}: expected {expected}, got {actual}")
-    cache.write_bytes(data)
-    return data
-
-
-def ar_members(data: bytes):
-    """Parse a Unix ar archive (.deb), yielding (name, payload)."""
-    if data[:8] != b"!<arch>\n":
-        raise ValueError("not an ar archive")
-    pos = 8
-    while pos + 60 <= len(data):
-        header = data[pos:pos + 60]
-        name = header[:16].decode("ascii", "replace").strip().rstrip("/")
-        size = int(header[48:58].decode("ascii").strip())
-        payload = data[pos + 60:pos + 60 + size]
-        yield name, payload
-        pos += 60 + size + (size % 2)
-
-
-def deb_files(data: bytes):
-    """Yield (member_path, bytes) for regular files in a .deb's data.tar.*."""
-    for name, payload in ar_members(data):
-        if not name.startswith("data.tar"):
-            continue
-        if name.endswith(".xz"):
-            tar = tarfile.open(fileobj=io.BytesIO(lzma.decompress(payload)))
-        elif name.endswith(".gz"):
-            import gzip
-            tar = tarfile.open(fileobj=io.BytesIO(gzip.decompress(payload)))
-        else:
-            tar = tarfile.open(fileobj=io.BytesIO(payload))
-        with tar:
-            for member in tar.getmembers():
-                if member.isfile():
-                    f = tar.extractfile(member)
-                    if f:
-                        yield member.name, f.read()
-
-
-def extract_debs(cache: Path, output: Path) -> list[dict]:
-    abi = output / "arm64-v8a"
-    abi.mkdir(parents=True, exist_ok=True)
-    record = []
-    for pkg, meta in PACKAGES.items():
-        data = fetch(meta["deb"], meta["sha256"], cache / f"{pkg}.deb")
-        files = {}
-        for member_name, content in deb_files(data):
-            rel = member_name
-            if rel.startswith("./"):
-                rel = rel[2:]
-            if rel.startswith(TERMUX_PREFIX):
-                rel = rel[len(TERMUX_PREFIX):]
-            files[rel] = content
-        for src, dst in meta["extract"].items():
-            if src not in files:
-                raise ValueError(f"{pkg}: missing member {src} (have {list(files)[:8]})")
-            target = abi / dst
-            target.write_bytes(files[src])
-            record.append({"package": pkg, "source": src, "file": f"lib/arm64-v8a/{dst}",
-                           "sha256": sha256(files[src])})
-    return record
-
-
 def compile_launchers(sdk: Path, output: Path, ndk: Path | None) -> list[dict]:
-    root = Path(__file__).resolve().parents[1]
-    ndk = ndk or (sdk / "ndk" / "27.0.12077973")
+    ndk = ndk or (sdk / "ndk" / NDK_VERSION)
     host = "linux-x86_64" if os.name != "nt" else "windows-x86_64"
     toolchain = ndk / "toolchains" / "llvm" / "prebuilt" / host
     clang = toolchain / "bin" / ("clang.exe" if os.name == "nt" else "clang")
@@ -144,7 +41,7 @@ def compile_launchers(sdk: Path, output: Path, ndk: Path | None) -> list[dict]:
     abi.mkdir(parents=True, exist_ok=True)
     record = []
     for name in ("process", "terminal"):
-        code = root / "native" / f"{name}_runner.c"
+        code = ROOT / "native" / f"{name}_runner.c"
         target = abi / f"lib{name}-runner.so"
         staged = target.with_suffix(".so.new")
         try:
@@ -153,26 +50,40 @@ def compile_launchers(sdk: Path, output: Path, ndk: Path | None) -> list[dict]:
             staged.replace(target)
         finally:
             staged.unlink(missing_ok=True)
-        record.append({"package": "manager", "source": f"native/{name}_runner.c",
+        record.append({"source": f"native/{name}_runner.c",
                        "file": f"lib/arm64-v8a/{target.name}", "sha256": sha256(target.read_bytes())})
+    return record
+
+
+def copy_vendored(output: Path) -> list[dict]:
+    """Copy the vendored PRoot libraries into the output jniLibs dir."""
+    src = VENDORED / "arm64-v8a"
+    abi = output / "arm64-v8a"
+    abi.mkdir(parents=True, exist_ok=True)
+    record = []
+    for lib in src.glob("*.so*"):
+        target = abi / lib.name
+        target.write_bytes(lib.read_bytes())
+        record.append({"source": f"app/src/main/jniLibs/arm64-v8a/{lib.name}",
+                       "file": f"lib/arm64-v8a/{lib.name}", "sha256": sha256(lib.read_bytes())})
     return record
 
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__)
-    ap.add_argument("--sdk", type=Path, required=True, help="Android SDK root")
-    ap.add_argument("--cache-dir", type=Path, default=Path(".cache/native-debs"))
+    ap.add_argument("--sdk", type=Path, required=True)
     ap.add_argument("--output-dir", type=Path, required=True, help="jniLibs output dir")
     ap.add_argument("--ndk", type=Path)
-    ap.add_argument("--extract-only", action="store_true", help="skip NDK compilation (for local verification)")
+    ap.add_argument("--extract-only", action="store_true", help="only copy libs, skip NDK compile")
     args = ap.parse_args()
 
     output = args.output_dir.resolve()
-    record = extract_debs(args.cache_dir.resolve(), output)
+    record = copy_vendored(output)
     if not args.extract_only:
         record += compile_launchers(args.sdk.resolve(), output, args.ndk.resolve() if args.ndk else None)
+    import json
     (output / "native-build.json").write_text(
-        __import__("json").dumps({"abi": "arm64-v8a", "files": record}, indent=2, ensure_ascii=False) + "\n",
+        json.dumps({"abi": "arm64-v8a", "files": record}, indent=2, ensure_ascii=False) + "\n",
         encoding="utf-8")
     print(f"prepared {len(record)} native files in {output}")
 
