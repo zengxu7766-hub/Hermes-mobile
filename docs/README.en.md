@@ -6,7 +6,7 @@
 
 Hermes Mobile is an Android host shell. It bundles **no runtime and no model**: on first launch it guides the installation of the official [Hermes Agent](https://github.com/NousResearch/hermes-agent) distribution (generic Linux / glibc build), and provides a local management UI on the phone.
 
-> This is a derived shell of [astrbot-for-android](https://github.com/JunWan666/astrbot-for-android) (MIT). The original AstrBot environment and business logic have been removed. The original author's copyright notice is retained in [LICENSE](../LICENSE) and source headers as MIT requires.
+> This is a derived shell of [hermes-for-android](https://github.com/JunWan666/hermes-for-android) (MIT). The original Hermes environment and business logic have been removed. The original author's copyright notice is retained in [LICENSE](../LICENSE) and source headers as MIT requires.
 
 ## Features
 
@@ -37,7 +37,7 @@ Requires JDK 17 + Android SDK 35.
 
 ## Credits
 
-[Hermes Agent](https://github.com/NousResearch/hermes-agent) (MIT) · [astrbot-for-android](https://github.com/JunWan666/astrbot-for-android) (MIT, shell origin) · [PRoot](https://github.com/proot-me/proot) · Ubuntu
+[Hermes Agent](https://github.com/NousResearch/hermes-agent) (MIT) · [hermes-for-android](https://github.com/JunWan666/hermes-for-android) (MIT, shell origin) · [PRoot](https://github.com/proot-me/proot) · Ubuntu
 
 ## License
 

@@ -27,7 +27,7 @@ class RuntimeService : Service() {
     private lateinit var controller: RuntimeController
     private data class Operation(val action: String, val service: ServiceId?) {
         fun affectsStoppedService(target: ServiceId): Boolean = when (action) {
-            "start", "restart", "stop" -> (service ?: ServiceId.ASTRBOT) == target
+            "start", "restart", "stop" -> (service ?: ServiceId.HERMES) == target
             "initialize", "reconcile", "backup", "backup-apk", "restore", "export-backup", "share-backup", "apply-backup",
             "apply-update", "rollback", "apply-runtime", "rollback-runtime", "repair-runtime", "repair-environment",
             "update-online", "desktop-install" -> true
@@ -43,7 +43,7 @@ class RuntimeService : Service() {
         getSystemService(NotificationManager::class.java).createNotificationChannel(
             NotificationChannel(CHANNEL, AppText.get(R.string.ui_local_services), NotificationManager.IMPORTANCE_LOW))
         startForeground(NOTIFICATION_ID, notification(AppText.get(R.string.ui_preparing_runtime_tasks)))
-        wakeLock = getSystemService(PowerManager::class.java).newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "astrbot:runtime")
+        wakeLock = getSystemService(PowerManager::class.java).newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "hermes:runtime")
             .apply { setReferenceCounted(false) }
         scope.launch {
             while (isActive) {
@@ -64,7 +64,7 @@ class RuntimeService : Service() {
                 .combine(AppText.languageChanged) { current, _ -> current }
                 .collectLatest { (state, network, ssh) ->
                 val detail = if (state.busy) state.phase else state.services.values
-                    .filter { it.id == ServiceId.ASTRBOT || it.desiredRunning }
+                    .filter { it.id == ServiceId.HERMES || it.desiredRunning }
                     .joinToString(" · ") { "${it.id.label} ${it.localizedSummary()}" }
                 getSystemService(NotificationManager::class.java).notify(NOTIFICATION_ID, notification("${network.title} · $detail" +
                     (if (ssh.running) AppText.get(R.string.ui_ssh_running) else "") +
@@ -100,7 +100,7 @@ class RuntimeService : Service() {
         if (action == "stop") {
             // Persist a user's stop before cancelling queued work or recovering maintenance.
             val edit = getSharedPreferences("manager", Context.MODE_PRIVATE).edit()
-            listOf(id ?: ServiceId.ASTRBOT).forEach { edit.putBoolean("desired_${it.name}", false) }
+            listOf(id ?: ServiceId.HERMES).forEach { edit.putBoolean("desired_${it.name}", false) }
             if (!edit.commit()) {
                 RuntimeStore.state.update { it.copy(error = AppText.get(R.string.ui_unable_to_save_stop_preferences)) }
                 RuntimeStore.endRequest(requestId)
@@ -109,7 +109,7 @@ class RuntimeService : Service() {
             }
         }
         val previous = if (action == "stop") operations.entries.filter {
-            it.value.affectsStoppedService(id ?: ServiceId.ASTRBOT)
+            it.value.affectsStoppedService(id ?: ServiceId.HERMES)
         }.map { it.key } else emptyList()
         previous.forEach { it.cancel() }
         val operation = scope.launch(start = CoroutineStart.LAZY) {
@@ -166,7 +166,7 @@ class RuntimeService : Service() {
 
     private fun notification(detail: String): Notification {
         val open = PendingIntent.getActivity(this, 0, Intent(this, MainActivity::class.java), PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
-        val stop = PendingIntent.getService(this, 1, Intent(this, RuntimeService::class.java).putExtra("operation", "stop").putExtra("serviceId", ServiceId.ASTRBOT.name),
+        val stop = PendingIntent.getService(this, 1, Intent(this, RuntimeService::class.java).putExtra("operation", "stop").putExtra("serviceId", ServiceId.HERMES.name),
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
         val stopSsh = PendingIntent.getService(this, 2, Intent(this, RuntimeService::class.java).putExtra("operation", "ssh-stop"),
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
@@ -180,12 +180,12 @@ class RuntimeService : Service() {
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
         return Notification.Builder(this, CHANNEL).setSmallIcon(R.drawable.ic_notification)
             .setColor(Color.rgb(56, 103, 255))
-            .setContentTitle(AppText.get(R.string.ui_astrbot_manager)).setContentText(detail).setContentIntent(open)
+            .setContentTitle(AppText.get(R.string.ui_hermes_manager)).setContentText(detail).setContentIntent(open)
             .setStyle(Notification.BigTextStyle().bigText(detail))
             .setOngoing(true)
             .apply {
-                if (RuntimeStore.state.value.services.getValue(ServiceId.ASTRBOT).desiredRunning)
-                    addAction(Notification.Action.Builder(null, AppText.get(R.string.platform_stop_astrbot), stop).build())
+                if (RuntimeStore.state.value.services.getValue(ServiceId.HERMES).desiredRunning)
+                    addAction(Notification.Action.Builder(null, AppText.get(R.string.platform_stop_hermes), stop).build())
                 if (DesktopStore.state.value.running) addAction(Notification.Action.Builder(null, AppText.get(R.string.desktop_stop), stopDesktop).build())
                 if (TerminalStore.state.value.running) addAction(Notification.Action.Builder(null, AppText.get(R.string.terminal_end_all), stopTerminal).build())
                 if (UserTaskStore.state.value.active) addAction(Notification.Action.Builder(null, AppText.get(R.string.tasks_stop_all), stopTasks).build())

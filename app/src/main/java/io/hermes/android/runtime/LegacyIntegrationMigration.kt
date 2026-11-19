@@ -20,7 +20,7 @@ internal object LegacyIntegrationMigration {
             library.endsWith("/native/snowluma-linux-arm64.so")) {
             val directory = File(files, library.removePrefix("/").removeSuffix("/native/snowluma-linux-arm64.so"))
             // The receipt distinguishes our former installer from a user's manual profile.
-            val receipt = File(directory, ".astrbot-archive.json")
+            val receipt = File(directory, ".hermes-archive.json")
             if (safe(files, directory) && read(receipt)?.optString("sha256")?.matches(Regex("[a-f0-9]{64}")) == true) {
                 val retired = File(files, "manager/retired-integrations/compat-profile.json")
                 check(safe(files, retired))
@@ -32,7 +32,7 @@ internal object LegacyIntegrationMigration {
         // Only the old immutable, App-provisioned client is eligible for removal.
         // QQ sessions live outside this directory, as do the independent desktop QQ files.
         val oldClient = File(files, "runtime-data/ubuntu/opt/qq")
-        val marker = read(File(oldClient, ".astrbot-components.json"))
+        val marker = read(File(oldClient, ".hermes-components.json"))
         val packageInfo = read(File(oldClient, "resources/app/package.json"))
         if (marker?.has("napcat") == true && marker.has("qq") &&
             packageInfo?.optString("main") == "./loadNapCat.js" && safe(files, oldClient)) {

@@ -36,7 +36,7 @@ internal object OfficialComponentArchive {
             require(names.size == 1 && names.single().isNotBlank())
             unpack(zip, destination, names.single() + "/")
         }
-        val dist = File(destination, "astrbot/dashboard")
+        val dist = File(destination, "hermes/dashboard")
         DurableFiles.delete(File(dist, "dist"))
         ZipFile(dashboard).use { unpack(it, dist) }
         val source = JSONObject().put("version", version).put("commit", release.getString("commit"))
@@ -55,7 +55,7 @@ internal object OfficialComponentArchive {
         check(destination.mkdirs())
         ZipFile(archive).use { unpack(it, destination, selected.identity.sourcePrefix) }
         if (dashboard != null) {
-            val dist = File(destination, "astrbot/dashboard")
+            val dist = File(destination, "hermes/dashboard")
             DurableFiles.delete(File(dist, "dist"))
             ZipFile(dashboard).use { unpack(it, dist) }
         }
@@ -65,7 +65,7 @@ internal object OfficialComponentArchive {
     }
 
     private fun finish(destination: File, source: JSONObject, channel: String, notes: String): JSONObject {
-        DurableFiles.write(File(destination, ".astrbot-source.json"), source)
+        DurableFiles.write(File(destination, ".hermes-source.json"), source)
         return JSONObject().put("version", source.getString("version")).put("channel", channel)
             .put("notes", notes).put("unpackedBytes", destination.walkTopDown().filter { it.isFile }.sumOf { it.length() })
     }

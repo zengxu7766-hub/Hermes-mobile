@@ -2,8 +2,8 @@
     <string name="backup_choose_contents">选择备份内容</string>
     <string name="backup_no_selected_data">未找到所选数据，请先完成对应配置或选择其他备份内容。</string>
     <string name="backup_contents_hint">导出为 ZIP，可在另一台手机导入。只替换备份中包含的内容，其他数据保留。</string>
-    <string name="backup_scope_astrbot">Hermes 数据</string>
-    <string name="backup_scope_astrbot_hint">配置、数据库、插件、人设及其他数据</string>
+    <string name="backup_scope_hermes">Hermes 数据</string>
+    <string name="backup_scope_hermes_hint">配置、数据库、插件、人设及其他数据</string>
 
 
     <string name="backup_scope_qq">QQ 会话</string>

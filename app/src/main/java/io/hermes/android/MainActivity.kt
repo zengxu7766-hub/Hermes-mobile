@@ -159,9 +159,9 @@ class MainActivity : LocalizedActivity() {
         var resources by remember { mutableStateOf(ResourceSnapshot()) }
         val resourceMonitor = remember { ResourceMonitor(this@MainActivity) }
         val platformStatuses = rememberMessagePlatforms(state)
-        fun openAstrBot(route: String = "") {
-            startActivity(Intent(this@MainActivity, WebUiActivity::class.java).putExtra("serviceId", ServiceId.ASTRBOT.name)
-                .apply { if (route in AstrBotWebRoutes.allowed) putExtra(AstrBotWebRoutes.EXTRA, route) })
+        fun openHermes(route: String = "") {
+            startActivity(Intent(this@MainActivity, WebUiActivity::class.java).putExtra("serviceId", ServiceId.HERMES.name)
+                .apply { if (route in HermesWebRoutes.allowed) putExtra(HermesWebRoutes.EXTRA, route) })
         }
         val importUpdate = rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { uris ->
             if (uris.isNotEmpty()) {
@@ -396,7 +396,7 @@ class MainActivity : LocalizedActivity() {
             if (logViewerVisible) ManagerLogViewer(logText, logPaused,
                 onPause = { logPaused = !logPaused }, onCopy = { copy(AppText.get(R.string.ui_current_logs), logText) }, onExport = {
                     exportCategory = logService
-                    exportLog.launch("astrbot-${logService.name.lowercase()}-${System.currentTimeMillis()}.log")
+                    exportLog.launch("hermes-${logService.name.lowercase()}-${System.currentTimeMillis()}.log")
                 }, onClear = { RuntimeService.command(this@MainActivity, "clear-logs", logCategory = logService.name); logText = "" }, shareCategory = logService,
                 modifier = Modifier.fillMaxSize().padding(insets).consumeWindowInsets(insets)
                     .padding(horizontal = 16.dp).padding(bottom = 12.dp))
@@ -404,10 +404,10 @@ class MainActivity : LocalizedActivity() {
                 ManagerPage.HOME -> Box(Modifier.fillMaxSize().padding(insets).consumeWindowInsets(insets)
                     .padding(horizontal = 16.dp).padding(bottom = 12.dp)) {
                     val id = selectedService
-                    if (id == null) AstrBotHome(state, network, resources, platformStatuses,
-                        onCommand = { operation -> command(operation, ServiceId.ASTRBOT) },
-                        onDetails = { selectedService = ServiceId.ASTRBOT; serviceRoute = ServiceRoute.STATUS },
-                        onOpen = { openAstrBot(it) }, onLogs = { openLogs(LogCategory.ASTRBOT) },
+                    if (id == null) HermesHome(state, network, resources, platformStatuses,
+                        onCommand = { operation -> command(operation, ServiceId.HERMES) },
+                        onDetails = { selectedService = ServiceId.HERMES; serviceRoute = ServiceRoute.STATUS },
+                        onOpen = { openHermes(it) }, onLogs = { openLogs(LogCategory.HERMES) },
                         onPlatforms = { platform -> startActivity(Intent(this@MainActivity, MessagePlatformActivity::class.java)
                             .putExtra("platform", platform.name)) },
                         onNotice = { title, text -> showNotice(title, text) },
@@ -494,14 +494,14 @@ class MainActivity : LocalizedActivity() {
         if (confirmDiagnostics) AlertDialog(onDismissRequest = { confirmDiagnostics = false }, title = { Text(AppText.get(R.string.ui_export_diagnostics_2f10a)) },
             text = { Text(AppText.get(R.string.ui_includes_the_device_model_versions_runtime_status_and_redacted)) },
             confirmButton = { TextButton(enabled = !state.busy, onClick = { confirmDiagnostics = false; command("share-diagnostics") }) { Text(AppText.get(R.string.export_share)) } },
-            dismissButton = { TextButton(enabled = !state.busy, onClick = { confirmDiagnostics = false; exportDiagnostics.launch("astrbot-diagnostics-${System.currentTimeMillis()}.zip") }) { Text(AppText.get(R.string.export_save)) } })
+            dismissButton = { TextButton(enabled = !state.busy, onClick = { confirmDiagnostics = false; exportDiagnostics.launch("hermes-diagnostics-${System.currentTimeMillis()}.zip") }) { Text(AppText.get(R.string.export_save)) } })
         if (showDataRetention) DataRetentionDialog(
             onPortableBackup = { showDataRetention = false; settingsRoute = SettingsRoute.PORTABLE },
             onDismiss = { showDataRetention = false })
         if (confirmPortableExport) PortableBackupExportDialog(onExport = { selection ->
             portableExportMask = selection.mask
             confirmPortableExport = false
-            exportPortable.launch("astrbot-portable-${System.currentTimeMillis()}.zip")
+            exportPortable.launch("hermes-portable-${System.currentTimeMillis()}.zip")
         }, onShare = { selection ->
             confirmPortableExport = false
             RuntimeService.command(this@MainActivity, "share-backup", backupSelectionMask = selection.mask)
@@ -549,7 +549,7 @@ class MainActivity : LocalizedActivity() {
                     val date = java.text.DateFormat.getDateTimeInstance(java.text.DateFormat.DEFAULT, java.text.DateFormat.DEFAULT, AppText.locale).format(java.util.Date(backup.createdAt))
                     Text(date, style = MaterialTheme.typography.titleSmall)
                     Text(AppText.get(R.string.ui_mb_entries, when (backup.kind) { "manual" -> AppText.get(R.string.ui_manual_backup); "before-restore" -> AppText.get(R.string.ui_pre_restore_snapshot); else -> AppText.get(R.string.ui_pre_update_snapshot) }, backup.bytes / 1024 / 1024, backup.count))
-                    Text("Hermes ${backup.versions["AstrBot"] ?: AppText.get(R.string.ui_unknown)}", style = MaterialTheme.typography.bodySmall)
+                    Text("Hermes ${backup.versions["Hermes"] ?: AppText.get(R.string.ui_unknown)}", style = MaterialTheme.typography.bodySmall)
                     if (backup.id in state.protectedBackupIds) Text(AppText.get(R.string.ui_required_for_rollback_protected), color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.bodySmall)
                     Row {
                         TextButton(onClick = { restoreBackup = backup }, enabled = !state.busy) { Text(AppText.get(R.string.ui_restore)) }
@@ -603,7 +603,7 @@ class MainActivity : LocalizedActivity() {
                 text = { Column(Modifier.heightIn(max = 420.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     Text(update.channel)
                     ReleaseNotes(update.notes, baseUrl = "https://github.com/NousResearch/hermes-agent/")
-                    Text(AppText.get(R.string.upstream_flow_hint) + AppText.get(R.string.ui_astrbot_starts_to_check_its_local_dashboard), style = MaterialTheme.typography.bodySmall)
+                    Text(AppText.get(R.string.upstream_flow_hint) + AppText.get(R.string.ui_hermes_starts_to_check_its_local_dashboard), style = MaterialTheme.typography.bodySmall)
                 } },
                 confirmButton = { TextButton(onClick = { confirmUpdate = false; command("apply-update") }) { Text(AppText.get(R.string.ui_back_up_and_update)) } },
                 dismissButton = { TextButton(onClick = { confirmUpdate = false }) { Text(AppText.get(R.string.ui_cancel)) } })
@@ -637,7 +637,7 @@ class MainActivity : LocalizedActivity() {
 
     @Composable private fun CredentialControls(id: ServiceId) {
         val manager by RuntimeStore.state.collectAsStateWithLifecycle()
-        val label = AppText.get(R.string.ui_astrbot_initial_password)
+        val label = AppText.get(R.string.ui_hermes_initial_password)
         val owner = LocalLifecycleOwner.current
         var revealed by remember(id) { mutableStateOf<String?>(null) }
         var loading by remember(id) { mutableStateOf(false) }
@@ -681,7 +681,7 @@ class MainActivity : LocalizedActivity() {
         }, tone = ActionTone.NEUTRAL, enabled = manager.componentsReady && !manager.busy && !loading)
         if (confirmReset) AlertDialog(onDismissRequest = { confirmReset = false },
             title = { Text(AppText.get(R.string.credentials_reset_password)) },
-            text = { Text(AppText.get(R.string.credentials_reset_astrbot_notice)) },
+            text = { Text(AppText.get(R.string.credentials_reset_hermes_notice)) },
             confirmButton = { TextButton(onClick = {
                 confirmReset = false; request++; revealed = null
                 RuntimeService.command(this@MainActivity, "reset-webui-password", id)

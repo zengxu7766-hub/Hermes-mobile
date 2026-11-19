@@ -66,7 +66,7 @@ class HarnessRepository(private val context: Context) {
     suspend fun install(progress: (String) -> Unit) = withContext(Dispatchers.IO) {
         val runtime = BootstrapRuntime(context)
         checkLocalized(runtime.abi == "arm64-v8a") { AppText.get(R.string.desktop_arm64) }
-        checkLocalized(File(runtime.rootfs,".astrbot-bootstrap.json").isFile) { AppText.get(R.string.ui_initialize_the_ubuntu_runtime_first) }
+        checkLocalized(File(runtime.rootfs,".hermes-bootstrap.json").isFile) { AppText.get(R.string.ui_initialize_the_ubuntu_runtime_first) }
         checkLocalized(context.filesDir.usableSpace >= 1536L * 1024 * 1024) { AppText.get(R.string.harness_space) }
         prepareAssets()
         progress(AppText.get(R.string.harness_downloading))
@@ -74,8 +74,8 @@ class HarnessRepository(private val context: Context) {
         val process = runtime.processBuilder("/usr/bin/python3","-u","/manager/extensions/harness/scripts/install.py").start()
         val reader = launch(Dispatchers.IO) { process.inputStream.bufferedReader().useLines { lines -> lines.forEach { line ->
             RuntimeStore.log(context,LogCategory.HARNESS).append(line)
-            if (line.startsWith("ASTRBOT_HARNESS ")) runCatching {
-                val value = JSONObject(line.removePrefix("ASTRBOT_HARNESS "))
+            if (line.startsWith("HERMES_HARNESS ")) runCatching {
+                val value = JSONObject(line.removePrefix("HERMES_HARNESS "))
                 val installation = HarnessInstallProgress.parse(value)
                 HarnessStore.state.update { it.copy(installation = installation,
                     downloaded = if (installation.stage == "download") value.optLong("downloaded") else it.downloaded,

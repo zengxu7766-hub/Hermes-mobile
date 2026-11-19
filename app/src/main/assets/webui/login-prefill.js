@@ -3,8 +3,8 @@
   const service = __SERVICE__;
   const hash = location.hash;
   const page = hash.split('?')[0];
-  if (service === 'ASTRBOT' && page === '#/auth/setup') return true;
-  if (service === 'ASTRBOT' && location.pathname === '/' && !page.startsWith('#/auth/')) {
+  if (service === 'HERMES' && page === '#/auth/setup') return true;
+  if (service === 'HERMES' && location.pathname === '/' && !page.startsWith('#/auth/')) {
     // An earlier login may have left an authenticated browser on the welcome page.
     // Resume setup only if the server confirms it for the still-current document.
     const token = localStorage.getItem('token');
@@ -25,19 +25,19 @@
       }).catch(() => { delete state.androidSetupChecked; });
     return true;
   }
-  const route = service === 'ASTRBOT'
+  const route = service === 'HERMES'
     ? page === '#/auth/login'
     : /\/web_login\/?$/.test(location.pathname);
   if (!route) return false;
-  const password = document.querySelector(service === 'ASTRBOT'
+  const password = document.querySelector(service === 'HERMES'
     ? '.login-form input[name="password"][autocomplete="current-password"]'
     : 'input[name="password"][autocomplete="current-password"]');
-  const username = document.querySelector(service === 'ASTRBOT'
+  const username = document.querySelector(service === 'HERMES'
     ? '.login-form input[name="username"]' : 'input[name="username"]');
   const form = password?.closest('form');
   if (!password || !form || password.disabled || form.dataset.androidInitialFilled) return false;
   // A partially entered form belongs to the user. Do not overwrite it, even on a later callback.
-  if (password.value || (service === 'ASTRBOT' && username?.value)) {
+  if (password.value || (service === 'HERMES' && username?.value)) {
     form.dataset.androidInitialFilled = 'user'; return true;
   }
   const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set;
@@ -47,7 +47,7 @@
     input.dispatchEvent(new Event('input', {bubbles: true}));
     input.dispatchEvent(new Event('change', {bubbles: true}));
   };
-  if (service === 'ASTRBOT') fill(username, __USERNAME__);
+  if (service === 'HERMES') fill(username, __USERNAME__);
   fill(password, __PASSWORD__);
   form.dataset.androidInitialFilled = 'generated';
   return true;

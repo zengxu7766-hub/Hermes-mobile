@@ -6,9 +6,9 @@ import org.json.JSONObject
 import java.io.File
 import java.security.SecureRandom
 
-/** Per-launch capability for AstrBot's upstream desktop-session API, outside user backups. */
-internal object AstrBotLocalSession {
-    private const val NAME = "astrbot-local-session.json"
+/** Per-launch capability for Hermes's upstream desktop-session API, outside user backups. */
+internal object HermesLocalSession {
+    private const val NAME = "hermes-local-session.json"
 
     fun prepare(context: Context, nonce: String) {
         val secret = ByteArray(32).also { SecureRandom().nextBytes(it) }.joinToString("") { "%02x".format(it) }

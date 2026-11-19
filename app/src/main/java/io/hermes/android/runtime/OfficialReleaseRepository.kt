@@ -21,14 +21,14 @@ import java.util.concurrent.TimeUnit
 internal class OfficialReleaseRepository(private val context: Context, private val component: String,
                                          private val providedClient: OkHttpClient? = null) {
     private val repo = repository(component)
-    private val label = "AstrBot"
+    private val label = "Hermes"
     private val cache = File(context.filesDir, "manifests/github-$component.json")
     private val work = File(context.filesDir, "staging/github-$component")
     private val preferences = context.getSharedPreferences("manager", Context.MODE_PRIVATE)
-    val includePreviews get() = preferences.getBoolean("astrbot-preview-updates", false)
+    val includePreviews get() = preferences.getBoolean("hermes-preview-updates", false)
 
     fun selectPreviews(enabled: Boolean) {
-        check(preferences.edit().putBoolean("astrbot-preview-updates", enabled).commit())
+        check(preferences.edit().putBoolean("hermes-preview-updates", enabled).commit())
         if (DurableFiles.exists(cache)) DurableFiles.removeRecord(cache)
     }
     private val client by lazy { providedClient ?: OkHttpClient.Builder().connectTimeout(15, TimeUnit.SECONDS)
@@ -70,12 +70,12 @@ internal class OfficialReleaseRepository(private val context: Context, private v
         }
         val files = JSONArray()
         var commit = ""
-        if (component == "astrbot") {
+        if (component == "hermes") {
             // Resolve the tag to an immutable commit, rather than downloading a moving branch.
             commit = json("https://api.github.com/repos/$repo/commits/$tag").getString("sha")
             files.put(JSONObject().put("name", "source.zip").put("url", "https://codeload.github.com/$repo/zip/$commit")
                 .put("bytes", 0).put("sha256", ""))
-            files.put(asset("AstrBot-v$version-dashboard.zip"))
+            files.put(asset("Hermes-v$version-dashboard.zip"))
         }
         return JSONObject().put("schema", 1).put("origin", "github").put("component", component).put("version", version)
             .put("id", "github-$component-${release.getLong("id")}").put("notes", release.optString("body").take(8000))
@@ -125,14 +125,14 @@ internal class OfficialReleaseRepository(private val context: Context, private v
 
     /** Fetch only the dashboard for the installed core; never changes the selected update or installed core. */
     internal suspend fun repairDashboard(version: String, destination: File, progress: (String) -> Unit): File {
-        check(component == "astrbot")
+        check(component == "hermes")
         val release = fetchRelease(version)
         val entry = release.getJSONArray("files").getJSONObject(1)
         val archive = File(destination.parentFile, "repair-dashboard.zip")
         try {
             downloadFile(entry, archive, progress)
             OfficialComponentArchive.extractDashboard(archive, entry, destination)
-            val assets = AstrBotDashboard.inspectDirectory(File(destination, "dist"), "repair")
+            val assets = HermesDashboard.inspectDirectory(File(destination, "dist"), "repair")
             require(assets.readable && assets.version == version)
             return assets.directory
         } finally { archive.delete() }
@@ -248,7 +248,7 @@ internal class OfficialReleaseRepository(private val context: Context, private v
         internal fun newestStableRelease(releases: JSONArray): JSONObject? =
             (0 until releases.length()).mapNotNull { releases.optJSONObject(it) }.filter(::isStableRelease)
                 .maxWithOrNull { a, b -> compareVersions(a.getString("tag_name").removePrefix("v"), b.getString("tag_name").removePrefix("v")) }
-        fun repository(component: String) = when (component) { "astrbot" -> "NousResearch/hermes-agent"; else -> error("Unknown component") }
+        fun repository(component: String) = when (component) { "hermes" -> "NousResearch/hermes-agent"; else -> error("Unknown component") }
         fun compareVersions(a: String, b: String): Int {
             return ComponentVersion.compare(a, b)
         }
@@ -270,8 +270,8 @@ internal class OfficialReleaseRepository(private val context: Context, private v
             require(files.length() == 2)
             for (index in 0 until files.length()) {
                 val entry = files.getJSONObject(index)
-                val source = component == "astrbot" && index == 0
-                val name = if (source) "source.zip" else "AstrBot-v$version-dashboard.zip"
+                val source = component == "hermes" && index == 0
+                val name = if (source) "source.zip" else "Hermes-v$version-dashboard.zip"
                 val url = if (source) {
                     val commit = value.getString("commit"); require(commit.matches(Regex("[a-f0-9]{40}")))
                     "https://codeload.github.com/$repo/zip/$commit"

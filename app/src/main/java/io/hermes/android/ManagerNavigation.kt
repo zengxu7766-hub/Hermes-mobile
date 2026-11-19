@@ -26,7 +26,7 @@ import io.hermes.android.runtime.*
 import kotlin.math.floor
 
 internal enum class SettingsRoute(private val titleResource: Int) {
-    ROOT(R.string.ui_settings), PROGRAMS(R.string.ui_astrbot_updates), ENVIRONMENT(R.string.ui_runtime_upgrades),
+    ROOT(R.string.ui_settings), PROGRAMS(R.string.ui_hermes_updates), ENVIRONMENT(R.string.ui_runtime_upgrades),
     BACKUPS(R.string.ui_backup_and_restore), PORTABLE(R.string.ui_portable_backups), DIAGNOSTICS(R.string.ui_logs_and_diagnostics), BACKGROUND(R.string.ui_background_operation), BACKGROUND_ASSISTANCE(R.string.background_assistance_group), ABOUT(R.string.ui_about);
     val title: String get() = AppText.get(titleResource)
 
@@ -197,10 +197,10 @@ internal data class ManagerMenuItem(val title: String, val icon: Int, val subtit
             action(AppText.get(R.string.language_title), R.drawable.ic_settings, AppText.get(R.string.language_subtitle), action = SettingAction.LANGUAGE),
             destination(AppText.get(R.string.ui_about), R.drawable.ic_info, AppText.get(R.string.ui_updates_app_version_and_licenses), SettingsRoute.ABOUT))
         SettingsRoute.PROGRAMS -> listOf(
-            action(AppText.get(R.string.ui_check_astrbot_updates), R.drawable.ic_update, AppText.get(R.string.upstream_check_hint), ready, SettingAction.CHECK_UPDATE),
+            action(AppText.get(R.string.ui_check_hermes_updates), R.drawable.ic_update, AppText.get(R.string.upstream_check_hint), ready, SettingAction.CHECK_UPDATE),
             action(AppText.get(R.string.ui_import_update_package), R.drawable.ic_import, AppText.get(R.string.upstream_import_hint), ready, SettingAction.IMPORT_UPDATE),
             action(AppText.get(R.string.ui_view_prepared_update), R.drawable.ic_update, if (state.preparedUpdate == null) AppText.get(R.string.ui_no_update_package_prepared) else AppText.get(R.string.ui_review_before_installation), state.preparedUpdate != null && !state.busy, SettingAction.APPLY_UPDATE),
-            action(AppText.get(R.string.ui_roll_back_astrbot), R.drawable.ic_restart, state.rollback?.let { AppText.get(R.string.ui_restore_version, it.version) } ?: AppText.get(R.string.ui_no_program_rollback_available), state.rollback != null && !state.busy, SettingAction.ROLLBACK),
+            action(AppText.get(R.string.ui_roll_back_hermes), R.drawable.ic_restart, state.rollback?.let { AppText.get(R.string.ui_restore_version, it.version) } ?: AppText.get(R.string.ui_no_program_rollback_available), state.rollback != null && !state.busy, SettingAction.ROLLBACK),
             action(AppText.get(R.string.ui_automatic_update_checks), R.drawable.ic_settings, when {
                 !updateChannelConfigured -> AppText.get(R.string.ui_no_online_update_channel_configured)
                 automaticUpdateEnabled -> AppText.get(R.string.ui_on_check_daily_when_opening_the_app)
@@ -235,7 +235,7 @@ internal data class ManagerMenuItem(val title: String, val icon: Int, val subtit
         SettingsRoute.ABOUT -> listOf(
             action(AppText.get(R.string.ui_check_for_updates), R.drawable.ic_update, AppText.get(R.string.ui_app_apk_updates_and_installation), true, SettingAction.CHECK_APP_UPDATE),
             action(AppText.get(R.string.ui_app_and_component_versions), R.drawable.ic_info, BuildConfig.VERSION_NAME, action = SettingAction.VERSIONS),
-            destination(AppText.get(R.string.ui_astrbot_updates), R.drawable.ic_update, AppText.get(R.string.ui_release_notes_maintenance_packages_and_rollback), SettingsRoute.PROGRAMS),
+            destination(AppText.get(R.string.ui_hermes_updates), R.drawable.ic_update, AppText.get(R.string.ui_release_notes_maintenance_packages_and_rollback), SettingsRoute.PROGRAMS),
             destination(AppText.get(R.string.ui_runtime_upgrades), R.drawable.ic_restart, AppText.get(R.string.ui_qq_python_and_underlying_dependencies), SettingsRoute.ENVIRONMENT),
             action(AppText.get(R.string.ui_third_party_licenses), R.drawable.ic_document, AppText.get(R.string.ui_open_source_licenses_and_source_materials), action = SettingAction.LICENSES))
     }

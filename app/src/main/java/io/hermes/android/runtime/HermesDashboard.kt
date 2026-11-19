@@ -2,15 +2,15 @@ package io.hermes.android.runtime
 
 import java.io.File
 
-/** Resolve the same explicit/bundled and persistent locations used by our AstrBot launcher. */
-internal object AstrBotDashboard {
+/** Resolve the same explicit/bundled and persistent locations used by our Hermes launcher. */
+internal object HermesDashboard {
     data class Assets(val directory: File, val source: String, val version: String?, val readable: Boolean)
 
     fun dataDirectory(root: File): File? = root.takeIf { it.name == "ubuntu" && it.parentFile?.name == "runtime-data" }
-        ?.parentFile?.parentFile?.let { File(it, "persistent/astrbot/data") }
+        ?.parentFile?.parentFile?.let { File(it, "persistent/hermes/data") }
 
     fun candidates(root: File, data: File? = dataDirectory(root)): List<Pair<String, File>> = listOfNotNull(
-        "bundled" to File(root, "opt/astrbot/astrbot/dashboard/dist"),
+        "bundled" to File(root, "opt/hermes/hermes/dashboard/dist"),
         data?.let { "data" to File(it, "dist") })
 
     fun inspect(root: File, data: File? = dataDirectory(root)): Assets? {

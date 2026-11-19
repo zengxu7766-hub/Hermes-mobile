@@ -81,7 +81,7 @@ class ManagerUpdateActivity : LocalizedActivity() {
                     }, Modifier.fillMaxWidth(), ActionTone.PRIMARY, !busy && repository.configured)
                     if (busy) TextButton(onClick = { operation?.cancel() }) { Text(AppText.get(R.string.ui_cancel_this_operation)) }
                     Spacer(Modifier.weight(1f))
-                    Text(AppText.get(R.string.ui_for_astrbot_updates_return_to_the_corresponding_entry_under), style = MaterialTheme.typography.bodySmall)
+                    Text(AppText.get(R.string.ui_for_hermes_updates_return_to_the_corresponding_entry_under), style = MaterialTheme.typography.bodySmall)
                 }
             }
             val candidate = status.candidate

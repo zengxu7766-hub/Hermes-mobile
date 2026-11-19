@@ -1,8 +1,8 @@
 <resources>
     <string name="backup_choose_contents">Choose backup contents</string>
     <string name="backup_contents_hint">Export a ZIP to restore on another phone. Only included data is replaced; other data is kept.</string>
-    <string name="backup_scope_astrbot">Hermes data</string>
-    <string name="backup_scope_astrbot_hint">Settings, databases, plugins, personas and other data</string>
+    <string name="backup_scope_hermes">Hermes data</string>
+    <string name="backup_scope_hermes_hint">Settings, databases, plugins, personas and other data</string>
 
 
     <string name="backup_scope_qq">QQ sessions</string>

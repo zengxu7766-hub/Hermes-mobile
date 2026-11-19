@@ -12,9 +12,9 @@ import io.hermes.android.core.LocalEndpoint
 import org.json.JSONArray
 
 /** Startup evidence stays outside the user-data tree and is bound to the actual launch. */
-internal class AstrBotStartup(private val context: Context) {
+internal class HermesStartup(private val context: Context) {
     companion object {
-        fun endpointArgument(endpoint: LocalEndpoint?): String = "ASTRBOT_MANAGER_DASHBOARD_ENDPOINT=" +
+        fun endpointArgument(endpoint: LocalEndpoint?): String = "HERMES_MANAGER_DASHBOARD_ENDPOINT=" +
             (endpoint?.let { JSONArray().put(it.host).put(it.port).put(it.scheme).toString() } ?: "null")
     }
     @Volatile private var nonce: String? = null
@@ -24,7 +24,7 @@ internal class AstrBotStartup(private val context: Context) {
         nonce = null
         consumedRestart = null
         directory.mkdirs()
-        for (name in listOf("log_limits.py", "managed_restart.py", "astrbot_instance.py", "astrbot_update_compat.py", "launch_astrbot.py")) {
+        for (name in listOf("log_limits.py", "managed_restart.py", "hermes_instance.py", "hermes_update_compat.py", "launch_hermes.py")) {
             val script = AtomicFile(File(directory, name))
             val output = script.startWrite()
             try {
@@ -32,41 +32,41 @@ internal class AstrBotStartup(private val context: Context) {
                 script.finishWrite(output)
             } catch (failure: Throwable) { script.failWrite(output); throw failure }
         }
-        AstrBotLocalSession.prepare(context, launch)
+        HermesLocalSession.prepare(context, launch)
         nonce = launch
     }
     /** Runs on the supervisor's IO launcher, before the new service process exists. */
     fun checkInstance(runtime: BootstrapRuntime, endpoint: LocalEndpoint?) {
         val result = runBlocking {
             runtime.execute("/usr/bin/env", endpointArgument(endpoint),
-                "/opt/astrbot-venv/bin/python", "/manager/astrbot_instance.py", timeoutSeconds = 40)
+                "/opt/hermes-venv/bin/python", "/manager/hermes_instance.py", timeoutSeconds = 40)
         }
         val record = result.output.lineSequence().mapNotNull { line ->
             runCatching { JSONObject(line.trim()) }.getOrNull()?.takeIf { it.has("status") }
         }.lastOrNull()
         fun code(key: String) = record?.optString(key)?.takeIf { it.matches(Regex("[a-zA-Z0-9_-]{1,48}")) } ?: "unknown"
         val status = code("status")
-        RuntimeStore.log(context, io.hermes.android.core.ServiceId.ASTRBOT).append(
+        RuntimeStore.log(context, io.hermes.android.core.ServiceId.HERMES).append(
             "instance-check exit=${result.exitCode} status=$status stage=${code("stage")} error=${code("error")} errno=${code("errno")}")
         if (result.exitCode == 0 && status in setOf("free", "recovered")) {
-            if (status == "recovered") RuntimeStore.log(context, io.hermes.android.core.ServiceId.ASTRBOT)
-                .append(AppText.get(R.string.astrbot_instance_recovered))
+            if (status == "recovered") RuntimeStore.log(context, io.hermes.android.core.ServiceId.HERMES)
+                .append(AppText.get(R.string.hermes_instance_recovered))
             return
         }
         throw LocalizedStateException(AppText.get(when (status) {
-            "healthy" -> R.string.astrbot_instance_healthy
-            "starting" -> R.string.astrbot_instance_starting
-            "unknown-port" -> R.string.astrbot_instance_unknown_port
-            "cleanup-failed" -> R.string.astrbot_instance_cleanup_failed
+            "healthy" -> R.string.hermes_instance_healthy
+            "starting" -> R.string.hermes_instance_starting
+            "unknown-port" -> R.string.hermes_instance_unknown_port
+            "cleanup-failed" -> R.string.hermes_instance_cleanup_failed
             "configuration" -> R.string.upstream_dashboard_config_invalid
-            "inspection-timeout" -> R.string.astrbot_instance_inspection_timeout
-            "inspection-failed", "identity-unavailable" -> R.string.astrbot_instance_inspection_failed
-            else -> R.string.astrbot_instance_busy
+            "inspection-timeout" -> R.string.hermes_instance_inspection_timeout
+            "inspection-failed", "identity-unavailable" -> R.string.hermes_instance_inspection_failed
+            else -> R.string.hermes_instance_busy
         }))
     }
     private fun record(): JSONObject? = runCatching {
         val expected = nonce ?: return null
-        val file = File(directory, "astrbot-startup.json")
+        val file = File(directory, "hermes-startup.json")
         require(file.isFile && file.length() <= 4096)
         val record = JSONObject(file.readText())
         require(record.getInt("schema") == 1 && record.getString("nonce") == expected)

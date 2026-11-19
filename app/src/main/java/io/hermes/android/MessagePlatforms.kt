@@ -29,7 +29,7 @@ import kotlinx.coroutines.*
             val reader = MessagePlatformStatusReader(context)
             while (isActive) {
                 val current = latest
-                val service = current.services.getValue(ServiceId.ASTRBOT)
+                val service = current.services.getValue(ServiceId.HERMES)
                 values = withContext(Dispatchers.IO) {
                     reader.read(current.platformObservationNonce, service.process == ProcessState.RUNNING,
                         service.displayedProcess == ProcessState.STARTING)

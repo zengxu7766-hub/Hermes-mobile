@@ -82,7 +82,7 @@ class UserTaskEngine(context: Context, private val scope: CoroutineScope) {
     fun start(id: String) {
         requireLoaded()
         if (sessions[id]?.process?.isAlive == true) return
-        checkLocalized(File(runtime.rootfs, ".astrbot-bootstrap.json").isFile) { AppText.get(R.string.ui_initialize_the_ubuntu_runtime_first) }
+        checkLocalized(File(runtime.rootfs, ".hermes-bootstrap.json").isFile) { AppText.get(R.string.ui_initialize_the_ubuntu_runtime_first) }
         val task = UserTaskStore.state.value.tasks.firstOrNull { it.definition.id == id }?.definition
         checkLocalized(task != null) { AppText.get(R.string.tasks_not_found) }
         requireNotNull(task)

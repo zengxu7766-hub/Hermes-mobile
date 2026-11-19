@@ -30,11 +30,11 @@ data class RollbackInfo(val version: String, val snapshotId: String)
 data class PendingUpdateArchive(val kind: String, val version: String)
 
 /** Transactions replace one interpreted program and retain a matching data recovery point. */
-class UpdateRepository(private val context: Context, private val component: String = "astrbot") {
-    init { require(component == "astrbot") }
-    private val label = "AstrBot"
+class UpdateRepository(private val context: Context, private val component: String = "hermes") {
+    init { require(component == "hermes") }
+    private val label = "Hermes"
     private val files = context.filesDir
-    private val active = File(files, "runtime-data/ubuntu/opt/astrbot")
+    private val active = File(files, "runtime-data/ubuntu/opt/hermes")
     private val work = File(files, "staging/$component-update")
     private val staged = File(work, "program")
     private val packageFile = File(work, "package.zip")
@@ -42,7 +42,7 @@ class UpdateRepository(private val context: Context, private val component: Stri
     private val journal = File(files, "operations/update.json")
     private val rollback = File(files, "manifests/rollback.json")
     private val officialProof = File(work, "official-proof.json")
-    private val pendingImport = File(files, "staging/astrbot-import-pending.zip")
+    private val pendingImport = File(files, "staging/hermes-import-pending.zip")
     private val backups = BackupRepository(files)
     val hasPendingUpdate get() = DurableFiles.exists(journal)
     val preparedInfo: UpdateInfo? get() = DurableFiles.read(prepared)?.let(::info)
@@ -63,7 +63,7 @@ class UpdateRepository(private val context: Context, private val component: Stri
     suspend fun importPackages(uris: List<Uri>, progress: (String) -> Unit): UpdateInfo? = withContext(Dispatchers.IO) {
         requireLocalized(uris.size in 1..2) { AppText.get(R.string.upstream_import_pair) }
         checkLocalized(!hasPendingUpdate && !backups.hasPendingRestore) { AppText.get(R.string.ui_complete_the_previous_maintenance_operation_first) }
-        val directory = File(files, "staging/astrbot-import")
+        val directory = File(files, "staging/hermes-import")
         DurableFiles.delete(directory); check(directory.mkdirs())
         try {
             progress(AppText.get(R.string.ui_reading_update_package))
@@ -120,7 +120,7 @@ class UpdateRepository(private val context: Context, private val component: Stri
     }
 
     internal suspend fun prepareExpected(uri: Uri, expectedVersion: String?, progress: (String) -> Unit): UpdateInfo = withContext(Dispatchers.IO) {
-        check(component == "astrbot")
+        check(component == "hermes")
         checkLocalized(!hasPendingUpdate && !backups.hasPendingRestore) { AppText.get(R.string.ui_complete_the_previous_maintenance_operation_first) }
         DurableFiles.delete(work); check(work.mkdirs())
         try {
@@ -138,7 +138,7 @@ class UpdateRepository(private val context: Context, private val component: Stri
         DurableFiles.delete(work); check(work.mkdirs())
         try {
             archive.copyTo(packageFile)
-            if (component == "astrbot") dashboard.copyTo(File(work, "dashboard.zip"))
+            if (component == "hermes") dashboard.copyTo(File(work, "dashboard.zip"))
             DurableFiles.write(File(work, "github-release.json"), release)
             verifyAndExtract(progress)
         } catch (failure: Throwable) { DurableFiles.delete(work); throw failure }
@@ -165,7 +165,7 @@ class UpdateRepository(private val context: Context, private val component: Stri
                 File(work, "dashboard.zip").takeIf { local.getJSONArray("files").length() == 2 }, staged)
                 else OfficialComponentArchive.extract(context, requireNotNull(github), packageFile, File(work, "dashboard.zip"), staged)
             validateProgram(staged, value.getString("version"))
-            if (component == "astrbot") checkPythonDependencies(progress)
+            if (component == "hermes") checkPythonDependencies(progress)
             DurableFiles.write(prepared, value)
             return info(value)
         }
@@ -181,7 +181,7 @@ class UpdateRepository(private val context: Context, private val component: Stri
             val signature = read("manifest.sig", 256)
             UpdateTrust(context).verify(bytes, signature)
             val value = JSONObject(bytes.toString(Charsets.UTF_8))
-            requireLocalized(value.getInt("schema") == 1 && value.getString("component") == "astrbot") { AppText.get(R.string.ui_unsupported_update_format_or_component) }
+            requireLocalized(value.getInt("schema") == 1 && value.getString("component") == "hermes") { AppText.get(R.string.ui_unsupported_update_format_or_component) }
             requireLocalized(value.getString("version").matches(Regex("[0-9]+\\.[0-9]+\\.[0-9]+(?:[a-zA-Z0-9.-]+)?"))) { AppText.get(R.string.ui_invalid_update_version) }
             requireLocalized(expectedVersion == null || value.getString("version") == expectedVersion) { AppText.get(R.string.ui_update_package_version_differs_from_the_signed_catalog) }
             requireLocalized(value.getInt("minAppCode") <= BuildConfig.VERSION_CODE) { AppText.get(R.string.ui_this_update_requires_a_newer_manager_apk) }
@@ -209,10 +209,10 @@ class UpdateRepository(private val context: Context, private val component: Stri
                     zip.getInputStream(entry).use { boundedCopy(it, output, payloadSize, digest) }; output.fd.sync()
                 }
                 requireLocalized(payload.length() == payloadSize && digest.digest().hex() == value.getString("payloadSha256")) { AppText.get(R.string.ui_update_resource_digest_mismatch_current_version_is_preserved) }
-                progress(AppText.get(R.string.ui_extracting_and_verifying_astrbot, value.getString("version")))
+                progress(AppText.get(R.string.ui_extracting_and_verifying_hermes, value.getString("version")))
                 extract(payload, count, size)
                 validateProgram(staged, value.getString("version"))
-                val source = JSONObject(File(staged, ".astrbot-source.json").readText())
+                val source = JSONObject(File(staged, ".hermes-source.json").readText())
                 requireLocalized(canonicalSource(source) == canonicalSource(value.getJSONObject("source"))) { AppText.get(R.string.ui_project_source_record_differs_from_the_signed_manifest) }
             } finally { payload.delete() }
             value
@@ -230,10 +230,10 @@ class UpdateRepository(private val context: Context, private val component: Stri
         val mirror = File(directory, "requirements.txt")
         try {
             requirements.copyTo(mirror, overwrite = true)
-            File(staged, "astrbot/core/utils/migra_helper.py").copyTo(File(directory, "migra_helper.py"), overwrite = true)
-            context.assets.open("runtime/astrbot_update_compat.py").use { input -> File(directory, "astrbot_update_compat.py").outputStream().use { input.copyTo(it) } }
+            File(staged, "hermes/core/utils/migra_helper.py").copyTo(File(directory, "migra_helper.py"), overwrite = true)
+            context.assets.open("runtime/hermes_update_compat.py").use { input -> File(directory, "hermes_update_compat.py").outputStream().use { input.copyTo(it) } }
             val script = context.assets.open("runtime/check_update_dependencies.py").bufferedReader().use { it.readText() }
-            val result = BootstrapRuntime(context).execute("/opt/astrbot-venv/bin/python", "-c", script,
+            val result = BootstrapRuntime(context).execute("/opt/hermes-venv/bin/python", "-c", script,
                 "/manager/update-validation/requirements.txt", "/manager/update-validation/migra_helper.py", timeoutSeconds = 60)
             if (result.exitCode != 0) RuntimeStore.log(context, LogCategory.RUNTIME).append(result.output.takeLast(5000))
             requireLocalized(result.exitCode != 2) { AppText.get(R.string.upstream_migration_error) }
@@ -291,7 +291,7 @@ class UpdateRepository(private val context: Context, private val component: Stri
     }
 
     internal suspend fun preserveUserPlugins() {
-        // AstrBot plugins live in the persistent data directory.
+        // Hermes plugins live in the persistent data directory.
     }
 
     fun begin(snapshot: BackupInfo, versions: RuntimeVersions, wanted: List<ServiceId>) {
@@ -355,10 +355,10 @@ class UpdateRepository(private val context: Context, private val component: Stri
     }
 
     suspend fun checkDatabase() {
-        val result = BootstrapRuntime(context).execute("/opt/astrbot-venv/bin/python", "-c", """
+        val result = BootstrapRuntime(context).execute("/opt/hermes-venv/bin/python", "-c", """
             import sqlite3
             from pathlib import Path
-            p = Path('/persistent/astrbot/data/data_v4.db')
+            p = Path('/persistent/hermes/data/data_v4.db')
             if p.is_file():
                 with sqlite3.connect(f'file:{p}?mode=ro', uri=True) as c:
                     assert c.execute('PRAGMA quick_check').fetchall() == [('ok',)], 'database check failed'
@@ -394,11 +394,11 @@ class UpdateRepository(private val context: Context, private val component: Stri
             return file.readText()
         }
         text("main.py")
-        requireLocalized(Regex("__version__\\s*=\\s*[\"']([^\"']+)").find(text("astrbot/__init__.py"))?.groupValues?.get(1) == version) { AppText.get(R.string.ui_program_version_mismatch) }
-        requireLocalized(text("astrbot/dashboard/dist/assets/version").trim().removePrefix("v").removePrefix("V") == version) { AppText.get(R.string.ui_dashboard_and_program_version_mismatch) }
-        val html = text("astrbot/dashboard/dist/index.html")
+        requireLocalized(Regex("__version__\\s*=\\s*[\"']([^\"']+)").find(text("hermes/__init__.py"))?.groupValues?.get(1) == version) { AppText.get(R.string.ui_program_version_mismatch) }
+        requireLocalized(text("hermes/dashboard/dist/assets/version").trim().removePrefix("v").removePrefix("V") == version) { AppText.get(R.string.ui_dashboard_and_program_version_mismatch) }
+        val html = text("hermes/dashboard/dist/index.html")
         val references = Regex("(?:src|href)=[\"']/?(assets/[^\"']+\\.(?:js|css))[\"']").findAll(html).map { it.groupValues[1] }.toList()
-        requireLocalized(references.isNotEmpty() && references.all { File(program, "astrbot/dashboard/dist/$it").isFile }) { AppText.get(R.string.ui_dashboard_resources_missing) }
+        requireLocalized(references.isNotEmpty() && references.all { File(program, "hermes/dashboard/dist/$it").isFile }) { AppText.get(R.string.ui_dashboard_resources_missing) }
     }
     private suspend fun boundedCopy(input: InputStream, output: java.io.OutputStream, max: Long, digest: MessageDigest? = null) {
         val buffer = ByteArray(128 * 1024)

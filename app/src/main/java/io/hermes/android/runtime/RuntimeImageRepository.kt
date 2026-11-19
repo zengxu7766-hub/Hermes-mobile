@@ -30,7 +30,7 @@ class RuntimeImageRepository(private val context: Context) {
     val hasPendingUpdate get() = DurableFiles.exists(journal)
     val hasCommittedUpdate get() = DurableFiles.read(journal)?.optString("phase") == "committed"
     val available: RuntimeImageInfo? get() = runCatching {
-        val installed = DurableFiles.read(File(active, ".astrbot-bootstrap.json")) ?: return@runCatching null
+        val installed = DurableFiles.read(File(active, ".hermes-bootstrap.json")) ?: return@runCatching null
         val bundled = runtime.bundledManifest()
         if (bundled.optString("kind") == "complete" && bundled.getString("sha256") != installed.getString("sha256"))
             RuntimeImageInfo(bundled.getString("id")) else null
@@ -140,7 +140,7 @@ class RuntimeImageRepository(private val context: Context) {
         record.optJSONObject("previousRollback")?.let { prior ->
             if (prior.getString("id") != record.getString("id")) DurableFiles.delete(previous(prior), writableGuestDirectories = true)
         }
-        // AstrBot-only rollback belongs to the former whole guest; it must not be offered here.
+        // Hermes-only rollback belongs to the former whole guest; it must not be offered here.
         UpdateRepository(context).discardForRuntimeReplacement()
         DurableFiles.delete(staged, writableGuestDirectories = true)
         DurableFiles.removeRecord(journal)

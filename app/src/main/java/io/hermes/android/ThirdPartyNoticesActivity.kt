@@ -82,7 +82,7 @@ class ThirdPartyNoticesActivity : LocalizedActivity() {
             Row(Modifier.fillMaxWidth().padding(top = 4.dp), verticalAlignment = Alignment.CenterVertically) {
                 IconButton(onClick = { finish() }) { Icon(painterResource(R.drawable.ic_back), AppText.get(R.string.ui_back_to_manager), Modifier.size(21.dp)) }
                 Text(AppText.get(R.string.ui_third_party_licenses), Modifier.weight(1f), style = MaterialTheme.typography.titleLarge)
-                TextButton(onClick = { export.launch("astrbot-third-party-notices.zip") }, enabled = names != null && !exporting) { Text(AppText.get(R.string.ui_export_license_materials)) }
+                TextButton(onClick = { export.launch("hermes-third-party-notices.zip") }, enabled = names != null && !exporting) { Text(AppText.get(R.string.ui_export_license_materials)) }
             }
             if (exporting) LinearProgressIndicator(Modifier.fillMaxWidth())
             if (selected == null) {

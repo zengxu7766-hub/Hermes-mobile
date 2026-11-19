@@ -18,7 +18,7 @@ data class MessagePlatformStatus(val platform: MessagePlatform, val state: Adapt
 /** Only configuration counts and expiring observer status leave the private data directory. */
 internal class MessagePlatformStatusReader(private val context: Context) {
     fun read(nonce: String?, serviceRunning: Boolean, serviceStarting: Boolean): List<MessagePlatformStatus> {
-        val file = File(context.filesDir, "persistent/astrbot/data/cmd_config.json")
+        val file = File(context.filesDir, "persistent/hermes/data/cmd_config.json")
         if (!file.exists()) return MessagePlatform.entries.map { MessagePlatformStatus(it, AdapterState.UNCONFIGURED) }
         return runCatching {
             require(file.isFile && file.length() <= 8 * 1024 * 1024)
@@ -48,7 +48,7 @@ internal class MessagePlatformStatusReader(private val context: Context) {
                     matching.singleOrNull()?.optString("status") ?: "unknown"
                 }
                 val running = states.count { it == "running" }
-                val sources = File(context.filesDir, "runtime-data/ubuntu/opt/astrbot/astrbot/core/platform/sources")
+                val sources = File(context.filesDir, "runtime-data/ubuntu/opt/hermes/hermes/core/platform/sources")
                 val supported = !sources.isDirectory || (if (platform == MessagePlatform.WECHAT)
                     File(sources, "weixin_oc/weixin_oc_adapter.py").isFile
                     else File(sources, "qqofficial").isDirectory || File(sources, "qqofficial_webhook").isDirectory)

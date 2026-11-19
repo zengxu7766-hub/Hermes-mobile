@@ -15,15 +15,15 @@ import javax.crypto.spec.PBEKeySpec
 object WebUiCredentials {
     internal data class Login(val username: String, val password: String, val signature: String? = null)
 
-    /** Only the generated first-login AstrBot account; never retain a user's replacement password. */
+    /** Only the generated first-login Hermes account; never retain a user's replacement password. */
     internal fun initialLogin(context: Context, id: ServiceId): Login? = initialLogin(File(context.filesDir, "persistent"), id)
     internal fun initialLogin(persistent: File, id: ServiceId): Login? = runCatching {
         val password = read(persistent, id) ?: return null
-        val file = File(persistent, "astrbot/data/cmd_config.json")
+        val file = File(persistent, "hermes/data/cmd_config.json")
         require(file.isFile && file.length() <= 8 * 1024 * 1024)
         val dashboard = JSONObject(file.readText().removePrefix("\uFEFF")).getJSONObject("dashboard")
         val username = dashboard.optString("username")
-        val generatedUsername = File(persistent, "manager/astrbot-initial-username").takeIf { it.isFile && it.length() <= 4096 }?.readText() ?: "astrbot"
+        val generatedUsername = File(persistent, "manager/hermes-initial-username").takeIf { it.isFile && it.length() <= 4096 }?.readText() ?: "hermes"
         require(username.isNotBlank() && username == generatedUsername && dashboard.optBoolean("password_change_required"))
         val md5 = MessageDigest.getInstance("MD5").digest(password.toByteArray()).joinToString("") { "%02x".format(it) }
         require(dashboard.optString("password").equals(md5, ignoreCase = true))
@@ -48,7 +48,7 @@ object WebUiCredentials {
 
     internal fun isCurrent(persistent: File, id: ServiceId, login: Login): Boolean = runCatching {
         run {
-            val file = File(persistent, "astrbot/data/cmd_config.json")
+            val file = File(persistent, "hermes/data/cmd_config.json")
             require(file.isFile && file.length() <= 8 * 1024 * 1024)
             login.signature != null && signature(JSONObject(file.readText().removePrefix("\uFEFF")).getJSONObject("dashboard")) == login.signature
         }
@@ -64,7 +64,7 @@ object WebUiCredentials {
 
     /** Call only after stopping this service; business configuration and QQ sessions stay in place. */
     internal fun reset(persistent: File, id: ServiceId) {
-        val file = File(persistent, "astrbot/data/cmd_config.json")
+        val file = File(persistent, "hermes/data/cmd_config.json")
         require(file.isFile && file.length() <= 8 * 1024 * 1024)
         val config = JSONObject(file.readText().removePrefix("\uFEFF"))
         val random = SecureRandom()
@@ -81,8 +81,8 @@ object WebUiCredentials {
             .put("pbkdf2_password", "pbkdf2_sha256\$$rounds\$${salt.hex()}\$${derived.hex()}")
             .put("password_change_required", true).put("password_storage_upgraded", true)
             .put("jwt_secret", randomHex(32))
-        val initial = File(persistent, "manager/astrbot-initial-password")
-        val username = File(persistent, "manager/astrbot-initial-username")
+        val initial = File(persistent, "manager/hermes-initial-password")
+        val username = File(persistent, "manager/hermes-initial-username")
         val old = initial.takeIf { it.isFile }?.readBytes()
         val oldUsername = username.takeIf { it.isFile }?.readBytes()
         try {
@@ -108,7 +108,7 @@ object WebUiCredentials {
     }
 
     private fun read(persistent: File, id: ServiceId): String? = runCatching {
-        val file = File(persistent, "manager/astrbot-initial-password")
+        val file = File(persistent, "manager/hermes-initial-password")
         require(file.isFile && file.length() <= 4096)
         val text = file.readText(Charsets.UTF_8).removePrefix("\uFEFF")
         val value = text.trim()

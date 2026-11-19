@@ -12,7 +12,7 @@ import sys
 def main():
     parser = argparse.ArgumentParser(description='Android state, screen and input. Enable Device access in App permissions first.')
     commands = parser.add_subparsers(dest='operation', required=True)
-    for name in ('info', 'app-status', 'tree'):
+    for name in ('info', 'app-status', 'tree', 'location'):
         commands.add_parser(name)
     screen = commands.add_parser('screenshot')
     screen.add_argument('output', type=Path, help='JPEG output path')

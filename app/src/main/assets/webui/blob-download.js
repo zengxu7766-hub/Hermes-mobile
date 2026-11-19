@@ -1,7 +1,7 @@
 (() => {
   'use strict';
   if (window !== window.top) return;
-  const key = __ASTRBOT_BLOB_READER_KEY__;
+  const key = __HERMES_BLOB_READER_KEY__;
   const limit = 8 * 1024 * 1024;
   const entries = new Map();
   let retainedBytes = 0;

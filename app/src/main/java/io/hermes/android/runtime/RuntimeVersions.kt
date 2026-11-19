@@ -29,17 +29,17 @@ object InstalledVersions {
             if (file.length() > limit) throw VersionRecordFailure(path, "too-large")
             return try { file.readText() } catch (failure: java.io.IOException) { throw VersionRecordFailure(path, "unreadable", failure) }
         }
-        val bootstrap = JSONObject(text(".astrbot-bootstrap.json"))
-        val astrbotSource = text("opt/astrbot/astrbot/__init__.py")
-        val python = text("opt/astrbot-venv/pyvenv.cfg")
-        val sourceMarker = text("opt/astrbot/.astrbot-source.json")
-        val dependencies = text("var/lib/astrbot-manager/astrbot-python.lock.txt")
+        val bootstrap = JSONObject(text(".hermes-bootstrap.json"))
+        val hermesSource = text("opt/hermes/hermes/__init__.py")
+        val python = text("opt/hermes-venv/pyvenv.cfg")
+        val sourceMarker = text("opt/hermes/.hermes-source.json")
+        val dependencies = text("var/lib/hermes-manager/hermes-python.lock.txt")
         val components = linkedMapOf(
             "App" to BuildConfig.VERSION_NAME,
             "运行环境" to bootstrap.getString("id"),
             "架构" to bootstrap.getString("abi"),
             "Python" to (Regex("(?m)^version\\s*=\\s*(.+)$").find(python)?.groupValues?.get(1)?.trim() ?: AppText.get(R.string.ui_unknown)),
-            "AstrBot" to (Regex("__version__\\s*=\\s*[\"']([^\"']+)").find(astrbotSource)?.groupValues?.get(1) ?: AppText.get(R.string.ui_unknown)),
+            "Hermes" to (Regex("__version__\\s*=\\s*[\"']([^\"']+)").find(hermesSource)?.groupValues?.get(1) ?: AppText.get(R.string.ui_unknown)),
         )
         fun digest(parts: List<String>): String {
             val digest = MessageDigest.getInstance("SHA-256")
@@ -48,11 +48,11 @@ object InstalledVersions {
         }
         // Keep the exact key unchanged; per-record digests explain a rejected repair without exporting source contents.
         val records = linkedMapOf(
-            ".astrbot-bootstrap.json" to bootstrap.getString("sha256"),
-            "opt/astrbot/astrbot/__init__.py" to astrbotSource,
-            "opt/astrbot-venv/pyvenv.cfg" to python,
-            "opt/astrbot/.astrbot-source.json" to sourceMarker,
-            "var/lib/astrbot-manager/astrbot-python.lock.txt" to dependencies)
+            ".hermes-bootstrap.json" to bootstrap.getString("sha256"),
+            "opt/hermes/hermes/__init__.py" to hermesSource,
+            "opt/hermes-venv/pyvenv.cfg" to python,
+            "opt/hermes/.hermes-source.json" to sourceMarker,
+            "var/lib/hermes-manager/hermes-python.lock.txt" to dependencies)
         // Bind backups to the installed combination, independently of App patch releases.
         return RuntimeVersions(components,
             digest(records.values.toList()),

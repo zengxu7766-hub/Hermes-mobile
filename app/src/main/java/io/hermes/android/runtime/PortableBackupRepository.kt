@@ -84,7 +84,7 @@ class PortableBackupRepository(private val context: Context) {
         val file = File(export, "backup.zip")
         requireLocalized(file.isFile && file.length() in 1..PortableBackupArchive.MAX_ARCHIVE) { AppText.get(R.string.ui_portable_backup_export_file_is_missing) }
         progress(AppText.get(R.string.export_preparing))
-        val destination = SharedExports.destination(context, "astrbot-portable-${System.currentTimeMillis()}.zip")
+        val destination = SharedExports.destination(context, "hermes-portable-${System.currentTimeMillis()}.zip")
         try { DurableFiles.move(file, destination); destination }
         catch (failure: Throwable) { destination.parentFile?.deleteRecursively(); throw failure }
     }

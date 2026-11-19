@@ -109,7 +109,7 @@ import io.hermes.android.runtime.*
             }
             ServiceRoute.CREDENTIALS -> {
                 ManagerSection(AppText.get(R.string.ui_login_credentials, id.label)) { credentialContent() }
-                Text(if (id == ServiceId.ASTRBOT) AppText.get(R.string.ui_initial_username_astrbot_initial_credentials_are_prefilled_on_first)
+                Text(if (id == ServiceId.HERMES) AppText.get(R.string.ui_initial_username_hermes_initial_credentials_are_prefilled_on_first)
                     else AppText.get(R.string.ui_the_login_page_prefills_the_current_access_token_select),
                     style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }

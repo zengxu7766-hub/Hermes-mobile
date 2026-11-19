@@ -23,7 +23,7 @@ data class RuntimeStorageAdvice(val availableBytes: Long, val recommendedBytes: 
             val runtime = BootstrapRuntime(context)
             val preparesRuntime = operation in setOf("apply-runtime", "repair-runtime") ||
                 operation in setOf("initialize", "start", "restart") &&
-                !File(runtime.rootfs, ".astrbot-bootstrap.json").isFile
+                !File(runtime.rootfs, ".hermes-bootstrap.json").isFile
             if (preparesRuntime) fromManifest(runtime.bundledManifest(), context.filesDir.usableSpace) else null
         }.getOrNull()
     }

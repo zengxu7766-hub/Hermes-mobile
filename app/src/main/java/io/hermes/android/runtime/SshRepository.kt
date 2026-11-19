@@ -32,7 +32,7 @@ class SshRepository(context: Context) {
     private val directory = File(context.filesDir, "extensions/ssh")
     private val settings = File(directory, "settings.json")
     private val keyFile = File(directory, "host-key.json")
-    private val alias = "astrbot.ssh.password.v1"
+    private val alias = "hermes.ssh.password.v1"
     private fun encode(bytes: ByteArray) = Base64.encodeToString(bytes, Base64.NO_WRAP)
     private fun decode(text: String) = Base64.decode(text, Base64.NO_WRAP)
 

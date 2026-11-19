@@ -16,7 +16,7 @@ import java.security.MessageDigest
 /** Follow Android's current DNS for the default guest resolver, retaining manual edits. */
 internal object GuestDns {
     private const val LEGACY = "nameserver 1.1.1.1\nnameserver 8.8.8.8\n"
-    private const val HEADER = "# AstrBot for Android: DNS from the active Android network\n"
+    private const val HEADER = "# Hermes for Android: DNS from the active Android network\n"
 
     internal fun configuration(servers: List<InetAddress>): String {
         val addresses = (servers.filterNot { it.isAnyLocalAddress || it.isMulticastAddress }

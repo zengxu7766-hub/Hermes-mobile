@@ -27,7 +27,7 @@ import java.util.Date
                     Text(targets.joinToString("、") { target -> AppText.get(when (target) {
                         EnvironmentRepairTarget.RUNTIME_FILES -> R.string.repair_target_runtime
                         EnvironmentRepairTarget.PYTHON_DEPENDENCIES -> R.string.repair_target_python
-                        EnvironmentRepairTarget.ASTRBOT_DASHBOARD -> R.string.repair_target_dashboard
+                        EnvironmentRepairTarget.HERMES_DASHBOARD -> R.string.repair_target_dashboard
                     }) }, style = MaterialTheme.typography.bodySmall)
                 } else Text(AppText.get(if (failures) R.string.repair_no_safe_target else R.string.repair_nothing_to_do),
                     style = MaterialTheme.typography.bodySmall)

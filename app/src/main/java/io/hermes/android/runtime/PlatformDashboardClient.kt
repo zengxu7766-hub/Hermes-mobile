@@ -14,7 +14,7 @@ import java.util.concurrent.TimeUnit
 import kotlin.coroutines.resume
 import kotlin.coroutines.resumeWithException
 
-/** Uses AstrBot's authenticated local API. Never writes its configuration behind its back. */
+/** Uses Hermes's authenticated local API. Never writes its configuration behind its back. */
 internal class PlatformDashboardClient(
     private val origin: String,
     private val persisted: (suspend (JSONObject) -> Boolean)? = null,
@@ -122,7 +122,7 @@ internal class PlatformDashboardClient(
         check(latest.size == 1 && sameJson(original, latest.single())) {
             AppText.get(R.string.platform_config_changed)
         }
-        // Let AstrBot stop this adapter and persist the removal through its official API.
+        // Let Hermes stop this adapter and persist the removal through its official API.
         request("/api/config/platform/delete", JSONObject().put("id", id))
     }
 
@@ -131,7 +131,7 @@ internal class PlatformDashboardClient(
         val registration = path.startsWith("/api/platform/registration/")
         val saving = path in setOf("/api/config/platform/new", "/api/config/platform/update")
         val builder = Request.Builder().url(origin + path)
-        sessionSecret?.let { builder.header("X-AstrBot-Desktop-Session", it) }
+        sessionSecret?.let { builder.header("X-Hermes-Desktop-Session", it) }
         if (!login) builder.header("Authorization", "Bearer ${token ?: error(AppText.get(R.string.platform_login_required))}")
         if (payload != null) builder.post(payload.toString().toRequestBody("application/json; charset=utf-8".toMediaType()))
         val call = http.newCall(builder.build())

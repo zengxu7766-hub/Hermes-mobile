@@ -318,13 +318,13 @@ internal class PortableBackupArchive {
     }.distinct().sorted()
     private fun allowed(name: String, scopes: List<String>) = name in parents(scopes) || scopes.any { name == it || name.startsWith("$it/") }
     companion object {
-        val SCOPES = listOf("astrbot")
+        val SCOPES = listOf("hermes")
         const val MAX_ARCHIVE = 2L * 1024 * 1024 * 1024
         private const val MAX_UNPACKED = 8L * 1024 * 1024 * 1024
         private const val MAX_FILE = 2L * 1024 * 1024 * 1024
         private const val MAX_MANIFEST = 16 * 1024 * 1024
         private const val MAX_ENTRIES = 50_000
         private const val RESERVE = 64L * 1024 * 1024
-        private const val FORMAT = "astrbot-android-portable"
+        private const val FORMAT = "hermes-android-portable"
     }
 }

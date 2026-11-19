@@ -20,19 +20,19 @@ internal object OfficialImportedArchive {
     fun inspect(file: File): Identity = ZipFile(file).use { zip ->
         val entries = checkedEntries(zip)
         val dashboard = entries.singleOrNull { it.name == "dist/assets/version" && !it.isDirectory }
-        val source = entries.singleOrNull { it.name == "astrbot/__init__.py" ||
-            it.name.split('/').size == 3 && it.name.endsWith("/astrbot/__init__.py") }
+        val source = entries.singleOrNull { it.name == "hermes/__init__.py" ||
+            it.name.split('/').size == 3 && it.name.endsWith("/hermes/__init__.py") }
         requireLocalized((dashboard == null) != (source == null)) { AppText.get(R.string.upstream_import_format) }
         val entry = requireNotNull(dashboard ?: source)
         val text = readText(zip, entry)
         val version = if (dashboard != null) text.trim().removePrefix("v").removePrefix("V")
             else Regex("(?m)^__version__\\s*=\\s*[\"']([^\"']+)[\"']").find(text)?.groupValues?.get(1).orEmpty()
         requireLocalized(ComponentVersion.supported(version)) { AppText.get(R.string.upstream_import_format) }
-        val prefix = source?.name?.removeSuffix("astrbot/__init__.py").orEmpty()
-        val embedded = if (source != null) entries.singleOrNull { it.name == "${prefix}astrbot/dashboard/dist/assets/version" } else null
+        val prefix = source?.name?.removeSuffix("hermes/__init__.py").orEmpty()
+        val embedded = if (source != null) entries.singleOrNull { it.name == "${prefix}hermes/dashboard/dist/assets/version" } else null
         requireLocalized(if (source != null) entries.any { it.name == "${prefix}main.py" && !it.isDirectory }
             else entries.any { it.name == "dist/index.html" && !it.isDirectory }) { AppText.get(R.string.upstream_import_format) }
-        val embeddedMatches = embedded != null && entries.any { it.name == "${prefix}astrbot/dashboard/dist/index.html" && !it.isDirectory } &&
+        val embeddedMatches = embedded != null && entries.any { it.name == "${prefix}hermes/dashboard/dist/index.html" && !it.isDirectory } &&
             readText(zip, embedded).trim().removePrefix("v").removePrefix("V") == version
         Identity(if (dashboard != null) "dashboard" else "source", version, prefix, embeddedMatches)
     }
@@ -85,14 +85,14 @@ internal object OfficialImportedArchive {
         }
         val files = JSONArray().put(entry("source.zip", selection.source))
         selection.dashboard?.let { files.put(entry("dashboard.zip", it)) }
-        return JSONObject().put("schema", 1).put("origin", "local-import").put("component", "astrbot")
+        return JSONObject().put("schema", 1).put("origin", "local-import").put("component", "hermes")
             .put("version", selection.identity.version).put("files", files)
             .put("notes", AppText.get(R.string.upstream_import_notes)).put("channel", AppText.get(R.string.upstream_import_channel))
     }
 
     fun validate(value: JSONObject) {
         requireLocalized(value.getInt("schema") == 1 && value.getString("origin") == "local-import" &&
-            value.getString("component") == "astrbot" && ComponentVersion.supported(value.getString("version"))) {
+            value.getString("component") == "hermes" && ComponentVersion.supported(value.getString("version"))) {
             AppText.get(R.string.upstream_import_format)
         }
         require(value.getString("notes").length <= 8000 && value.getString("channel").length <= 128)

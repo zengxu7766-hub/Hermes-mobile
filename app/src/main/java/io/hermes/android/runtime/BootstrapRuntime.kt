@@ -35,7 +35,7 @@ class BootstrapRuntime(private val context: Context) {
     suspend fun install(progress: (String) -> Unit = {}) = withContext(Dispatchers.IO) {
         lock.withLock {
             val manifest = bundledManifest()
-            val marker = File(rootfs, ".astrbot-bootstrap.json")
+            val marker = File(rootfs, ".hermes-bootstrap.json")
             if (marker.isFile) {
                 val installed = JSONObject(marker.readText())
                 // An APK replacement does not authorize replacing a user's working guest.
@@ -105,7 +105,7 @@ class BootstrapRuntime(private val context: Context) {
                 File(staging, "etc/resolv.conf").writeText("nameserver 1.1.1.1\nnameserver 8.8.8.8\n")
                 progress(AppText.get(R.string.ui_verifying_extracted_runtime))
                 if (manifest.optString("kind") == "complete") {
-                    val preflight = runCommand(processBuilderAt(staging, "/opt/astrbot-venv/bin/python", "-c",
+                    val preflight = runCommand(processBuilderAt(staging, "/opt/hermes-venv/bin/python", "-c",
                         "import threading,subprocess; e=threading.Event(); t=threading.Thread(target=e.set); " +
                             "t.start(); t.join(5); assert e.is_set(), 'thread did not start'; " +
                             "subprocess.run(['/bin/true'], check=True, timeout=5); print('thread-process-ok')"), 20)
@@ -114,12 +114,12 @@ class BootstrapRuntime(private val context: Context) {
                     }
                 }
                 val verification = if (manifest.optString("kind") == "complete") {
-                    "test -f /opt/astrbot/main.py && " +
-                        "/opt/astrbot-venv/bin/python -c 'import quart, fastapi, faiss; print(\"runtime-ok\")'"
+                    "test -f /opt/hermes/main.py && " +
+                        "/opt/hermes-venv/bin/python -c 'import quart, fastapi, faiss; print(\"runtime-ok\")'"
                 } else "test -f /etc/os-release && /bin/echo bootstrap-ok"
                 val check = runCommand(processBuilderAt(staging, "/bin/sh", "-lc", verification), 180)
                 requireLocalized(check.exitCode == 0) { AppText.get(R.string.ui_runtime_verification_failed, check.output.takeLast(3000)) }
-                DurableFiles.write(File(staging, ".astrbot-bootstrap.json"), manifest)
+                DurableFiles.write(File(staging, ".hermes-bootstrap.json"), manifest)
             } catch (failure: Throwable) {
                 DurableFiles.delete(staging, writableGuestDirectories = true)
                 throw failure
@@ -154,7 +154,7 @@ class BootstrapRuntime(private val context: Context) {
             digest.digest().joinToString("") { "%02x".format(it) } == snapshot.getString("sha256")) { AppText.get(R.string.qq_bundle_missing) }
         // This overlay contains dpkg state. Apply it only before committing a new
         // bootstrap, never to an existing guest with user-installed packages.
-        check(!File(staging, ".astrbot-bootstrap.json").exists())
+        check(!File(staging, ".hermes-bootstrap.json").exists())
         val unpacked = snapshot.getLong("unpackedBytes")
         checkLocalized(unpacked in 1..(2L * 1024 * 1024 * 1024)) { AppText.get(R.string.qq_bundle_missing) }
         checkLocalized(staging.usableSpace >= maxOf(1024L * 1024 * 1024, unpacked + 128L * 1024 * 1024)) {
@@ -169,7 +169,7 @@ class BootstrapRuntime(private val context: Context) {
         }
         extract(asset, staging, unpacked, progress, image = "desktop.tar.bin", replace = true,
             entriesText = R.string.qq_snapshot_extract)
-        val marker = JSONObject(File(staging, "var/lib/astrbot-manager/desktop-packages.json").readText())
+        val marker = JSONObject(File(staging, "var/lib/hermes-manager/desktop-packages.json").readText())
         checkLocalized(marker.getString("bundleSHA256") == snapshot.getString("bundleSHA256") &&
             marker.getString("baseRuntimeSHA256") == base.getString("sha256")) { AppText.get(R.string.qq_bundle_missing) }
     }
@@ -306,6 +306,9 @@ class BootstrapRuntime(private val context: Context) {
             "--kill-on-exit", "--link2symlink", "-0", "-r", guestRoot.path,
             "-b", "/dev", "-b", "/proc", "-b", "/sys", "-b", "${sharedMemory.path}:/dev/shm",
             "-b", "${persistent.path}:/persistent", "-b", "${manager.path}:/manager", "-b", "${sharedFiles.path}:/android-share",
+            // 完整文件管理权限桥接：把宿主公共存储挂进 guest（App 授予 MANAGE_EXTERNAL_STORAGE 后可读写）。
+            // /sdcard 是 /storage/emulated/0 的软链，同时绑定两者覆盖不同 ROM 路径。
+            "-b", "/sdcard:/sdcard", "-b", "/storage/emulated/0:/storage/emulated/0",
         ) + hostPathBindings + l2sBindings + fakeProcBindings + nativeBindings + listOf(
             "-w", "/root",
             "/usr/bin/env", "-i", "HOME=/root", "USER=root", "TMPDIR=/tmp",

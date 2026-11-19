@@ -38,7 +38,7 @@ class DiagnosticsRepository(private val context: Context) {
     }
 
     suspend fun prepareShare(snapshot: ManagerState, progress: (String) -> Unit): File = archive(snapshot, progress) { archive ->
-        val destination = SharedExports.destination(context, "astrbot-diagnostics-${System.currentTimeMillis()}.zip")
+        val destination = SharedExports.destination(context, "hermes-diagnostics-${System.currentTimeMillis()}.zip")
         try {
             destination.outputStream().use { output -> archive.inputStream().use { input -> copy(input, output) } }
             destination
@@ -116,7 +116,7 @@ class DiagnosticsRepository(private val context: Context) {
     private fun report(snapshot: ManagerState): JSONObject {
         fun safe(text: String, limit: Int = 2048) = SecretRedactor.redact(text).take(limit)
         val runtimeRoot = File(context.filesDir, "runtime-data/ubuntu")
-        val inspection = if (File(runtimeRoot, ".astrbot-bootstrap.json").isFile)
+        val inspection = if (File(runtimeRoot, ".hermes-bootstrap.json").isFile)
             InstalledVersionInspection.read(runtimeRoot) else null
         val versions = inspection?.components
         val storageSpace = StorageSpace.read(context)
@@ -168,10 +168,10 @@ class DiagnosticsRepository(private val context: Context) {
                 .put("webUiPort", connection.endpoint?.port ?: JSONObject.NULL)
                 .put("webUiScheme", connection.endpoint?.scheme ?: JSONObject.NULL))
         }
-        val dashboard = AstrBotDashboard.inspect(runtimeRoot)
+        val dashboard = HermesDashboard.inspect(runtimeRoot)
         val assets = JSONObject().put("status", if (dashboard?.readable == true) "readable" else "missing-or-unreadable")
             .put("source", dashboard?.source ?: JSONObject.NULL).put("version", dashboard?.version ?: JSONObject.NULL)
-            .put("candidates", JSONArray().also { candidates -> AstrBotDashboard.candidates(runtimeRoot).forEach { (source, directory) ->
+            .put("candidates", JSONArray().also { candidates -> HermesDashboard.candidates(runtimeRoot).forEach { (source, directory) ->
                 val index = File(directory, "index.html")
                 candidates.put(JSONObject().put("source", source).put("directoryExists", directory.isDirectory)
                     .put("indexReadable", index.isFile && index.canRead()))
@@ -195,7 +195,7 @@ class DiagnosticsRepository(private val context: Context) {
             exitStatus = "collected"
         }
         val terminal = TerminalStore.state.value
-        return JSONObject().put("schema", 1).put("format", "astrbot-android-diagnostics")
+        return JSONObject().put("schema", 1).put("format", "hermes-android-diagnostics")
             .put("id", UUID.randomUUID().toString()).put("createdAt", System.currentTimeMillis())
             .put("app", JSONObject().put("package", context.packageName).put("version", BuildConfig.VERSION_NAME)
                 .put("versionCode", BuildConfig.VERSION_CODE).put("debug", BuildConfig.DEBUG).put("bundledRuntime", BuildConfig.BUNDLED_RUNTIME))

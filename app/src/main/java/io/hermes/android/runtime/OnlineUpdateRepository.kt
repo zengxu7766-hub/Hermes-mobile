@@ -31,10 +31,10 @@ internal class OnlineUpdateRepository(
     private val source: String = BuildConfig.UPDATE_CATALOG_URL,
     private val providedClient: OkHttpClient? = null,
     private val now: () -> Long = { System.currentTimeMillis() },
-    private val component: String = "astrbot",
+    private val component: String = "hermes",
 ) {
-    init { require(component == "astrbot") }
-    private val label = "AstrBot"
+    init { require(component == "hermes") }
+    private val label = "Hermes"
     // Custom signed channels remain available to downstream builds and offline maintenance.
     private val upstream = if (source == "https://api.github.com/repos/${OfficialReleaseRepository.repository(component)}/releases/latest")
         OfficialReleaseRepository(context, component, providedClient) else null

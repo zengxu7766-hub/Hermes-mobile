@@ -10,9 +10,9 @@ import android.database.sqlite.SQLiteDatabase
 import org.json.JSONObject
 import java.io.File
 
-/** Recover unfinished changes created by older versions; current persona editing belongs to AstrBot. */
+/** Recover unfinished changes created by older versions; current persona editing belongs to Hermes. */
 internal class PersonaRepository(private val context: Context) {
-    private val data = File(context.filesDir, "persistent/astrbot/data")
+    private val data = File(context.filesDir, "persistent/hermes/data")
     private val config = File(data, "cmd_config.json")
     private val database = File(data, "data_v4.db")
     private val journal = File(context.filesDir, "operations/persona.json")
@@ -44,18 +44,18 @@ internal class PersonaRepository(private val context: Context) {
     }
 
     private fun readConfig(): JSONObject {
-        checkLocalized(config.isFile && database.isFile) { AppText.get(R.string.ui_start_astrbot_once_and_wait_for_the_dashboard_to) }
-        val versionFile = File(context.filesDir, "runtime-data/ubuntu/opt/astrbot/astrbot/__init__.py")
+        checkLocalized(config.isFile && database.isFile) { AppText.get(R.string.ui_start_hermes_once_and_wait_for_the_dashboard_to) }
+        val versionFile = File(context.filesDir, "runtime-data/ubuntu/opt/hermes/hermes/__init__.py")
         // Database and config contracts are explicitly checked below; no schema migration is performed here.
-        checkLocalized(versionFile.isFile) { AppText.get(R.string.ui_initialize_the_astrbot_runtime_first) }
+        checkLocalized(versionFile.isFile) { AppText.get(R.string.ui_initialize_the_hermes_runtime_first) }
         return requireNotNull(DurableFiles.read(config)).also { personaObject(it) }
     }
 
     private fun personaObject(configuration: JSONObject): JSONObject {
         val runner = configuration.optJSONObject("agent_runner")
-        checkLocalized(runner?.optString("runner_type") == "local") { AppText.get(R.string.ui_a_remote_agent_is_active_configure_personas_in_astrbot) }
+        checkLocalized(runner?.optString("runner_type") == "local") { AppText.get(R.string.ui_a_remote_agent_is_active_configure_personas_in_hermes) }
         val result = runner.optJSONObject("config")?.optJSONObject("persona")
-        checkLocalized(result != null) { AppText.get(R.string.ui_incompatible_astrbot_persona_configuration_format_copy_the_prompt_into) }
+        checkLocalized(result != null) { AppText.get(R.string.ui_incompatible_hermes_persona_configuration_format_copy_the_prompt_into) }
         return result
     }
 
@@ -66,7 +66,7 @@ internal class PersonaRepository(private val context: Context) {
         val columns = mutableSetOf<String>()
         db.rawQuery("PRAGMA table_info(personas)", null).use { cursor -> while (cursor.moveToNext()) columns += cursor.getString(cursor.getColumnIndexOrThrow("name")) }
         checkLocalized(columns.containsAll(listOf("persona_id", "system_prompt", "begin_dialogs", "tools", "skills", "custom_error_message", "folder_id", "sort_order", "created_at", "updated_at"))) {
-            AppText.get(R.string.ui_this_astrbot_database_is_incompatible_copy_the_prompt_into)
+            AppText.get(R.string.ui_this_hermes_database_is_incompatible_copy_the_prompt_into)
         }
     }
 }

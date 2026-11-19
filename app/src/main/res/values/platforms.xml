@@ -26,8 +26,8 @@
     <string name="platform_setup">前往接入</string>
     <string name="platform_manage">管理机器人</string>
     <string name="platform_instructions">接入说明</string>
-    <string name="platform_start_astrbot">启动 Hermes</string>
-    <string name="platform_update_astrbot">检查 Hermes 更新</string>
+    <string name="platform_start_hermes">启动 Hermes</string>
+    <string name="platform_update_hermes">检查 Hermes 更新</string>
     <string name="platform_status_explanation">状态来自 Hermes 的实际适配器；“运行”表示适配器已启动，远端回调和消息收发仍需发送消息验证。未取得有效状态时显示待检测。</string>
     <string name="platform_qq_help">① 启动 Hermes，从首页进入 QQ 官方机器人，未绑定时直接显示授权二维码。使用 QQ 扫码并按官方页面完成确认，无需再次输入 Hermes 密码。\n\n② 扫码授权成功后自动保存并接入。已绑定时可重新绑定、启停或删除本机接入；删除不注销官方平台上的机器人。也可手动填写 QQ 开放平台的 AppID 和 Secret。新增连接使用 WebSocket，无需公网回调；已有 Webhook 的高级设置保留。\n\n③ 在 Hermes 配好模型，并在 QQ 开放平台确认测试成员或发布范围，使用有权限的 QQ 账号发送消息验证。官方机器人身份与个人 QQ 不同。</string>
     <string name="platform_wechat_help">① 确认微信中可使用官方 ClawBot 功能，启动 Hermes，从首页进入微信官方机器人，未绑定时直接显示授权二维码，无需再次输入 Hermes 密码。\n\n② 用微信扫码授权 ClawBot 机器人，授权成功后自动保存并接入。已绑定时可重新绑定、启停或删除本机接入；删除不注销官方平台上的机器人。当前上游要求 Android 微信不低于 8.0.69。\n\n③ 在 Hermes 配好模型后，通过 ClawBot 发送消息验证。\n\n本入口使用微信官方 ClawBot（openclaw-weixin / iLink）机器人接口和 Token，不托管微信客户端登录态。非官方个人账号托管或协议登录存在账号受限风险，请勿与此入口混淆；使用 ClawBot 仍需遵守微信平台规则。\n\n此入口不是公众号或企业微信。配置接口不兼容时请更新 Hermes。</string>
@@ -35,7 +35,7 @@
     <string name="platform_local_connecting">正在连接本机服务，无需输入后台密码…</string>
     <string name="platform_local_session_hint">将自动连接由 App 管理的 Hermes。升级后首次使用若无法连接，请重启 Hermes 后重试。</string>
     <string name="platform_session_restart">当前 Hermes 尚未启用本机会话，请点击“重启 Hermes”，等待就绪后自动连接。</string>
-    <string name="platform_restart_astrbot">重启 Hermes</string>
+    <string name="platform_restart_hermes">重启 Hermes</string>
     <string name="platform_qq_scan_hint">使用 QQ 扫描二维码，按官方页面授权机器人。授权成功后自动保存配置并接入，无需再次点击保存。</string>
     <string name="platform_qq_qr">QQ 官方机器人授权二维码</string>
     <string name="platform_qq_qr_waiting">等待 QQ 扫码授权机器人…</string>
@@ -99,9 +99,9 @@
     <string name="home_logs">运行日志</string>
     <string name="runtime_process_preflight_failed">当前系统未能创建 Ubuntu 线程或子进程。已尝试兼容启动，请导出诊断以确认系统或容器限制。详情：%1$s</string>
     <string name="runtime_output_interrupted">命令已结束，但读取输出时中断。请重试；再次出现时导出诊断，保留本次操作记录。</string>
-    <string name="astrbot_instance_inspection_timeout">检查现有 Hermes 实例超时，尚未启动第二个实例。请稍后重试；仍失败可进行环境检查或分享诊断。</string>
-    <string name="astrbot_instance_inspection_failed">系统未能完成 Hermes 实例检查。请先进行环境检查；再次失败时分享诊断，其中包含具体检查阶段。已有进程保持不变。</string>
-    <string name="platform_stop_astrbot">停止 Hermes</string>
+    <string name="hermes_instance_inspection_timeout">检查现有 Hermes 实例超时，尚未启动第二个实例。请稍后重试；仍失败可进行环境检查或分享诊断。</string>
+    <string name="hermes_instance_inspection_failed">系统未能完成 Hermes 实例检查。请先进行环境检查；再次失败时分享诊断，其中包含具体检查阶段。已有进程保持不变。</string>
+    <string name="platform_stop_hermes">停止 Hermes</string>
     <string name="runtime_check_selected_services">正在验证 Hermes 与原先启用的服务</string>
     <string name="platform_save_failed">授权已保留，但 Hermes 暂未接受此配置。请重试保存；仍失败可查看 Hermes 日志，无需重新扫码。</string>
     <string name="platform_saved_connection_pending">配置已保存。Hermes 加载连接时未正常完成，请查看连接状态和运行日志，无需重新扫码。</string>

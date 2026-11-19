@@ -39,7 +39,7 @@ internal object DeviceBridge {
     @Synchronized fun start(context: Context, scope: CoroutineScope) {
         if (server != null) return
         prepareGuest(context)
-        val socketName = "astrbot-device-${UUID.randomUUID()}"
+        val socketName = "hermes-device-${UUID.randomUUID()}"
         val token = ByteArray(32).also { SecureRandom().nextBytes(it) }.joinToString("") { "%02x".format(it) }
         val socket = LocalServerSocket(socketName)
         try {
@@ -119,6 +119,20 @@ internal object DeviceBridge {
                 })).put("desktop", DesktopStore.state.value.running).put("harness", HarnessStore.state.value.ready)
                 .put("terminalSessions", TerminalStore.state.value.runningCount).put("ssh", SshStore.state.value.running)
                 .put("screenAllowed", state.value.screen).put("controlAllowed", state.value.control)
+            // 位置权限桥接：宿主用 LocationManager 读取最后已知位置返回给 guest。
+            "location" -> return try {
+                val lm = context.getSystemService(android.location.LocationManager::class.java)
+                @Suppress("MissingPermission")
+                val last = lm?.getLastKnownLocation(android.location.LocationManager.GPS_PROVIDER)
+                    ?: lm?.getLastKnownLocation(android.location.LocationManager.NETWORK_PROVIDER)
+                if (last == null) JSONObject().put("available", false)
+                else JSONObject().put("available", true)
+                    .put("latitude", last.latitude).put("longitude", last.longitude)
+                    .put("accuracy", last.accuracy.toDouble()).put("time", last.time)
+                    .put("provider", last.provider)
+            } catch (e: SecurityException) {
+                JSONObject().put("available", false).put("error", "Location permission not granted")
+            }
         }
         require(operation in setOf("tree", "screenshot", "tap", "swipe", "input", "key")) { "Unsupported operation" }
         check(!context.getSystemService(KeyguardManager::class.java).isDeviceLocked) { "Unlock the phone before screen access" }

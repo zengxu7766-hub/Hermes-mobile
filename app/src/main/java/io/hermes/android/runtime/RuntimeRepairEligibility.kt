@@ -15,7 +15,7 @@ internal object RuntimeRepairEligibility {
         val inspection = if (versions == null) runCatching { InstalledVersions.read(root) } else Result.success(versions)
         val installed = inspection.getOrNull()
         val components = installed?.components ?: InstalledVersionInspection.read(root).components
-        val marker = readJson(File(root, ".astrbot-bootstrap.json"))
+        val marker = readJson(File(root, ".hermes-bootstrap.json"))
         val expected = bundled.optJSONObject("components")
         val details = mutableListOf<ProblemDetail>()
         var identityUnrecognized = installed == null
@@ -29,11 +29,11 @@ internal object RuntimeRepairEligibility {
         compare(AppText.get(R.string.ui_runtime), marker?.optString("sha256"), bundled.optString("sha256"))
         compare(AppText.get(R.string.problem_runtime_type), marker?.optString("kind"), "complete")
         compare(AppText.get(R.string.problem_architecture), components["架构"], bundled.optString("abi"))
-        for ((name, id) in listOf("AstrBot" to "astrbot")) {
+        for ((name, id) in listOf("Hermes" to "hermes")) {
             compare(name, components[name], expected?.optJSONObject(id)?.optString("version"))
         }
-        val source = readJson(File(root, "opt/astrbot/.astrbot-source.json"))
-        compare(AppText.get(R.string.problem_astrbot_record), source?.optString("version"), components["AstrBot"])
+        val source = readJson(File(root, "opt/hermes/.hermes-source.json"))
+        compare(AppText.get(R.string.problem_hermes_record), source?.optString("version"), components["Hermes"])
         if (installed == null) {
             val failure = inspection.exceptionOrNull() as? VersionRecordFailure
             details += ProblemDetail(failure?.recordPath ?: AppText.get(R.string.ui_version_and_backup_identity),

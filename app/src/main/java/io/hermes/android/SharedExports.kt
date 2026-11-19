@@ -26,7 +26,7 @@ internal object SharedExports {
     }
 
     suspend fun log(context: Context, category: LogCategory): File = withContext(Dispatchers.IO) {
-        val file = destination(context, "astrbot-${category.name.lowercase()}-${System.currentTimeMillis()}.log")
+        val file = destination(context, "hermes-${category.name.lowercase()}-${System.currentTimeMillis()}.log")
         try {
             file.bufferedWriter(Charsets.UTF_8).use { RuntimeStore.log(context, category).exportTo(it) }
             file

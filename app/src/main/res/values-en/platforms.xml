@@ -26,8 +26,8 @@
     <string name="platform_setup">Set up connection</string>
     <string name="platform_manage">Manage bots</string>
     <string name="platform_instructions">Connection guide</string>
-    <string name="platform_start_astrbot">Start Hermes</string>
-    <string name="platform_update_astrbot">Check Hermes updates</string>
+    <string name="platform_start_hermes">Start Hermes</string>
+    <string name="platform_update_hermes">Check Hermes updates</string>
     <string name="platform_status_explanation">Status comes from Hermes adapters. Running means the adapter started; verify callbacks and message delivery with a real message. Unavailable observations remain unknown.</string>
     <string name="platform_qq_help">1. Start Hermes and open QQ Official Bot from Home. An unbound platform displays the authorization QR code immediately. Scan with QQ and follow the official page; no additional Hermes password is needed.\n\n2. Authorization is saved and connected automatically; no additional save action is needed. Existing connections support rebinding, enable/disable and local removal. Removal does not delete the bot on the official platform. Manual AppID and Secret entry is available. New connections use WebSocket without a public callback; existing Webhook settings are retained.\n\n3. Configure a model in Hermes, confirm test members or publication scope on QQ Open Platform, and send a message from an authorized QQ account. Official bots differ from personal QQ accounts.</string>
     <string name="platform_wechat_help">1. Confirm official ClawBot is available in WeChat. Start Hermes and open WeChat Official Bot from Home. An unbound platform displays its QR code immediately; no additional Hermes password is needed.\n\n2. Scan in WeChat and authorize the ClawBot bot. Authorization is saved and connected automatically; no additional save action is needed. Existing connections support rebinding, enable/disable and local removal. Removal does not delete the bot on the official platform. Upstream currently requires Android WeChat 8.0.69 or newer.\n\n3. Configure a model in Hermes and send a message through ClawBot.\n\nThis uses the official WeChat ClawBot (openclaw-weixin / iLink) bot API and bot tokens, without hosting a WeChat client login session. Unofficial personal-account hosting or protocol logins may lead to account restrictions; they are separate from this entry. ClawBot use remains subject to WeChat platform rules.\n\nThis is separate from Official Accounts and WeCom. Update Hermes if the configuration API is unavailable.</string>
@@ -35,7 +35,7 @@
     <string name="platform_local_connecting">Connecting locally; no dashboard password needed…</string>
     <string name="platform_local_session_hint">Connects automatically to Hermes managed by this app. If connecting fails after an upgrade, restart Hermes and retry.</string>
     <string name="platform_session_restart">This Hermes process has no local session yet. Tap Restart Hermes; the page will connect when ready.</string>
-    <string name="platform_restart_astrbot">Restart Hermes</string>
+    <string name="platform_restart_hermes">Restart Hermes</string>
     <string name="platform_qq_scan_hint">Scan with QQ and approve the bot on its official page. Authorization is saved and connected automatically.</string>
     <string name="platform_qq_qr">QQ official bot authorization QR code</string>
     <string name="platform_qq_qr_waiting">Waiting for QQ bot authorization…</string>
@@ -99,9 +99,9 @@
     <string name="home_logs">Logs</string>
     <string name="runtime_process_preflight_failed">Ubuntu could not create a thread or subprocess. A compatibility fallback was attempted. Share diagnostics to identify system or container restrictions. Details: %1$s</string>
     <string name="runtime_output_interrupted">The command ended but its output could not be read completely. Retry and share diagnostics if it happens again.</string>
-    <string name="astrbot_instance_inspection_timeout">Checking existing Hermes instances timed out. No second instance was started. Retry, then check the environment or share diagnostics.</string>
-    <string name="astrbot_instance_inspection_failed">Hermes instance inspection could not complete. Check the environment, then share diagnostics with the inspection stage. Existing processes were preserved.</string>
-    <string name="platform_stop_astrbot">Stop Hermes</string>
+    <string name="hermes_instance_inspection_timeout">Checking existing Hermes instances timed out. No second instance was started. Retry, then check the environment or share diagnostics.</string>
+    <string name="hermes_instance_inspection_failed">Hermes instance inspection could not complete. Check the environment, then share diagnostics with the inspection stage. Existing processes were preserved.</string>
+    <string name="platform_stop_hermes">Stop Hermes</string>
     <string name="runtime_check_selected_services">Checking Hermes and previously enabled services</string>
     <string name="platform_save_failed">Authorization is retained, but Hermes has not accepted the configuration. Retry saving; if it still fails, check Hermes logs. You do not need to scan again.</string>
     <string name="platform_saved_connection_pending">Configuration saved. Hermes did not finish loading the connection. Check connection status and runtime logs; no new scan is needed.</string>

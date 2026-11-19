@@ -6,7 +6,7 @@
 
 Hermes Mobile 是一个 Android 应用外壳：它本身**不内置任何运行环境或模型**，而是在首次启动时引导安装 [Hermes Agent](https://github.com/NousResearch/hermes-agent) 官方发行版（通用 Linux / glibc 版），并在手机上提供本地管理界面。
 
-> 本项目是从 [astrbot-for-android](https://github.com/JunWan666/astrbot-for-android) 提取的派生外壳（MIT），已移除原 AstrBot 环境与业务逻辑。原作者版权声明按 MIT 许可要求保留在 [LICENSE](LICENSE) 与源码文件头中。
+> 本项目是从 [hermes-for-android](https://github.com/JunWan666/hermes-for-android) 提取的派生外壳（MIT），已移除原 Hermes 环境与业务逻辑。原作者版权声明按 MIT 许可要求保留在 [LICENSE](LICENSE) 与源码文件头中。
 
 ## 特性
 
@@ -37,7 +37,7 @@ Hermes Mobile 是一个 Android 应用外壳：它本身**不内置任何运行�
 
 ## 致谢
 
-[Hermes Agent](https://github.com/NousResearch/hermes-agent)（MIT）· [astrbot-for-android](https://github.com/JunWan666/astrbot-for-android)（MIT，本项目外壳来源）· [PRoot](https://github.com/proot-me/proot) · Ubuntu
+[Hermes Agent](https://github.com/NousResearch/hermes-agent)（MIT）· [hermes-for-android](https://github.com/JunWan666/hermes-for-android)（MIT，本项目外壳来源）· [PRoot](https://github.com/proot-me/proot) · Ubuntu
 
 ## 许可
 

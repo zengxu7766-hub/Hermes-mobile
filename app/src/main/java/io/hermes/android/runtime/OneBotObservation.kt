@@ -33,7 +33,7 @@ internal class OneBotObservation(private val context: Context) {
         // Include suspend time so reopening after sleep cannot reuse an old connection report.
         val age = SystemClock.elapsedRealtime() - value.getLong("elapsedMs")
         require(age in 0..12_000)
-        val file = File(context.filesDir, "persistent/astrbot/data/cmd_config.json")
+        val file = File(context.filesDir, "persistent/hermes/data/cmd_config.json")
         require(file.length() <= 8 * 1024 * 1024)
         val platforms = JSONObject(file.readText()).optJSONArray("platform") ?: return OneBotState.UNKNOWN
         val fingerprints = (0 until platforms.length()).map { platforms.getJSONObject(it) }
@@ -55,7 +55,7 @@ internal class OneBotObservation(private val context: Context) {
 
     private fun installObserver() {
         runCatching {
-            val directory = File(context.filesDir, "persistent/astrbot/data/plugins/astrbot_plugin_android_observer")
+            val directory = File(context.filesDir, "persistent/hermes/data/plugins/hermes_plugin_android_observer")
             require(!Files.isSymbolicLink(directory.toPath()))
             // Android aliases /data/user/0 to /data/data on this device.
             require(directory.canonicalFile.toPath().startsWith(File(context.filesDir, "persistent").canonicalFile.toPath()))

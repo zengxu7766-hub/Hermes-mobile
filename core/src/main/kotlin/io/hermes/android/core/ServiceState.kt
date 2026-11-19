@@ -1,7 +1,7 @@
 package io.hermes.android.core
 
 enum class ServiceId(val label: String, val defaultPort: Int) {
-    ASTRBOT("AstrBot", 6185)
+    HERMES("Hermes", 6185)
 }
 enum class ProcessState { STOPPED, STARTING, RUNNING, STOPPING, CRASHED }
 enum class HealthState { UNKNOWN, WAITING, AVAILABLE, RECHECKING, UNRESPONSIVE, DISABLED }
@@ -60,7 +60,7 @@ data class ServiceStatus(
         health == HealthState.RECHECKING -> ServiceSummary.RECHECKING
         health == HealthState.UNRESPONSIVE -> ServiceSummary.UNRESPONSIVE
         health != HealthState.AVAILABLE -> ServiceSummary.WAITING
-        id == ServiceId.ASTRBOT -> ServiceSummary.AVAILABLE
+        id == ServiceId.HERMES -> ServiceSummary.AVAILABLE
         qq == QqState.LOGGED_OUT -> ServiceSummary.QQ_LOGIN
         qq == QqState.VERIFICATION_REQUIRED -> ServiceSummary.QQ_VERIFY
         qq == QqState.OFFLINE -> ServiceSummary.QQ_OFFLINE

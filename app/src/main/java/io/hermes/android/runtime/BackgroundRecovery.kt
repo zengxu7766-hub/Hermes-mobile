@@ -39,7 +39,7 @@ internal object BackgroundRecovery {
         // Credential-encrypted preferences and the Ubuntu tree are unavailable before first unlock.
         if (!context.getSystemService(UserManager::class.java).isUserUnlocked) return
         if (!enabled(context) || requested || RuntimeStore.owner != null || !hasDesiredServices(context)) return
-        if (!File(BootstrapRuntime(context).rootfs, ".astrbot-bootstrap.json").isFile) return
+        if (!File(BootstrapRuntime(context).rootfs, ".hermes-bootstrap.json").isFile) return
         requested = true
         val accepted = runCatching {
             RuntimeService.command(context, "reconcile")

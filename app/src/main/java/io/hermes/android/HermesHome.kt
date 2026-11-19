@@ -15,13 +15,13 @@ import androidx.compose.ui.unit.dp
 import io.hermes.android.core.*
 import io.hermes.android.runtime.*
 
-@Composable internal fun AstrBotHome(state: ManagerState, network: NetworkSnapshot, resources: ResourceSnapshot,
+@Composable internal fun HermesHome(state: ManagerState, network: NetworkSnapshot, resources: ResourceSnapshot,
     platforms: List<MessagePlatformStatus>, onCommand: (String) -> Unit, onOpen: (String) -> Unit,
     onDetails: () -> Unit, onLogs: () -> Unit, onPlatforms: (MessagePlatform) -> Unit, onNotice: (String, String) -> Unit,
     onSetupHermes: () -> Unit = {}, onOpenDashboard: () -> Unit = {},
     gatewayState: HermesGatewayState = HermesGatewayState(),
     onStartGateway: () -> Unit = {}, onStopGateway: () -> Unit = {}, onRestartGateway: () -> Unit = {}) {
-    val status = state.services.getValue(ServiceId.ASTRBOT)
+    val status = state.services.getValue(ServiceId.HERMES)
     val stop = status.desiredRunning || status.process != ProcessState.STOPPED
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(16.dp)) {
         ManagerStatusStrip(state, onNotice)
@@ -36,7 +36,7 @@ import io.hermes.android.runtime.*
                     Column(Modifier.weight(1f)) {
                         Text(AppText.get(R.string.home_gateway_center), style = MaterialTheme.typography.titleMedium)
                     }
-                    // 状态徽标随网关状态流转（替代原 AstrBot 进程徽标）
+                    // 状态徽标随网关状态流转（替代原 Hermes 进程徽标）
                     val gwLabel = when {
                         gatewayState.busy -> AppText.get(R.string.gateway_state_busy)
                         gatewayState.active -> AppText.get(R.string.gateway_state_running)

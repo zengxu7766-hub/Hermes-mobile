@@ -69,7 +69,7 @@ class WebUiActivity : LocalizedActivity() {
     private var pendingExportToken: String? = null
     private val exportCache by lazy { WebExportCache(File(cacheDir, "web-exports")) }
     private var downloadNonce: String? = null
-    private val blobReaderKey = "__astrbotBlob_" + UUID.randomUUID().toString().replace("-", "")
+    private val blobReaderKey = "__hermesBlob_" + UUID.randomUUID().toString().replace("-", "")
     private val notificationPermission = registerForActivityResult(ActivityResultContracts.RequestPermission()) { }
     private val saveImage = registerForActivityResult(ActivityResultContracts.CreateDocument("image/png")) { uri ->
         completeExport(uri, image = true)
@@ -89,9 +89,9 @@ class WebUiActivity : LocalizedActivity() {
         val id = ServiceId.entries.firstOrNull { it.name == intent.getStringExtra("serviceId") } ?: run { finish(); return }
         serviceId = id
         browserScale = BrowserScale(this, id.name)
-        val route = intent.getStringExtra(AstrBotWebRoutes.EXTRA)?.takeIf { it in AstrBotWebRoutes.allowed }
+        val route = intent.getStringExtra(HermesWebRoutes.EXTRA)?.takeIf { it in HermesWebRoutes.allowed }
         targetRoute = route ?: "providers"
-        modelSettingsEntry = id == ServiceId.ASTRBOT && (route != null || intent.getBooleanExtra(AiAccess.MODEL_SETTINGS_EXTRA, false))
+        modelSettingsEntry = id == ServiceId.HERMES && (route != null || intent.getBooleanExtra(AiAccess.MODEL_SETTINGS_EXTRA, false))
         pendingModelSettings = modelSettingsEntry && (savedInstanceState?.getBoolean("pendingModelSettings", true) ?: true)
         // A missing/disabled address gets native recovery controls; never load this
         // placeholder unless a real enabled configuration has the same origin.
@@ -261,7 +261,7 @@ class WebUiActivity : LocalizedActivity() {
         if (WebViewFeature.isFeatureSupported(WebViewFeature.DOCUMENT_START_SCRIPT) &&
             WebViewFeature.isFeatureSupported(WebViewFeature.WEB_MESSAGE_LISTENER)) {
             val script = assets.open("webui/blob-download.js").bufferedReader().use { it.readText() }
-                .replace("__ASTRBOT_BLOB_READER_KEY__", JSONObject.quote(blobReaderKey))
+                .replace("__HERMES_BLOB_READER_KEY__", JSONObject.quote(blobReaderKey))
             WebViewCompat.addDocumentStartJavaScript(webView, script, setOf(endpoint.origin))
         }
         recoveryPanel = ComposeView(this).apply {

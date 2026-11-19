@@ -24,22 +24,22 @@ data class WebUiConnection(
     val lanEnabled: Boolean = false,
 )
 
-/** Seed the AstrBot core without creating any message-platform adapters. */
+/** Seed the Hermes core without creating any message-platform adapters. */
 class RuntimeConfiguration(private val persistent: File, private val rootfs: File) {
     constructor(context: Context) : this(File(context.filesDir, "persistent"), File(context.filesDir, "runtime-data/ubuntu"))
 
     fun prepareDefaults() {
-        listOf("home", "astrbot/data", "manager").forEach { File(persistent, it).mkdirs() }
-        val astrbot = File(persistent, "astrbot/data/cmd_config.json")
-        if (!DurableFiles.exists(astrbot)) {
-            writeNew(File(persistent, "manager/astrbot-initial-password"), "Aa7" + secret(20))
-            writeNew(astrbot, JSONObject().put("dashboard", JSONObject()
-                .put("host", "127.0.0.1").put("port", ServiceId.ASTRBOT.defaultPort)).put("platform", JSONArray()).toString(2))
+        listOf("home", "hermes/data", "manager").forEach { File(persistent, it).mkdirs() }
+        val hermes = File(persistent, "hermes/data/cmd_config.json")
+        if (!DurableFiles.exists(hermes)) {
+            writeNew(File(persistent, "manager/hermes-initial-password"), "Aa7" + secret(20))
+            writeNew(hermes, JSONObject().put("dashboard", JSONObject()
+                .put("host", "127.0.0.1").put("port", ServiceId.HERMES.defaultPort)).put("platform", JSONArray()).toString(2))
         }
     }
 
     fun read(id: ServiceId, recoverPendingWrite: Boolean = true): WebUiConnection = try {
-        val file = File(persistent, "astrbot/data/cmd_config.json")
+        val file = File(persistent, "hermes/data/cmd_config.json")
         val document = if (file.exists() || File(file.path + ".bak").exists()) {
             // AtomicFile on older Android versions can leave the original in .bak.
             val backup = File(file.path + ".bak")
@@ -79,7 +79,7 @@ class RuntimeConfiguration(private val persistent: File, private val rootfs: Fil
         WebUiConnection(note = if (failure is LocalizedFailure) failure.message else AppText.get(R.string.upstream_dashboard_config_invalid))
     }
 
-    fun requireValidDashboard(): WebUiConnection = read(ServiceId.ASTRBOT).also {
+    fun requireValidDashboard(): WebUiConnection = read(ServiceId.HERMES).also {
         if (it.enabled && it.endpoint == null) throw LocalizedStateException(it.note ?: AppText.get(R.string.upstream_dashboard_config_invalid))
     }
 
@@ -88,7 +88,7 @@ class RuntimeConfiguration(private val persistent: File, private val rootfs: Fil
         try {
             val connection = read(id)
             require(connection.enabled && connection.endpoint != null)
-            val file = File(persistent, "astrbot/data/cmd_config.json")
+            val file = File(persistent, "hermes/data/cmd_config.json")
             require(file.isFile && file.length() <= 8 * 1024 * 1024 && !java.nio.file.Files.isSymbolicLink(file.toPath()))
             val mode = Os.stat(file.path).st_mode and 511
             val document = JSONObject(file.readText(Charsets.UTF_8).removePrefix("\uFEFF"))
@@ -113,7 +113,7 @@ class RuntimeConfiguration(private val persistent: File, private val rootfs: Fil
         if (path.isBlank()) return null
         val normalized = if (path.startsWith("~/")) "/persistent/home/" + path.removePrefix("~/") else path
         val file = if (normalized.startsWith("/persistent/")) File(persistent, normalized.removePrefix("/persistent/"))
-            else File(rootfs, if (normalized.startsWith('/')) normalized.removePrefix("/") else "opt/astrbot/$normalized")
+            else File(rootfs, if (normalized.startsWith('/')) normalized.removePrefix("/") else "opt/hermes/$normalized")
         val canonical = file.canonicalFile
         return canonical.takeIf { it.toPath().startsWith(persistent.canonicalFile.toPath()) || it.toPath().startsWith(rootfs.canonicalFile.toPath()) }
     }

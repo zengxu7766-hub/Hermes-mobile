@@ -37,7 +37,7 @@ class CpolarEngine(private val context: Context, private val scope: CoroutineSco
     suspend fun start() = withContext(Dispatchers.IO) {
         if (process?.isAlive == true) return@withContext
         if (process != null) stop()
-        checkLocalized(java.io.File(BootstrapRuntime(context).rootfs, ".astrbot-bootstrap.json").isFile) {
+        checkLocalized(java.io.File(BootstrapRuntime(context).rootfs, ".hermes-bootstrap.json").isFile) {
             AppText.get(R.string.cpolar_initialize_first)
         }
         repository.verifyInstalled()

@@ -46,7 +46,7 @@ class SshEngine(private val context: Context) {
         if (server != null) return
         val config = repository.configuration()
         checkLocalized(config.installed) { AppText.get(R.string.ui_install_the_ssh_extension_first) }
-        checkLocalized(File(BootstrapRuntime(context).rootfs, ".astrbot-bootstrap.json").isFile) { AppText.get(R.string.ui_initialize_the_ubuntu_runtime_first) }
+        checkLocalized(File(BootstrapRuntime(context).rootfs, ".hermes-bootstrap.json").isFile) { AppText.get(R.string.ui_initialize_the_ubuntu_runtime_first) }
         val passwordDigest = MessageDigest.getInstance("SHA-256").digest(repository.password().toByteArray(Charsets.UTF_8))
         PathUtils.setUserHomeFolderResolver { File(context.filesDir, "extensions/ssh").toPath() }
         val key = repository.hostKey()

@@ -18,7 +18,7 @@ import androidx.compose.ui.unit.dp
                 Switch(checked = enabled, onCheckedChange = onToggle, enabled = configured || enabled,
                     modifier = Modifier.semantics { contentDescription = AppText.get(R.string.ui_automatic_update_checks_switch) })
             }
-            Text(AppText.get(R.string.ui_check_for_compatible_astrbot_updates_at_most_once_a),
+            Text(AppText.get(R.string.ui_check_for_compatible_hermes_updates_at_most_once_a),
                 style = MaterialTheme.typography.bodySmall)
             Text(AppText.get(R.string.ui_review_release_notes_when_an_update_is_found_downloads), style = MaterialTheme.typography.bodySmall)
             if (!configured) Text(AppText.get(R.string.ui_this_build_has_no_online_update_channel_configured_you),

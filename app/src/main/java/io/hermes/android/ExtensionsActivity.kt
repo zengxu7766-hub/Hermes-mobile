@@ -157,7 +157,7 @@ class ExtensionsActivity : LocalizedActivity() {
                 ManagerSection("Ubuntu SSH") {
                     Text(when { state.paused -> AppText.get(R.string.ui_disconnected_during_maintenance); state.running -> AppText.get(R.string.ui_service_running); state.configuration.installed -> AppText.get(R.string.ui_installed_not_started); else -> AppText.get(R.string.ui_not_installed_yet) },
                         style = MaterialTheme.typography.titleMedium)
-                    Text(AppText.get(R.string.ui_remote_access_to_ubuntu_controlled_independently_of_astrbot_and), style = MaterialTheme.typography.bodySmall,
+                    Text(AppText.get(R.string.ui_remote_access_to_ubuntu_controlled_independently_of_hermes_and), style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant)
                     ManagerActionButton(if (!state.configuration.installed) AppText.get(R.string.ui_install_ssh) else if (state.running) AppText.get(R.string.ui_stop_ssh) else AppText.get(R.string.ui_start_ssh), {
                         if (!state.running && android.os.Build.VERSION.SDK_INT >= 33 &&

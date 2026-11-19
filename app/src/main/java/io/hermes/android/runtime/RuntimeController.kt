@@ -66,7 +66,7 @@ data class ManagerState(
 }
 
 enum class LogCategory(private val labelResource: Int) {
-    MANAGER(R.string.ui_manager_7ad33), RUNTIME(R.string.ui_runtime), ASTRBOT(R.string.component_astrbot), CPOLAR(R.string.cpolar_name), DESKTOP(R.string.desktop_name), HARNESS(R.string.harness_name)
+    MANAGER(R.string.ui_manager_7ad33), RUNTIME(R.string.ui_runtime), HERMES(R.string.component_hermes), CPOLAR(R.string.cpolar_name), DESKTOP(R.string.desktop_name), HARNESS(R.string.harness_name)
 ;
     val label: String get() = AppText.get(labelResource)
 }
@@ -89,13 +89,13 @@ object RuntimeStore {
     suspend fun refreshInstallation(context: Context) = withContext(Dispatchers.IO) {
         LegacyIntegrationMigration.apply(context)
         val root = File(context.filesDir, "runtime-data/ubuntu")
-        // Hermes Mobile 兼容修复：终端 / SSH / 任务等原项目守卫读取 .astrbot-bootstrap.json，
+        // Hermes Mobile 兼容修复：终端 / SSH / 任务等原项目守卫读取 .hermes-bootstrap.json，
         // 而分步安装器只写 .hermes-rootfs.json / .hermes-bootstrap.json。若 Hermes rootfs
         // 已就绪但旧 marker 缺失，幂等补写一份，使所有守卫识别到已安装环境——否则终端
         // 的 "+" 按钮虽可点，TerminalEngine.start 却会因该 marker 缺失抛"请先初始化"而
-        // 无法新建会话。kind=bootstrap 准确表示这是基础运行时而非完整 AstrBot 镜像。
+        // 无法新建会话。kind=bootstrap 准确表示这是基础运行时而非完整 Hermes 镜像。
         val hermesRootfsMarker = File(root, ".hermes-rootfs.json")
-        val legacyBootstrapMarker = File(root, ".astrbot-bootstrap.json")
+        val legacyBootstrapMarker = File(root, ".hermes-bootstrap.json")
         if (hermesRootfsMarker.isFile && !legacyBootstrapMarker.isFile) {
             runCatching {
                 val marker = JSONObject()
@@ -108,7 +108,7 @@ object RuntimeStore {
             }
         }
         // Hermes Mobile: 环境由首启分步向导安装（rootfs + 官方 install.sh）。
-        // 检测 Hermes 的标记而非原 AstrBot 的文件，装好后 UI 应直接进入可用态、
+        // 检测 Hermes 的标记而非原 Hermes 的文件，装好后 UI 应直接进入可用态、
         // 不再显示"初始化环境"，终端也可直接接入。
         val installed = File(root, ".hermes-rootfs.json").isFile
         val hermesReady = listOf(
@@ -194,7 +194,7 @@ class RuntimeController(private val context: Context, private val scope: Corouti
     private val client = OkHttpClient.Builder().connectTimeout(2, TimeUnit.SECONDS)
         .readTimeout(3, TimeUnit.SECONDS).callTimeout(5, TimeUnit.SECONDS).followRedirects(false).build()
     private val oneBotObservation = OneBotObservation(context)
-    private val astrbotStartup = AstrBotStartup(context)
+    private val hermesStartup = HermesStartup(context)
     private val versionWatcher = VersionInspectionWatcher(context.filesDir)
     private val logRetention = UpstreamLogRetention(context.filesDir)
     private var lastLogRetentionDeferred = 0
@@ -205,18 +205,18 @@ class RuntimeController(private val context: Context, private val scope: Corouti
             val connection = configuration.requireValidDashboard()
             activeConnections[id] = connection
             updateState { it.copy(webUis = it.webUis + (id to connection)) }
-            val launchNonce = if (id == ServiceId.ASTRBOT) oneBotObservation.prepareLaunch() else null
+            val launchNonce = if (id == ServiceId.HERMES) oneBotObservation.prepareLaunch() else null
             if (launchNonce != null) {
                 updateState { it.copy(platformObservationNonce = launchNonce) }
-                astrbotStartup.prepare(launchNonce)
-                astrbotStartup.checkInstance(runtime, connection.endpoint)
+                hermesStartup.prepare(launchNonce)
+                hermesStartup.checkInstance(runtime, connection.endpoint)
             }
-            runtime.processBuilder("/usr/bin/env", AstrBotStartup.endpointArgument(connection.endpoint),
+            runtime.processBuilder("/usr/bin/env", HermesStartup.endpointArgument(connection.endpoint),
                 "/bin/sh", "-lc", launchCommand(id, launchNonce)).start()
         }, onLog = { RuntimeStore.log(context, id).append(it) }, expectedRestart = { exitCode ->
-            id == ServiceId.ASTRBOT && astrbotStartup.consumeRestartRequest(exitCode)
+            id == ServiceId.HERMES && hermesStartup.consumeRestartRequest(exitCode)
         }, initialHistory = histories.read(id), terminalFailure = { exitCode ->
-            if (id == ServiceId.ASTRBOT && exitCode == 73) AppText.get(R.string.astrbot_instance_busy) else null
+            if (id == ServiceId.HERMES && exitCode == 73) AppText.get(R.string.hermes_instance_busy) else null
         })
     }
 
@@ -292,10 +292,10 @@ class RuntimeController(private val context: Context, private val scope: Corouti
                             interfaceHealth.reset(android.os.SystemClock.elapsedRealtime())
                             observedLaunch = null
                         }
-                        if (id == ServiceId.ASTRBOT) astrbotStartup.launchId()?.let { launch ->
+                        if (id == ServiceId.HERMES) hermesStartup.launchId()?.let { launch ->
                             if (observedLaunch != null && observedLaunch != launch) {
                                 interfaceHealth.reset(android.os.SystemClock.elapsedRealtime())
-                                event(AppText.get(R.string.ui_astrbot_upstream_restart_detected_checking_local_endpoints_and_versions))
+                                event(AppText.get(R.string.ui_hermes_upstream_restart_detected_checking_local_endpoints_and_versions))
                             }
                             observedLaunch = launch
                         }
@@ -382,7 +382,7 @@ class RuntimeController(private val context: Context, private val scope: Corouti
             withContext(Dispatchers.IO) { backups.recover() }?.let { result -> updateState { it.copy(notice = result) } }
             withContext(Dispatchers.IO) { portable.cleanupInterruptedWork() }
             if (personas.hasPendingChange) {
-                supervisors.getValue(ServiceId.ASTRBOT).stop()
+                supervisors.getValue(ServiceId.HERMES).stop()
                 withContext(Dispatchers.IO) { personas.recover() }
                 updateState { it.copy(notice = AppText.get(R.string.ui_restored_persona_settings_from_before_the_interruption)) }
             }
@@ -406,7 +406,7 @@ class RuntimeController(private val context: Context, private val scope: Corouti
                                 // The native owner cleans descendants on parent death. Allow that bounded
                                 // cleanup to finish; never kill an unknown process occupying this port.
                                 val endpoint = configuration.read(serviceId).endpoint
-                                if (endpoint != null && serviceId != ServiceId.ASTRBOT) withTimeout(15_000) {
+                                if (endpoint != null && serviceId != ServiceId.HERMES) withTimeout(15_000) {
                                     while (runCatching { checkPortFree(endpoint) }.isFailure) delay(250)
                                 }
                                 supervisors.getValue(serviceId).start()
@@ -537,7 +537,7 @@ class RuntimeController(private val context: Context, private val scope: Corouti
                     install()
                     checkLocalized(RuntimeStore.state.value.componentsReady) { AppText.get(R.string.ui_this_apk_contains_only_the_base_runtime_complete_resources) }
                     configuration.prepareDefaults()
-                    val ids = listOf(id ?: ServiceId.ASTRBOT)
+                    val ids = listOf(id ?: ServiceId.HERMES)
                     if (action == "restart") ids.reversed().forEach { supervisors.getValue(it).stop() }
                     for (serviceId in ids) {
                         checkLocalized(preferences.edit().putBoolean("desired_${serviceId.name}", true).commit()) { AppText.get(R.string.ui_unable_to_save_runtime_preferences_check_storage_space) }
@@ -547,7 +547,7 @@ class RuntimeController(private val context: Context, private val scope: Corouti
                         if (activeConnections[serviceId]?.let { it.enabled && it.endpoint != null } == true) waitForInterface(serviceId)
                     }
                 }
-                "stop" -> listOf(id ?: ServiceId.ASTRBOT).forEach { serviceId ->
+                "stop" -> listOf(id ?: ServiceId.HERMES).forEach { serviceId ->
                     checkLocalized(preferences.edit().putBoolean("desired_${serviceId.name}", false).commit()) { AppText.get(R.string.ui_unable_to_save_stop_preferences_check_storage_space) }
                     supervisors.getValue(serviceId).stop()
                 }
@@ -850,12 +850,12 @@ class RuntimeController(private val context: Context, private val scope: Corouti
             progress(AppText.get(R.string.runtime_check_selected_services))
             // Check the core and previously enabled optional services. Runtime
             // maintenance must not sign in to an account the user kept stopped.
-            for (id in listOf(ServiceId.ASTRBOT) + wanted.filter { it != ServiceId.ASTRBOT }) {
+            for (id in listOf(ServiceId.HERMES) + wanted.filter { it != ServiceId.HERMES }) {
                 supervisors.getValue(id).start()
                 val connection = activeConnections[id]
                 if (connection?.let { it.enabled && it.endpoint != null } == true) waitForInterface(id, maintenanceCheck = true)
                 else withTimeout(120_000) {
-                    while (astrbotStartup.migration() != "passed") { checkMigration(); delay(250) }
+                    while (hermesStartup.migration() != "passed") { checkMigration(); delay(250) }
                 }
             }
             updates.checkDatabase()
@@ -947,19 +947,19 @@ class RuntimeController(private val context: Context, private val scope: Corouti
             progress(AppText.get(R.string.ui_checking_the_new_program_and_its_dashboard))
             supervisors.values.forEach { it.setMaintenance(MaintenanceState.IDLE) }
             // The changed program must really start even if the user previously kept it stopped.
-            supervisors.getValue(ServiceId.ASTRBOT).start()
-            if (activeConnections[ServiceId.ASTRBOT]?.enabled == true) waitForInterface(ServiceId.ASTRBOT, maintenanceCheck = true)
+            supervisors.getValue(ServiceId.HERMES).start()
+            if (activeConnections[ServiceId.HERMES]?.enabled == true) waitForInterface(ServiceId.HERMES, maintenanceCheck = true)
             else {
                 withTimeout(120_000) {
-                    while (astrbotStartup.migration() != "passed") {
+                    while (hermesStartup.migration() != "passed") {
                         checkMigration()
-                        checkLocalized(supervisors.getValue(ServiceId.ASTRBOT).state.value.process == ProcessState.RUNNING) { AppText.get(R.string.ui_the_new_program_did_not_stay_running) }
+                        checkLocalized(supervisors.getValue(ServiceId.HERMES).state.value.process == ProcessState.RUNNING) { AppText.get(R.string.ui_the_new_program_did_not_stay_running) }
                         delay(250)
                     }
                 }
             }
             updates.checkDatabase()
-            if (ServiceId.ASTRBOT !in wanted) supervisors.getValue(ServiceId.ASTRBOT).stop()
+            if (ServiceId.HERMES !in wanted) supervisors.getValue(ServiceId.HERMES).stop()
             resumeAfterMaintenance(wanted)
             progress(AppText.get(R.string.ui_committing_records, if (rollback) AppText.get(R.string.ui_rollback) else AppText.get(R.string.ui_update)))
             withContext(Dispatchers.IO) { updates.commitRollbackData(); updates.commit() }
@@ -1024,10 +1024,10 @@ class RuntimeController(private val context: Context, private val scope: Corouti
             if (action == "restore") {
                 updateState { it.copy(phase = AppText.get(R.string.ui_verifying_backup_and_switching_data)) }
                 backups.beginRestore(requireNotNullLocalized(backupId) { AppText.get(R.string.ui_no_backup_selected) }, versions)
-                val check = runtime.execute("/opt/astrbot-venv/bin/python", "-c", """
+                val check = runtime.execute("/opt/hermes-venv/bin/python", "-c", """
                     import sqlite3
                     from pathlib import Path
-                    path = Path('/persistent/astrbot/data/data_v4.db')
+                    path = Path('/persistent/hermes/data/data_v4.db')
                     if path.is_file():
                         with sqlite3.connect(f'file:{path}?mode=ro', uri=True) as connection:
                             assert connection.execute('PRAGMA quick_check').fetchall() == [('ok',)], 'database check failed'
@@ -1062,14 +1062,14 @@ class RuntimeController(private val context: Context, private val scope: Corouti
             updateState { it.copy(phase = AppText.get(R.string.ui_resuming, id.label)) }
             supervisors.getValue(id).start()
             if (activeConnections[id]?.let { it.enabled && it.endpoint != null } == true) waitForInterface(id, maintenanceCheck = validateStartup)
-            else if (validateStartup && id == ServiceId.ASTRBOT) withTimeout(120_000) {
-                while (astrbotStartup.migration() != "passed") { checkMigration(); delay(500) }
+            else if (validateStartup && id == ServiceId.HERMES) withTimeout(120_000) {
+                while (hermesStartup.migration() != "passed") { checkMigration(); delay(500) }
             }
         }
     }
 
     private suspend fun install() {
-        val fresh = !File(runtime.rootfs, ".astrbot-bootstrap.json").isFile
+        val fresh = !File(runtime.rootfs, ".hermes-bootstrap.json").isFile
         runtime.install { phase ->
             RuntimeStore.log(context, LogCategory.RUNTIME).append("${java.time.Instant.now()} $phase")
             updateState { it.copy(phase = phase) }
@@ -1097,29 +1097,29 @@ class RuntimeController(private val context: Context, private val scope: Corouti
 
 
     private fun launchCommand(id: ServiceId, nonce: String? = null) = when (id) {
-        ServiceId.ASTRBOT -> "cd /opt/astrbot; export HOME=/persistent/home ASTRBOT_ROOT=/persistent/astrbot; " +
-            "export ASTRBOT_MANAGER_OWNED_SERVICE=1; " +
-            "export ASTRBOT_MANAGER_OBSERVATION_NONCE=${requireNotNull(nonce)}; " +
-            "if test -f /persistent/manager/astrbot-initial-password; then " +
-            "export ASTRBOT_DASHBOARD_INITIAL_PASSWORD=\"\$(cat /persistent/manager/astrbot-initial-password)\"; fi; " +
-            "exec /opt/astrbot-venv/bin/python /manager/launch_astrbot.py --webui-dir /opt/astrbot/astrbot/dashboard/dist"
+        ServiceId.HERMES -> "cd /opt/hermes; export HOME=/persistent/home HERMES_ROOT=/persistent/hermes; " +
+            "export HERMES_MANAGER_OWNED_SERVICE=1; " +
+            "export HERMES_MANAGER_OBSERVATION_NONCE=${requireNotNull(nonce)}; " +
+            "if test -f /persistent/manager/hermes-initial-password; then " +
+            "export HERMES_DASHBOARD_INITIAL_PASSWORD=\"\$(cat /persistent/manager/hermes-initial-password)\"; fi; " +
+            "exec /opt/hermes-venv/bin/python /manager/launch_hermes.py --webui-dir /opt/hermes/hermes/dashboard/dist"
     }
 
     private suspend fun waitForInterface(id: ServiceId, maintenanceCheck: Boolean = false) {
         withTimeout(if (maintenanceCheck) 120_000 else 300_000) {
             while (supervisors.getValue(id).state.value.health != HealthState.AVAILABLE ||
-                maintenanceCheck && id == ServiceId.ASTRBOT && astrbotStartup.migration() != "passed") {
+                maintenanceCheck && id == ServiceId.HERMES && hermesStartup.migration() != "passed") {
                 checkLocalized(supervisors.getValue(id).state.value.desiredRunning) { AppText.get(R.string.ui_service_startup_canceled) }
                 if (maintenanceCheck) checkLocalized(supervisors.getValue(id).state.value.process != ProcessState.CRASHED) { AppText.get(R.string.ui_the_new_program_exited_unexpectedly_after_startup_rolling_back) }
-                if (maintenanceCheck && id == ServiceId.ASTRBOT) checkMigration()
+                if (maintenanceCheck && id == ServiceId.HERMES) checkMigration()
                 delay(500)
             }
         }
     }
 
     private fun checkMigration() {
-        checkLocalized(astrbotStartup.migration() != "failed") { AppText.get(R.string.ui_new_program_data_migration_failed_restoring_the_previous_program) }
-        checkLocalized(astrbotStartup.migration() != "unsupported") { AppText.get(R.string.ui_this_migration_state_cannot_be_verified_yet_use_a) }
+        checkLocalized(hermesStartup.migration() != "failed") { AppText.get(R.string.ui_new_program_data_migration_failed_restoring_the_previous_program) }
+        checkLocalized(hermesStartup.migration() != "unsupported") { AppText.get(R.string.ui_this_migration_state_cannot_be_verified_yet_use_a) }
     }
 
     suspend fun close() = commands.withLock {

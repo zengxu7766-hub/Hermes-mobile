@@ -42,22 +42,22 @@ class MessagePlatformActivity : LocalizedActivity() {
     }
 
     private fun backend() = startActivity(Intent(this, WebUiActivity::class.java)
-        .putExtra("serviceId", ServiceId.ASTRBOT.name).putExtra(AstrBotWebRoutes.EXTRA, "platforms"))
+        .putExtra("serviceId", ServiceId.HERMES.name).putExtra(HermesWebRoutes.EXTRA, "platforms"))
 
     @Composable private fun PlatformScreen(platform: MessagePlatform) {
         val state by RuntimeStore.state.collectAsStateWithLifecycle()
         val values = rememberMessagePlatforms(state)
         val value = values.first { it.platform == platform }
-        val ready = state.services.getValue(ServiceId.ASTRBOT).canOpenWebUi
-        val origin = state.webUis.getValue(ServiceId.ASTRBOT).endpoint?.origin
+        val ready = state.services.getValue(ServiceId.HERMES).canOpenWebUi
+        val origin = state.webUis.getValue(ServiceId.HERMES).endpoint?.origin
         val nonce = state.platformObservationNonce
         val client = remember(origin, nonce) { origin?.let { address -> PlatformDashboardClient(address, persisted = { changed ->
             withContext(Dispatchers.IO) { PlatformDashboardClient.savedInFile(
-                java.io.File(filesDir, "persistent/astrbot/data/cmd_config.json"), changed) }
+                java.io.File(filesDir, "persistent/hermes/data/cmd_config.json"), changed) }
         }) {
             val latest = RuntimeStore.state.value
-            latest.services.getValue(ServiceId.ASTRBOT).canOpenWebUi && latest.platformObservationNonce == nonce &&
-                latest.webUis.getValue(ServiceId.ASTRBOT).endpoint?.origin == address
+            latest.services.getValue(ServiceId.HERMES).canOpenWebUi && latest.platformObservationNonce == nonce &&
+                latest.webUis.getValue(ServiceId.HERMES).endpoint?.origin == address
         } } }
         DisposableEffect(client) { onDispose { client?.close() } }
         var signedIn by remember(client) { mutableStateOf(false) }
@@ -89,7 +89,7 @@ class MessagePlatformActivity : LocalizedActivity() {
             if (!ready || client == null) return@LaunchedEffect
             busy = true; failure = null
             try {
-                val secret = withContext(Dispatchers.IO) { AstrBotLocalSession.secret(this@MessagePlatformActivity, nonce) }
+                val secret = withContext(Dispatchers.IO) { HermesLocalSession.secret(this@MessagePlatformActivity, nonce) }
                     ?: error(AppText.get(R.string.platform_session_restart))
                 client.connectLocal(secret)
                 reload()
@@ -139,16 +139,16 @@ class MessagePlatformActivity : LocalizedActivity() {
                 notice?.let { Text(it, color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.bodySmall) }
                 if (!ready) ManagerSection(AppText.get(R.string.platform_setup)) {
                     Text(AppText.get(R.string.platform_service_required), style = MaterialTheme.typography.bodySmall)
-                    ManagerActionButton(AppText.get(if (state.componentsReady) R.string.platform_start_astrbot else R.string.ui_initialize_runtime),
-                        { RuntimeService.command(this@MessagePlatformActivity, if (state.componentsReady) "start" else "initialize", ServiceId.ASTRBOT) },
+                    ManagerActionButton(AppText.get(if (state.componentsReady) R.string.platform_start_hermes else R.string.ui_initialize_runtime),
+                        { RuntimeService.command(this@MessagePlatformActivity, if (state.componentsReady) "start" else "initialize", ServiceId.HERMES) },
                         Modifier.fillMaxWidth(), enabled = !state.busy)
                 } else if (!signedIn || client?.authenticated != true) ManagerSection(AppText.get(R.string.platform_local_session)) {
                     Text(AppText.get(if (busy) R.string.platform_local_connecting else R.string.platform_local_session_hint),
                         style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     if (!busy) {
                         ManagerActionButton(AppText.get(R.string.ui_retry), { reconnect++ }, Modifier.fillMaxWidth())
-                        ManagerActionButton(AppText.get(R.string.platform_restart_astrbot), {
-                            RuntimeService.command(this@MessagePlatformActivity, "restart", ServiceId.ASTRBOT)
+                        ManagerActionButton(AppText.get(R.string.platform_restart_hermes), {
+                            RuntimeService.command(this@MessagePlatformActivity, "restart", ServiceId.HERMES)
                         }, Modifier.fillMaxWidth(), ActionTone.NEUTRAL, !state.busy)
                         TextButton(onClick = { backend() }) { Text(AppText.get(R.string.platform_open_backend)) }
                     }

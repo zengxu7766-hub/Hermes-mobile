@@ -22,7 +22,7 @@ data class DesktopConfiguration(val installed: Boolean = false, val qqInstalled:
 class DesktopRepository(private val context: Context) {
     val directory = File(context.filesDir, "manager/extensions/desktop")
     private val runtime = BootstrapRuntime(context)
-    private val marker get() = File(runtime.rootfs, "var/lib/astrbot-manager/desktop.json")
+    private val marker get() = File(runtime.rootfs, "var/lib/hermes-manager/desktop.json")
     private val preferences = context.getSharedPreferences("manager", Context.MODE_PRIVATE)
     private val source by lazy { context.assets.open("runtime/desktop/sources.json").bufferedReader().use { JSONObject(it.readText()) } }
     val qqVersion: String get() = source.getJSONObject("qq").getString("version")
@@ -109,7 +109,7 @@ class DesktopRepository(private val context: Context) {
         val heartbeat = launch { while (isActive) { delay(1000); publish() } }
         try {
             checkLocalized(runtime.abi == "arm64-v8a") { AppText.get(R.string.desktop_arm64) }
-            checkLocalized(File(runtime.rootfs, ".astrbot-bootstrap.json").isFile) { AppText.get(R.string.cpolar_initialize_first) }
+            checkLocalized(File(runtime.rootfs, ".hermes-bootstrap.json").isFile) { AppText.get(R.string.cpolar_initialize_first) }
             prepareAssets()
             publish()
             if (DesktopInstallStore.state.value.let { it.active && it.kind == "desktop" }) DesktopInstallStore.phase(DesktopInstallStage.INSTALLING)
@@ -224,10 +224,10 @@ class DesktopRepository(private val context: Context) {
         val packageLine = Regex("^(Unpacking|Setting up|Processing triggers for) ([A-Za-z0-9.+:~-]+)(?: |$)")
         val output = launch(Dispatchers.IO) {
             runCatching { process.inputStream.bufferedReader().useLines { lines -> lines.forEach {
-                if (it.startsWith("ASTRBOT_TRANSFER ")) runCatching {
-                    DesktopInstallStore.guestProgress(JSONObject(it.removePrefix("ASTRBOT_TRANSFER ")))
-                } else if (it.startsWith("ASTRBOT_DESKTOP ")) runCatching {
-                    val item = JSONObject(it.removePrefix("ASTRBOT_DESKTOP "))
+                if (it.startsWith("HERMES_TRANSFER ")) runCatching {
+                    DesktopInstallStore.guestProgress(JSONObject(it.removePrefix("HERMES_TRANSFER ")))
+                } else if (it.startsWith("HERMES_DESKTOP ")) runCatching {
+                    val item = JSONObject(it.removePrefix("HERMES_DESKTOP "))
                     val label = when (item.getString("phase")) {
                         "VERIFYING" -> AppText.get(R.string.qq_desktop_verify, item.getInt("current"), item.getInt("total"), item.getString("package"))
                         "UNPACKING" -> {

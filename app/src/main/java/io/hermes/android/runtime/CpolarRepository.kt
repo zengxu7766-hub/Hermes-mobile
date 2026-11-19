@@ -49,7 +49,7 @@ class CpolarRepository(private val context: Context) {
         // A user can edit or delete any preset in the official dashboard. Do not recreate it later.
         val defaults = if (installed.optInt("defaultTunnelsSchema") == 1 && !newConfiguration) JSONObject() else defaultTunnels()
         val script = context.assets.open("runtime/cpolar_defaults.py").bufferedReader().use { it.readText() }
-        val result = BootstrapRuntime(context).execute("/opt/astrbot-venv/bin/python", "-c", script,
+        val result = BootstrapRuntime(context).execute("/opt/hermes-venv/bin/python", "-c", script,
             "/manager/extensions/cpolar/cpolar.yml", defaults.toString(), if (configuration().lanEnabled) "lan" else "local", timeoutSeconds = 30)
         checkLocalized(result.exitCode == 0 && result.output.trim() in setOf("created", "preserved")) {
             AppText.get(R.string.cpolar_config_error)

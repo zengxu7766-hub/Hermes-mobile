@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="hermes_instance_recovered">Retired a verified unresponsive Hermes instance. Its port is free; continuing startup.</string>
+    <string name="hermes_instance_healthy">Hermes from this installation is responding in another session. No duplicate was started. Stop it there before managing it from the App.</string>
+    <string name="hermes_instance_starting">Another Hermes instance is starting. Try again later, or stop the manual instance in its original terminal.</string>
+    <string name="hermes_instance_unknown_port">The dashboard port is still occupied by another or unidentified program. It was left running. Stop it or change the Hermes dashboard port and try again.</string>
+    <string name="hermes_instance_cleanup_failed">The old Hermes instance has not exited. Startup was paused. Check service logs and try again.</string>
+    <string name="hermes_instance_busy">The existing Hermes instance or startup lock could not be verified. Duplicate startup was paused. Check service logs and stop Hermes in its original session before retrying.</string>
+</resources>

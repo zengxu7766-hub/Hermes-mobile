@@ -109,7 +109,7 @@ class TerminalEngine(context: Context, private val scope: CoroutineScope) {
     init { TerminalStore.owner = this }
 
     fun start(id: Long? = TerminalStore.state.value.selectedId, newSession: Boolean = false) {
-        checkLocalized(File(runtime.rootfs, ".astrbot-bootstrap.json").isFile) { AppText.get(R.string.ui_initialize_the_ubuntu_runtime_first) }
+        checkLocalized(File(runtime.rootfs, ".hermes-bootstrap.json").isFile) { AppText.get(R.string.ui_initialize_the_ubuntu_runtime_first) }
         val target = if (newSession || id == null) TerminalStore.create() else id
         check(TerminalStore.state.value.sessions.any { it.id == target })
         synchronized(gate) { if (sessions[target]?.process?.isAlive == true) return }

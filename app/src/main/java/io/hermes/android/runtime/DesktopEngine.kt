@@ -56,8 +56,8 @@ class DesktopEngine(private val context: Context, private val scope: CoroutineSc
 
     private fun launch(role: String, script: String, vararg arguments: String): Owned {
         val session = UUID.randomUUID().toString().replace("-", "")
-        return Owned(runtime.processBuilder("/usr/bin/env", "ASTRBOT_DESKTOP_OWNER=${DesktopRepository.GUEST}",
-            "ASTRBOT_DESKTOP_ROLE=$role", "ASTRBOT_DESKTOP_SESSION=$session", "/bin/bash", script, *arguments).start(), session)
+        return Owned(runtime.processBuilder("/usr/bin/env", "HERMES_DESKTOP_OWNER=${DesktopRepository.GUEST}",
+            "HERMES_DESKTOP_ROLE=$role", "HERMES_DESKTOP_SESSION=$session", "/bin/bash", script, *arguments).start(), session)
     }
 
     suspend fun start() = withContext(Dispatchers.IO) { lifecycle.withLock { startLocked() } }

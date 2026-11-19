@@ -51,7 +51,7 @@ data class OperationProblem(
             action in setOf("prepare-update", "clear-update-import") -> R.string.ui_import_update_package
             action in setOf("apply-update", "update-online") -> R.string.upstream_install_title
             action == "download-update" -> R.string.upstream_download_install
-            action == "rollback" -> R.string.ui_roll_back_astrbot
+            action == "rollback" -> R.string.ui_roll_back_hermes
             action.contains("update") || action.contains("runtime") -> R.string.ui_check_for_updates
             action.startsWith("desktop-") -> R.string.desktop_name
             action.startsWith("cpolar-") -> R.string.cpolar_name

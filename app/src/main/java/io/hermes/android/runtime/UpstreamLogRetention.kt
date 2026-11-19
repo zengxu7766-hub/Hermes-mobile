@@ -23,7 +23,7 @@ internal class UpstreamLogRetention(
     @Synchronized fun enforce(active: Set<io.hermes.android.core.ServiceId>, now: Long = System.currentTimeMillis(), clearHistory: Boolean = false): LogRetentionResult {
         val openFiles = openFiles() ?: return LogRetentionResult(0, 0, 2)
         val groups = linkedMapOf(
-            "astrbot" to mutableListOf<Candidate>(), "qq" to mutableListOf(),
+            "hermes" to mutableListOf<Candidate>(), "qq" to mutableListOf(),
         )
         var incomplete = 0
         fun collect(group: String, relative: String, accepts: (String) -> Boolean) {
@@ -49,23 +49,23 @@ internal class UpstreamLogRetention(
                 })
             } catch (_: Exception) { incomplete++ }
         }
-        collect("astrbot", "astrbot/data/logs") { textName.matches(it) }
-        // Custom log paths are supported only inside AstrBot's persistent tree and with a .log name.
+        collect("hermes", "hermes/data/logs") { textName.matches(it) }
+        // Custom log paths are supported only inside Hermes's persistent tree and with a .log name.
         runCatching {
-            val configFile = File(persistent, "astrbot/data/cmd_config.json")
+            val configFile = File(persistent, "hermes/data/cmd_config.json")
             if (safe(configFile.toPath()) && configFile.length() <= 8L * 1024 * 1024) {
                 val config = JSONObject(configFile.readText().removePrefix("\uFEFF"))
                 val legacy = config.optJSONObject("log_file")
                 listOf(legacy?.optString("path"), config.optString("log_file_path"), config.optString("trace_log_path"))
                     .filterNotNull().filter { it.isNotBlank() }.forEach { configured ->
-                        val relative = if (configured.startsWith("/persistent/astrbot/")) configured.removePrefix("/persistent/astrbot/")
+                        val relative = if (configured.startsWith("/persistent/hermes/")) configured.removePrefix("/persistent/hermes/")
                             else if (!configured.startsWith('/')) "data/$configured" else return@forEach
-                        val file = File(persistent, "astrbot/$relative").toPath().toAbsolutePath().normalize().toFile()
-                        val astrbotRoot = File(persistent, "astrbot").toPath().toAbsolutePath().normalize()
-                        if (file.toPath().startsWith(astrbotRoot) && safe(file.toPath()) && file.name.endsWith(".log")) {
+                        val file = File(persistent, "hermes/$relative").toPath().toAbsolutePath().normalize().toFile()
+                        val hermesRoot = File(persistent, "hermes").toPath().toAbsolutePath().normalize()
+                        if (file.toPath().startsWith(hermesRoot) && safe(file.toPath()) && file.name.endsWith(".log")) {
                             val family = Regex(Regex.escape(file.name.removeSuffix(".log")) + "(?:\\.[0-9_.-]+)?\\.log")
                             file.parentFile?.listFiles()?.filter { it.name == file.name || family.matches(it.name) }
-                                ?.forEach { candidate(it.toPath())?.let { entry -> groups.getValue("astrbot").add(entry) } }
+                                ?.forEach { candidate(it.toPath())?.let { entry -> groups.getValue("hermes").add(entry) } }
                         }
                     }
             }
@@ -81,7 +81,7 @@ internal class UpstreamLogRetention(
             val files = candidates.distinctBy { it.path.toString() }.sortedBy { it.modified }
             var total = files.sumOf { it.bytes }
             var count = files.size
-            val running = if (group == "astrbot") io.hermes.android.core.ServiceId.ASTRBOT in active
+            val running = if (group == "hermes") io.hermes.android.core.ServiceId.HERMES in active
                 else DesktopStore.state.value.qqRunning
             for (file in files) {
                 if (!clearHistory && total <= maxBytes && count <= maxFiles) break

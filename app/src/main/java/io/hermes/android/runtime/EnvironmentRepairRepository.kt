@@ -15,7 +15,7 @@ internal class EnvironmentRepairRepository(private val context: Context,
     private val prepareDonor: suspend (File, (String) -> Unit) -> Unit = { dir, progress -> BootstrapRuntime(context).prepareBundled(dir, progress) },
     private val pythonProbe: suspend (BootstrapRuntime) -> Boolean = EnvironmentChecks::probePython,
     private val downloadDashboard: suspend (String, File, (String) -> Unit) -> File = { version, directory, progress ->
-        val source = OfficialReleaseRepository(context, "astrbot")
+        val source = OfficialReleaseRepository(context, "hermes")
         try { source.repairDashboard(version, directory, progress) } finally { source.close() }
     }) {
     private val runtime = BootstrapRuntime(context)
@@ -37,21 +37,21 @@ internal class EnvironmentRepairRepository(private val context: Context,
         check(work.mkdirs())
         try {
             val manifest = runtime.bundledManifest()
-            val installed = JSONObject(File(root, ".astrbot-bootstrap.json").readText())
+            val installed = JSONObject(File(root, ".hermes-bootstrap.json").readText())
             check(installed.getString("kind") == "complete" && installed.getString("abi") == runtime.abi)
             val components = InstalledVersionInspection.read(root).components
-            val version = components.getValue("AstrBot")
-            val dashboardNeeded = EnvironmentRepairTarget.ASTRBOT_DASHBOARD in targets
-            val localDashboard = if (dashboardNeeded) AstrBotDashboard.candidates(root).map { AstrBotDashboard.inspectDirectory(it.second, it.first) }
+            val version = components.getValue("Hermes")
+            val dashboardNeeded = EnvironmentRepairTarget.HERMES_DASHBOARD in targets
+            val localDashboard = if (dashboardNeeded) HermesDashboard.candidates(root).map { HermesDashboard.inspectDirectory(it.second, it.first) }
                 .firstOrNull { it.readable && it.version == version }?.directory else null
-            val needsDonor = targets.any { it != EnvironmentRepairTarget.ASTRBOT_DASHBOARD } ||
-                dashboardNeeded && localDashboard == null && version == manifest.getJSONObject("components").getJSONObject("astrbot").getString("version")
+            val needsDonor = targets.any { it != EnvironmentRepairTarget.HERMES_DASHBOARD } ||
+                dashboardNeeded && localDashboard == null && version == manifest.getJSONObject("components").getJSONObject("hermes").getString("version")
             val donor = File(work, "donor")
             if (needsDonor) {
                 check(installed.getString("sha256") == manifest.getString("sha256"))
                 progress(AppText.get(R.string.repair_prepare_resources))
                 prepareDonor(donor, progress)
-                check(JSONObject(File(donor, ".astrbot-bootstrap.json").readText()).getString("sha256") == installed.getString("sha256"))
+                check(JSONObject(File(donor, ".hermes-bootstrap.json").readText()).getString("sha256") == installed.getString("sha256"))
             }
             val repaired = mutableListOf<String>()
             val effectiveTargets = mutableListOf<EnvironmentRepairTarget>()
@@ -59,8 +59,8 @@ internal class EnvironmentRepairRepository(private val context: Context,
                 val before = repaired.size
                 for (path in missingRestorableFiles(root, manifest, components)) {
                     if (!matchingSystemPackage(root, donor, path)) continue
-                    if (path == "opt/astrbot/main.py") {
-                        val sourceRecord = "opt/astrbot/.astrbot-source.json"
+                    if (path == "opt/hermes/main.py") {
+                        val sourceRecord = "opt/hermes/.hermes-source.json"
                         val installedRecord = File(root, sourceRecord)
                         // Matching version numbers alone cannot identify a customized source tree.
                         if (!installedRecord.isFile || !installedRecord.readBytes().contentEquals(File(donor, sourceRecord).readBytes())) continue
@@ -80,11 +80,11 @@ internal class EnvironmentRepairRepository(private val context: Context,
             if (dashboardNeeded) {
                 progress(AppText.get(R.string.repair_dashboard_staging, version))
                 val source = localDashboard ?: if (donor.exists() &&
-                    AstrBotDashboard.inspectDirectory(File(donor, DASHBOARD_PATH), "donor").let { it.readable && it.version == version })
+                    HermesDashboard.inspectDirectory(File(donor, DASHBOARD_PATH), "donor").let { it.readable && it.version == version })
                     File(donor, DASHBOARD_PATH) else downloadDashboard(version, File(work, "download"), progress)
-                check(AstrBotDashboard.inspectDirectory(source, "repair").let { it.readable && it.version == version })
+                check(HermesDashboard.inspectDirectory(source, "repair").let { it.readable && it.version == version })
                 transaction.stage(DASHBOARD_PATH, source); repaired += DASHBOARD_PATH
-                effectiveTargets += EnvironmentRepairTarget.ASTRBOT_DASHBOARD
+                effectiveTargets += EnvironmentRepairTarget.HERMES_DASHBOARD
             }
             if (repaired.isEmpty()) throw OperationProblemException(unhandled(AppText.get(R.string.repair_no_matching_files)))
             Prepared(effectiveTargets, repaired, version, transaction, this@EnvironmentRepairRepository)
@@ -104,7 +104,7 @@ internal class EnvironmentRepairRepository(private val context: Context,
                 progress(AppText.get(R.string.repair_verifying))
                 if (EnvironmentRepairTarget.PYTHON_DEPENDENCIES in targets && !repository.pythonProbe(repository.runtime))
                     throw OperationProblemException(unhandled(AppText.get(R.string.repair_python_still_failed)))
-                if (EnvironmentRepairTarget.ASTRBOT_DASHBOARD in targets) check(AstrBotDashboard.inspect(repository.root).let {
+                if (EnvironmentRepairTarget.HERMES_DASHBOARD in targets) check(HermesDashboard.inspect(repository.root).let {
                     it?.readable == true && it.version == version
                 })
                 for (path in files.filter { it != DASHBOARD_PATH }) check(File(repository.root, path).isFile)
@@ -122,7 +122,7 @@ internal class EnvironmentRepairRepository(private val context: Context,
     private suspend fun repairPython(donor: File, stage: suspend (String, File) -> Unit) {
         val site = File(donor, SITE_PACKAGES)
         val activeSite = File(root, SITE_PACKAGES)
-        val baselineLock = "var/lib/astrbot-manager/astrbot-python.lock.txt"
+        val baselineLock = "var/lib/hermes-manager/hermes-python.lock.txt"
         val sameLock = File(root, baselineLock).let { it.isFile && it.readBytes().contentEquals(File(donor, baselineLock).readBytes()) }
         val installed = activeSite.listFiles().orEmpty().filter { it.name.endsWith(".dist-info") }
         for (distribution in site.listFiles().orEmpty().filter { it.name.endsWith(".dist-info") }) {
@@ -164,19 +164,19 @@ internal class EnvironmentRepairRepository(private val context: Context,
     }
 
     companion object {
-        const val DASHBOARD_PATH = "opt/astrbot/astrbot/dashboard/dist"
-        const val SITE_PACKAGES = "opt/astrbot-venv/lib/python3.12/site-packages"
-        val CORE_PATHS = setOf("usr/bin/env", "usr/bin/dash", "usr/bin/python3.12", "usr/bin/Xvfb", "opt/astrbot/main.py")
+        const val DASHBOARD_PATH = "opt/hermes/hermes/dashboard/dist"
+        const val SITE_PACKAGES = "opt/hermes-venv/lib/python3.12/site-packages"
+        val CORE_PATHS = setOf("usr/bin/env", "usr/bin/dash", "usr/bin/python3.12", "usr/bin/Xvfb", "opt/hermes/main.py")
 
         fun missingRestorableFiles(root: File, bundled: JSONObject, components: Map<String, String>): List<String> = CORE_PATHS.filter { path ->
             !EnvironmentRepairTransaction.exists(File(root, path)) && when (path) {
-                "opt/astrbot/main.py" -> components["AstrBot"] == bundled.getJSONObject("components").getJSONObject("astrbot").getString("version")
+                "opt/hermes/main.py" -> components["Hermes"] == bundled.getJSONObject("components").getJSONObject("hermes").getString("version")
                 else -> true
             }
         }
 
         fun pythonMatchesBaseline(root: File) = runCatching {
-            File(root, "opt/astrbot-venv/pyvenv.cfg").readText().lineSequence().any { it.trim() == "version = 3.12.3" }
+            File(root, "opt/hermes-venv/pyvenv.cfg").readText().lineSequence().any { it.trim() == "version = 3.12.3" }
         }.getOrDefault(false)
 
         private fun matchingSystemPackage(root: File, donor: File, path: String): Boolean {

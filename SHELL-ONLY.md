@@ -1,6 +1,6 @@
 # Hermes Mobile · 空壳 + 分步安装
 
-从 `astrbot-for-android` 提取的**外壳**：保留全部 UI，删除原 AstrBot 内置环境/业务资产。运行时改为**首启分步安装**，借鉴 [Complete Linux Installer](https://github.com/devwithzachary/LinuxOnAndroid) 在同设备上验证过的 Ubuntu + PRoot 方案。
+从 `hermes-for-android` 提取的**外壳**：保留全部 UI，删除原 Hermes 内置环境/业务资产。运行时改为**首启分步安装**，借鉴 [Complete Linux Installer](https://github.com/devwithzachary/LinuxOnAndroid) 在同设备上验证过的 Ubuntu + PRoot 方案。
 
 > 本分支由原仓库 `main`（commit `88023a7`）克隆而来，原仓库未改动。主项目 MIT；native 库许可见 [NATIVE-LICENSES.md](NATIVE-LICENSES.md)。
 
@@ -35,5 +35,5 @@
 ## 边界
 
 1. 真实安装流程尚未在**设备端实机跑通**（本机无法运行 Android APK）；SHA/URL/apt 源已联网验证可用，但 PRoot 内 apt 与 install.sh 的完整执行需实机确认
-2. 业务 .kt（AstrBot/cpolar/QQ 等）保留以维持 UI 可编译，其依赖资产已删，点开报错属预期过渡态
+2. 业务 .kt（Hermes/cpolar/QQ 等）保留以维持 UI 可编译，其依赖资产已删，点开报错属预期过渡态
 3. Hermes dashboard（9119）与 gateway 的启动/WebView 接入尚未实现（当前装完只到可用 hermes 命令）

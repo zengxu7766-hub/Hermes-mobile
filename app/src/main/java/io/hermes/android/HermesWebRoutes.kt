@@ -6,7 +6,7 @@ internal object AiAccess {
     const val MODEL_SETTINGS_PATH = "/#/providers"
 }
 
-internal object AstrBotWebRoutes {
-    const val EXTRA = "astrbotRoute"
+internal object HermesWebRoutes {
+    const val EXTRA = "hermesRoute"
     val allowed = setOf("providers", "platforms", "extension", "persona")
 }
