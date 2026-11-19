@@ -70,7 +70,7 @@ import kotlinx.coroutines.launch
                 )
             }
             if (updateState.log.isNotBlank()) {
-                Box(Modifier.fillMaxWidth().height(120.dp)
+                Box(Modifier.fillMaxWidth().height(240.dp)
                     .verticalScroll(rememberScrollState())) {
                     Text(updateState.log, style = MaterialTheme.typography.bodySmall)
                 }

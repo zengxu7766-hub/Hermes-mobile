@@ -97,7 +97,7 @@ fun HermesFirstLaunchGuide(content: @Composable () -> Unit) {
                         Spacer(Modifier.height(16.dp))
                         Text("安装日志", style = MaterialTheme.typography.labelLarge)
                         Box(
-                            Modifier.fillMaxWidth().height(160.dp)
+                            Modifier.fillMaxWidth().height(320.dp)
                                 .background(MaterialTheme.colorScheme.surfaceVariant)
                                 .padding(8.dp)
                         ) {

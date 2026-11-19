@@ -248,8 +248,24 @@ class BootstrapRuntime(private val context: Context) {
         GuestDns.refresh(context, guestRoot)
         val tmp = File(context.cacheDir, "proot-tmp").apply { mkdirs() }
         // Android SELinux forbids hard links on app storage; apt/dpkg need an
-        // explicit link2symlink store (borrowed from Complete Linux Installer).
-        val l2s = File(context.filesDir, "l2s").apply { mkdirs() }
+        // explicit link2symlink store. The reference project (Complete Linux
+        // Installer) chmods it 0777 AND bind-mounts it into the guest — without
+        // the bind, dpkg's link2symlink writes fail with ENOENT on *.dpkg-new.
+        val l2s = File(context.filesDir, "l2s").apply {
+            mkdirs()
+            runCatching {
+                Os.chmod(path, 511) // 0777 — reference uses world-writable l2s store
+                setWritable(true, false); setReadable(true, false); setExecutable(true, false)
+            }
+        }
+        // Same store under both /data/data and /data/user/0 spellings (they can
+        // resolve to different real paths on different Android versions).
+        val l2sVariants = listOf(l2s.absolutePath, l2s.canonicalPath)
+            .flatMap { listOf(it, it.replace("/data/user/0/", "/data/data/"), it.replace("/data/data/", "/data/user/0/")) }
+            .distinct().filter { File(it).exists() }
+        // Synthetic /proc files: Android 10+ SELinux blocks reading real
+        // /proc/stat, /proc/version, /proc/vmstat inside PRoot.
+        val fakeProc = ensureFakeProcFiles(context)
         // Android has no /dev/shm; Electron needs a private writable shared-memory directory.
         val sharedMemory = File(context.cacheDir, "guest-shm").apply { mkdirs() }
         val persistent = File(context.filesDir, "persistent").apply { mkdirs() }
@@ -263,13 +279,34 @@ class BootstrapRuntime(private val context: Context) {
             .flatMap { listOf(it.absolutePath, it.canonicalPath) }
             .distinct()
             .flatMap { listOf("-b", "$it:$it") }
+        // l2s store must be visible inside the guest for dpkg link2symlink.
+        val l2sBindings = l2sVariants.flatMap { listOf("-b", it) }
+        // Synthetic proc files + guest mountpoints pre-created to avoid ENOENT.
+        val fakeProcBindings = listOf("stat", "version", "vmstat").flatMap { name ->
+            val f = File(fakeProc, name)
+            if (f.exists()) listOf("-b", "${f.absolutePath}:/proc/$name") else emptyList()
+        }
+        // Native lib dir bound + proot loader copied into guest (reference project does this).
+        val nativeDirPath = nativeDir.path
+        val nativeBindings = mutableListOf("-b", nativeDirPath)
+        runCatching {
+            val guestLocalLib = File(guestRoot, "usr/local/lib").apply { mkdirs() }
+            val loader = File(nativeDir, "libproot-loader.so")
+            if (loader.isFile) {
+                val guestLoader = File(guestLocalLib, "libproot_loader.so")
+                if (!guestLoader.isFile || guestLoader.length() != loader.length()) {
+                    loader.copyTo(guestLoader, overwrite = true)
+                    guestLoader.setExecutable(true, false)
+                }
+            }
+        }
         return ProcessBuilder(listOf(
             File(nativeDir, "libprocess-runner.so").path,
             File(nativeDir, "libproot.so").path,
             "--kill-on-exit", "--link2symlink", "-0", "-r", guestRoot.path,
             "-b", "/dev", "-b", "/proc", "-b", "/sys", "-b", "${sharedMemory.path}:/dev/shm",
             "-b", "${persistent.path}:/persistent", "-b", "${manager.path}:/manager", "-b", "${sharedFiles.path}:/android-share",
-        ) + hostPathBindings + listOf(
+        ) + hostPathBindings + l2sBindings + fakeProcBindings + nativeBindings + listOf(
             "-w", "/root",
             "/usr/bin/env", "-i", "HOME=/root", "USER=root", "TMPDIR=/tmp",
             "PATH=/manager/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin", "ANDROID_SHARED_DIR=/android-share",
@@ -280,6 +317,10 @@ class BootstrapRuntime(private val context: Context) {
             environment().apply {
                 remove("LD_PRELOAD")
                 put("LD_LIBRARY_PATH", nativeDir.path)
+                // 关键的 PROOT_UNSETENV：必须清除宿主 LD_LIBRARY_PATH/TMPDIR/TMP，
+                // 否则会泄漏进 guest 环境，导致 dpkg 解包 perl 时按宿主路径找 .so
+                // 报 "error setting ownership ... No such file or directory" (ENOENT)。
+                put("PROOT_UNSETENV", "LD_LIBRARY_PATH:TMPDIR:TMP")
                 put("PROOT_LOADER", File(nativeDir, "libproot-loader.so").path)
                 put("PROOT_LOADER_32", File(nativeDir, "libproot-loader32.so").path)
                 put("PROOT_TMP_DIR", tmp.path)
@@ -339,6 +380,28 @@ class BootstrapRuntime(private val context: Context) {
             process.waitFor(3, TimeUnit.SECONDS)
         }
         runCatching { process.inputStream.close() }
+    }
+
+    /** Synthetic /proc files readable under Android 10+ SELinux inside PRoot. */
+    private fun ensureFakeProcFiles(ctx: android.content.Context): File {
+        val dir = File(ctx.filesDir, "fake_proc").apply { mkdirs() }
+        val cores = Runtime.getRuntime().availableProcessors().coerceAtLeast(1)
+        File(dir, "stat").writeText(buildString {
+            appendLine("cpu  2000 0 2000 200000 0 0 0 0 0 0")
+            for (i in 0 until cores)
+                appendLine("cpu$i ${2000 / cores} 0 ${2000 / cores} ${200000 / cores} 0 0 0 0 0 0")
+            appendLine("intr 1000 0 0"); appendLine("ctxt 5000")
+            appendLine("btime ${System.currentTimeMillis() / 1000 - 86400}")
+            appendLine("processes 1000"); appendLine("procs_running 1"); appendLine("procs_blocked 0")
+            appendLine("softirq 1000 0 0 0 0 0 0 0 0 0 0")
+        })
+        val version = File(dir, "version")
+        if (!version.isFile || version.length() == 0L)
+            version.writeText("Linux version 6.1.0-android-proot (gcc version 11.4.0) #1 SMP PREEMPT\n")
+        val vmstat = File(dir, "vmstat")
+        if (!vmstat.isFile || vmstat.length() == 0L)
+            vmstat.writeText("nr_free_pages 100000\nnr_alloc_batch 1000\npgpgin 50000\npgpgout 50000\npswpin 0\npswpout 0\n")
+        return dir
     }
 
     companion object { private val installationLock = Mutex() }
