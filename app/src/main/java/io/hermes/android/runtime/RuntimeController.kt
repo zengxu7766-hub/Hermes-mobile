@@ -87,9 +87,16 @@ object RuntimeStore {
     suspend fun refreshInstallation(context: Context) = withContext(Dispatchers.IO) {
         LegacyIntegrationMigration.apply(context)
         val root = File(context.filesDir, "runtime-data/ubuntu")
-        val installed = File(root, ".astrbot-bootstrap.json").isFile
-        val ready = installed && File(root, "opt/astrbot/main.py").isFile &&
-            File(root, "opt/astrbot-venv/pyvenv.cfg").isFile
+        // Hermes Mobile: 环境由首启分步向导安装（rootfs + 官方 install.sh）。
+        // 检测 Hermes 的标记而非原 AstrBot 的文件，装好后 UI 应直接进入可用态、
+        // 不再显示"初始化环境"，终端也可直接接入。
+        val installed = File(root, ".hermes-rootfs.json").isFile
+        val hermesReady = listOf(
+            File(root, "root/.local/bin/hermes"),
+            File(root, "root/.hermes/bin/hermes"),
+            File(root, "root/.hermes/hermes-agent/.hermes/bin/hermes"),
+        ).any { it.isFile }
+        val ready = installed && hermesReady
         val inspection = if (installed) InstalledVersionInspection.read(root) else null
         val backups = BackupRepository(context.filesDir).list()
         val updates = UpdateRepository(context)

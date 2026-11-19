@@ -28,7 +28,9 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import io.hermes.android.runtime.HermesInstaller
+import io.hermes.android.runtime.RuntimeStore
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.withLock
 
 /**
  * 首启分步向导。
@@ -44,6 +46,14 @@ fun HermesFirstLaunchGuide(content: @Composable () -> Unit) {
     val scope = rememberCoroutineScope()
 
     LaunchedEffect(Unit) { HermesInstaller.refresh(context) }
+
+    // 安装完成时刷新主状态：让 componentsReady/environmentInstalled 反映
+    // Hermes 已装好，进首页后直接显示可用态、跳过"初始化环境"，终端可直接接入。
+    LaunchedEffect(installState.available) {
+        if (installState.available) {
+            RuntimeStore.operationLock.withLock { RuntimeStore.refreshInstallation(context) }
+        }
+    }
 
     Box(modifier = Modifier.fillMaxSize()) {
         content()

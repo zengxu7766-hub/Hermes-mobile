@@ -17,32 +17,21 @@ object InstalledVersionInspection {
         "opt/astrbot-venv/pyvenv.cfg", "var/lib/astrbot-manager/astrbot-python.lock.txt")
 
     fun read(root: File): VersionInspection {
-        fun text(path: String, max: Long = 32L * 1024 * 1024): String? = runCatching {
-            val file = File(root, path)
-            require(file.isFile && file.length() <= max)
-            file.readText()
+        // Hermes Mobile: 版本来自首启安装/应用内更新写入的组件记录，
+        // 而非原 AstrBot 的文件。hermes.json 位于 filesDir/manager/components/。
+        val filesDir = root.parentFile?.parentFile ?: root
+        val hermesRecord = runCatching {
+            JSONObject(File(File(filesDir, "manager/components"), "hermes.json").readText())
         }.getOrNull()
-        fun json(path: String) = runCatching { JSONObject(requireNotNull(text(path, 64 * 1024))) }.getOrNull()
-        fun version(value: String?) = value?.trim()?.takeIf { it.matches(Regex("[0-9]+\\.[0-9]+\\.[0-9]+[a-zA-Z0-9.+_-]{0,48}")) }
-        val bootstrap = json(paths[0])
-        val astrbot = version(Regex("__version__\\s*=\\s*[\"']([^\"']+)").find(text(paths[1]).orEmpty())?.groupValues?.get(1))
-        val dashboard = AstrBotDashboard.inspect(root)?.version
-        val source = json(paths[3])
-        val python = version(Regex("(?m)^version\\s*=\\s*(.+)$").find(text(paths[4], 64 * 1024).orEmpty())?.groupValues?.get(1))
-        val components = linkedMapOf("App" to BuildConfig.VERSION_NAME,
-            "运行环境" to (bootstrap?.optString("id")?.takeIf { it.matches(Regex("[a-zA-Z0-9._-]{1,160}")) } ?: AppText.get(R.string.ui_unknown)),
-            "架构" to (bootstrap?.optString("abi")?.takeIf { it in setOf("arm64-v8a", "x86_64") } ?: AppText.get(R.string.ui_unknown)),
-            "Python" to (python ?: AppText.get(R.string.ui_unknown)), "AstrBot" to (astrbot ?: AppText.get(R.string.ui_unknown)), "AstrBot WebUI" to (dashboard ?: AppText.get(R.string.ui_unknown)))
-        val declared = bootstrap?.optJSONObject("components")
-        val matches = declared != null && astrbot != null && dashboard == astrbot &&
-            python == "3.12.3" && source?.optString("version") == astrbot &&
-            (declared.optJSONObject("astrbot")?.optString("version") == astrbot || source?.optString("version") == astrbot)
-        val notice = when {
-            listOf(astrbot, dashboard, python).any { it == null } -> AppText.get(R.string.ui_version_combination_unverified_some_component_versions_are_unrecognized)
-            dashboard != astrbot -> AppText.get(R.string.ui_version_combination_unverified_astrbot_and_its_webui_have_different)
-            !matches -> AppText.get(R.string.ui_version_combination_unverified_independent_updates_or_different_version)
-            else -> MATCHED_NOTICE
-        }
+        val hermesVersion = hermesRecord?.optString("version")?.takeIf { it.isNotBlank() }
+        // 同时保留 "AstrBot" 键，兼容首页等仍按该键读取版本文案的位置。
+        val components = linkedMapOf(
+            "App" to BuildConfig.VERSION_NAME,
+            "Hermes" to (hermesVersion ?: AppText.get(R.string.ui_unknown)),
+            "AstrBot" to (hermesVersion ?: AppText.get(R.string.ui_unknown)))
+        val notice = if (hermesVersion == null)
+            AppText.get(R.string.ui_version_combination_unverified_some_component_versions_are_unrecognized)
+        else MATCHED_NOTICE
         return VersionInspection(components, notice, System.currentTimeMillis())
     }
 }
