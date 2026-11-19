@@ -79,6 +79,11 @@ class MainActivity : LocalizedActivity() {
         super.onStart()
         lifecycleScope.launch {
             RuntimeStore.operationLock.withLock { RuntimeStore.refreshInstallation(this@MainActivity) }
+            // Hermes PRoot 修复：对齐 gateway control socket 的 peer uid 判定，否则终端/gateway
+            // 命令报 "Gateway inaccessible: unsafe_control_peer"。幂等，Hermes 更新后自动重打。
+            if (RuntimeStore.state.value.hermesConfigured) {
+                withContext(Dispatchers.IO) { runCatching { HermesPeerFix.patch(this@MainActivity) } }
+            }
             val interrupted = withContext(Dispatchers.IO) { BackupRepository(filesDir).let { it.hasPendingRestore || it.hasPendingCleanup } || UpdateRepository(this@MainActivity).hasPendingUpdate || RuntimeImageRepository(this@MainActivity).hasPendingUpdate || EnvironmentRepairRepository(this@MainActivity).hasPendingRepair || PortableBackupRepository(this@MainActivity).hasInterruptedWork || PersonaRepository(this@MainActivity).hasPendingChange }
             val wanted = BackgroundRecovery.hasDesiredServices(this@MainActivity)
             if ((interrupted || wanted) && RuntimeStore.owner == null) RuntimeService.command(this@MainActivity, "reconcile")
