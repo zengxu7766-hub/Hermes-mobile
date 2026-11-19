@@ -19,7 +19,7 @@ import io.hermes.android.runtime.*
     onDetails: () -> Unit, onLogs: () -> Unit, onPlatforms: (MessagePlatform) -> Unit, onNotice: (String, String) -> Unit,
     onSetupHermes: () -> Unit = {}, onOpenDashboard: () -> Unit = {},
     gatewayState: HermesGatewayState = HermesGatewayState(),
-    onStartGateway: () -> Unit = {}, onStopGateway: () -> Unit = {}) {
+    onStartGateway: () -> Unit = {}, onStopGateway: () -> Unit = {}, onRestartGateway: () -> Unit = {}) {
     val status = state.services.getValue(ServiceId.ASTRBOT)
     val stop = status.desiredRunning || status.process != ProcessState.STOPPED
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(16.dp)) {
@@ -59,8 +59,9 @@ import io.hermes.android.runtime.*
                         ManagerActionButton(AppText.get(R.string.hermes_stop_gateway), onStopGateway,
                             Modifier.weight(1f), ActionTone.STOP,
                             enabled = !state.busy && !gatewayState.busy && gatewayState.running)
-                        // 运行日志
-                        ManagerActionButton(AppText.get(R.string.home_logs), onLogs, Modifier.weight(1f), ActionTone.NEUTRAL)
+                        // 重启网关（hermes gateway restart）
+                        ManagerActionButton(AppText.get(R.string.hermes_restart_gateway), onRestartGateway,
+                            Modifier.weight(1f), ActionTone.RESTART, enabled = !state.busy && !gatewayState.busy)
                     }
                 }
             }

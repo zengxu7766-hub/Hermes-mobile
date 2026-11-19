@@ -106,6 +106,38 @@ object HermesGateway {
         RuntimeStore.log(context, LogCategory.RUNTIME).append("Hermes gateway stopped\n")
     }
 
+    /** 重启网关：官方 `hermes gateway restart`，并重建本 App 持有的 run 进程。 */
+    suspend fun restart(context: Context) = withContext(Dispatchers.IO) {
+        state.update { it.copy(busy = true) }
+        runCatching {
+            val proc = BootstrapRuntime(context).processBuilder("/bin/bash", "-lc",
+                "${hermesEnv()}\nhermes gateway restart").start()
+            if (!proc.waitFor(30, TimeUnit.SECONDS)) proc.destroyForcibly()
+            RuntimeStore.log(context, LogCategory.RUNTIME)
+                .append("[gateway restart] exit=${runCatching { proc.exitValue() }.getOrDefault(-1)}\n")
+        }
+        // 旧 run 进程若还活着，销毁后重新拉起，保持 App 的进程句柄与 desired 状态一致
+        monitor?.cancelAndJoin(); monitor = null
+        destroy(gatewayProcess); gatewayProcess = null
+        setDesired(context, true)
+        try {
+            val owned = BootstrapRuntime(context).processBuilder("/bin/bash", "-lc",
+                "${hermesEnv()}\nexec hermes gateway run").start()
+            gatewayProcess = owned
+            state.update { it.copy(busy = false, active = true, running = true, error = null) }
+            monitor = scope.launch(Dispatchers.IO) {
+                val log = RuntimeStore.log(context, LogCategory.RUNTIME)
+                runCatching { owned.inputStream.bufferedReader() }.getOrNull()?.useLines { lines ->
+                    lines.forEach { line -> log.append("[gateway] $line\n") }
+                }
+                if (gatewayProcess === owned) state.update { it.copy(active = false) }
+            }
+        } catch (e: Exception) {
+            state.value = HermesGatewayState(error = e.message ?: "重启失败")
+            throw e
+        }
+    }
+
     /** 打开网页端时按需拉起 dashboard（若未运行）。返回是否可访问。 */
     suspend fun ensureDashboard(context: Context): Boolean = withContext(Dispatchers.IO) {
         check(isConfigured(context)) { AppText.get(R.string.hermes_not_configured) }

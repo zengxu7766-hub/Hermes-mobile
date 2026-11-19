@@ -87,8 +87,9 @@
     <string name="home_core_version_pending">Component version pending</string>
     <string name="home_initialize_hint">Prepare Ubuntu, then start Hermes and add a messaging platform.</string>
     <string name="home_dashboard">Open web UI</string>
-    <string name="hermes_start_gateway">Start hermes gateway</string>
-    <string name="hermes_stop_gateway">Stop hermes gateway</string>
+    <string name="hermes_start_gateway">Start gateway</string>
+    <string name="hermes_stop_gateway">Stop gateway</string>
+    <string name="hermes_restart_gateway">Restart gateway</string>
     <string name="hermes_port_busy">Port 9119 is already in use. Stop the process using it first.</string>
     <string name="hermes_not_configured">Hermes is not configured yet. Run hermes setup in the terminal first.</string>
     <string name="hermes_dashboard_starting">Starting web UI, please wait…</string>

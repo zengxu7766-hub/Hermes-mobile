@@ -251,6 +251,15 @@ class MainActivity : LocalizedActivity() {
                 withContext(Dispatchers.IO) { HermesGateway.stop(this@MainActivity) }
             }
         }
+        fun restartGateway() {
+            lifecycleScope.launch {
+                try {
+                    withContext(Dispatchers.IO) { HermesGateway.restart(this@MainActivity) }
+                } catch (e: Exception) {
+                    showNotice("Hermes", e.message ?: "重启失败")
+                }
+            }
+        }
         fun openDashboard() {
             lifecycleScope.launch {
                 try {
@@ -406,7 +415,8 @@ class MainActivity : LocalizedActivity() {
                         onOpenDashboard = { openDashboard() },
                         gatewayState = gatewayState,
                         onStartGateway = { startGateway() },
-                        onStopGateway = { stopGateway() })
+                        onStopGateway = { stopGateway() },
+                        onRestartGateway = { restartGateway() })
                     else FixedServiceDetails(id, serviceRoute, state, lanAddresses,
                         onNavigate = { serviceRoute = it }, onCommand = { command(it, id) },
                         onOpen = { startActivity(Intent(this@MainActivity, WebUiActivity::class.java).putExtra("serviceId", id.name)) },
