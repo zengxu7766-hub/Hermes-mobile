@@ -37,7 +37,10 @@ Thumbs.db
 
 # Private signing, machine settings and local test archives never enter Git.
 .local/
-/signing/
+# Fixed release signing keystore is committed (private repo) for stable upgrades.
+!signing/
+!signing/hermes-release.p12
+!signing/release.properties
 
 # Optional local test source sets are not part of the public application.
 /tools/tests/

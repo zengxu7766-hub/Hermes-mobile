@@ -42,13 +42,13 @@ jobs:
             --sdk "$ANDROID_HOME" \
             --output-dir .cache/native-libs
 
-      - name: Build debug APK
-        run: bash gradlew -PnativeLibsDir=../.cache/native-libs assembleBootstrapDebug --stacktrace
+      - name: Build signed release APK
+        run: bash gradlew -PnativeLibsDir=../.cache/native-libs assembleBootstrapRelease --stacktrace
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
-          name: hermes-mobile-debug
-          path: app/build/outputs/apk/bootstrap/debug/*.apk
+          name: hermes-mobile-release
+          path: app/build/outputs/apk/bootstrap/release/*.apk
           if-no-files-found: error
           retention-days: 30

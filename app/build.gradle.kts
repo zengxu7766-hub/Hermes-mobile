@@ -15,7 +15,7 @@ val localInputs = Properties().apply {
 }
 val releaseSigningFile = rootProject.file(providers.gradleProperty("releaseSigningProperties").orNull
     ?: providers.environmentVariable("HERMES_RELEASE_SIGNING_PROPERTIES").orNull
-    ?: ".local/signing/release.properties")
+    ?: "signing/release.properties")
 val releaseSigning = Properties().apply {
     if (releaseSigningFile.isFile) releaseSigningFile.inputStream().use { load(it) }
 }
