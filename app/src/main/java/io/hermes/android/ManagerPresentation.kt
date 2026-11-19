@@ -138,7 +138,7 @@ internal enum class ManagerPage(private val labelResource: Int, val icon: Int) {
     val color = if (id == ServiceId.ASTRBOT) Color(0xFF2F86BD) else Color(0xFF9270D7)
     Box(Modifier.size(40.dp).clip(RoundedCornerShape(12.dp)).background(color.copy(alpha = 0.08f)),
         contentAlignment = Alignment.Center) {
-        Image(painterResource(R.drawable.logo_astrbot),
+        Image(painterResource(R.drawable.logo_hermes),
             contentDescription = AppText.get(R.string.ui_logo, id.label), contentScale = ContentScale.Fit,
             modifier = Modifier.fillMaxSize().padding(if (id == ServiceId.ASTRBOT) 2.dp else 1.dp))
     }
