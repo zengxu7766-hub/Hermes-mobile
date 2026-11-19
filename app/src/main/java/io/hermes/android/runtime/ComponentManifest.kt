@@ -16,12 +16,20 @@ import java.io.File
 object ComponentManifest {
     const val DASHBOARD_PORT = 9119
 
-    /** Ubuntu 24.04.5 最小根文件系统（官方 cdimage，arm64）。 */
+    /**
+     * Ubuntu 26.04 LTS 最小根文件系统（官方 cdimage，arm64）。
+     * 与 Complete Linux Installer 在同类 Android 设备上验证通过的版本一致。
+     */
     const val ROOTFS_URL =
-        "https://cdimage.ubuntu.com/ubuntu-base/releases/24.04.1/release/ubuntu-base-24.04.5-base-arm64.tar.gz"
-    const val ROOTFS_SHA256 = "a91d5a93010193712d346d761372b7c9db6dfcf093893161c64ca107f05914f2"
-    const val ROOTFS_NAME = "ubuntu-base-24.04.5-base-arm64.tar.gz"
-    const val ROOTFS_BYTES = 31_000_000L // 预估，仅用于空间检查；实际以下载为准
+        "https://cdimage.ubuntu.com/ubuntu-base/releases/26.04/release/ubuntu-base-26.04-base-arm64.tar.gz"
+    const val ROOTFS_SHA256 = "b2b46a37324ea1954e93f293fe6d7c2241daf2fc298c4022e6e4caceeed74cab"
+    const val ROOTFS_NAME = "ubuntu-base-26.04-base-arm64.tar.gz"
+    const val ROOTFS_BYTES = 35_094_845L // 官方 Content-Length
+
+    /** apt 源 codename（Ubuntu 26.04 = resolute），ARM 用 ports 源。 */
+    const val APT_CODENAME = "resolute"
+    const val APT_REPO_ARM = "http://ports.ubuntu.com/ubuntu-ports"
+    const val APT_REPO_X86 = "http://archive.ubuntu.com/ubuntu"
 
     /** Hermes 官方安装器（通用 Linux / glibc 版）。 */
     val HERMES_INSTALL_URL: String = BuildConfig.HERMES_INSTALL_URL

@@ -261,13 +261,38 @@ object HermesInstaller {
         if (!marker.isFile) {
           coroutineScope {
             val runtime = BootstrapRuntime(context)
+            val repo = ComponentManifest.APT_REPO_ARM // ARM64 only device
+            val codename = ComponentManifest.APT_CODENAME
             val script = """
                 set -e
                 export DEBIAN_FRONTEND=noninteractive
-                export TZ=Asia/Shanghai
-                apt-get -o Acquire::ForceIPv4=true -o Acquire::http::Timeout=20 -o Acquire::Retries=2 update
-                apt-get -o Acquire::ForceIPv4=true -o Acquire::http::Timeout=20 -o Acquire::Retries=2 \
-                  install -y --no-install-recommends ca-certificates curl git python3 xz-utils unzip
+                export DEBIAN_PRIORITY=critical
+                export UCF_FORCE_CONFFOLD=1
+                export NEEDRESTART_MODE=a
+                export PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+                # 参考 Complete Linux Installer 的权限修复与 apt 沙箱配置
+                chmod -R 777 /var/lib/dpkg /var/cache /tmp /var/tmp 2>/dev/null || true
+                chmod 777 /usr /etc 2>/dev/null || true
+                rm -rf /var/lib/dpkg/*-old /var/lib/dpkg/*-new /etc/*.lock /etc/*.PID /etc/*~ /etc/apt/sources.list.d/* 2>/dev/null || true
+                mkdir -p /usr/sbin /etc/apt/apt.conf.d /var/lib/dbus
+                printf '#!/bin/sh\nexit 101\n' > /usr/sbin/policy-rc.d && chmod 755 /usr/sbin/policy-rc.d
+                [ -x /usr/bin/systemctl ] || { printf '#!/bin/sh\nexit 0\n' > /usr/bin/systemctl; chmod 755 /usr/bin/systemctl; }
+                echo 'deb $repo $codename main restricted universe multiverse' > /etc/apt/sources.list
+                echo 'deb $repo $codename-updates main restricted universe multiverse' >> /etc/apt/sources.list
+                echo 'deb $repo $codename-security main restricted universe multiverse' >> /etc/apt/sources.list
+                echo 'APT::Sandbox::User "root";' > /etc/apt/apt.conf.d/99hermes
+                echo 'Acquire::http::Pipeline-Depth "0";' >> /etc/apt/apt.conf.d/99hermes
+                echo 'Acquire::http::No-Cache "true";' >> /etc/apt/apt.conf.d/99hermes
+                echo 'Acquire::PDiffs "false";' >> /etc/apt/apt.conf.d/99hermes
+                echo 'Acquire::ForceIPv4 "true";' >> /etc/apt/apt.conf.d/99hermes
+                dpkg --configure -a 2>/dev/null || true
+                apt-get update -o APT::Sandbox::User=root -o Acquire::http::Pipeline-Depth=0 -o Acquire::PDiffs=false
+                apt-get install -y --no-install-recommends -o APT::Sandbox::User=root \
+                  -o Dpkg::Options::="--force-unsafe-io" -o Dpkg::Options::="--force-overwrite" \
+                  -o Dpkg::Options::="--force-confdef" -o Dpkg::Options::="--force-confold" \
+                  -o Dpkg::Use-Pty=0 \
+                  coreutils ca-certificates curl wget git python3 python3-venv xz-utils unzip procps net-tools
+                rm -f /etc/*.lock /etc/*.PID /etc/*~
                 echo HERMES_BOOTSTRAP_OK
             """.trimIndent()
             val process = runtime.processBuilder("/bin/sh", "-c", script).start()
