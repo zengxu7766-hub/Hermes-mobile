@@ -44,36 +44,43 @@ import kotlinx.coroutines.withContext
 
     if (editing != null) {
         val entry = editing!!
-        AlertDialog(
-            onDismissRequest = { editing = null },
-            title = { Text(entry.name, maxLines = 1, overflow = TextOverflow.Ellipsis) },
-            text = {
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    OutlinedTextField(
-                        text, { text = it }, modifier = Modifier.fillMaxWidth().heightIn(min = 180.dp, max = 380.dp),
-                        label = { Text(AppText.get(R.string.filemgr_content)) },
-                        textStyle = androidx.compose.ui.text.TextStyle(fontFamily = FontFamily.Monospace),
-                        maxLines = 20,
-                    )
-                    editError?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall) }
-                }
-            },
-            confirmButton = {
-                TextButton(onClick = {
-                    saving = true; editError = null
-                    // 用协程在后台写
-                    kotlinx.coroutines.GlobalScope.launch(Dispatchers.IO) {
-                        val r = GuestFileManager.write(context, entry.path, text)
-                        withContext(Dispatchers.Main) {
-                            saving = false
-                            if (r.ok) { editing = null; attempt++ }
-                            else editError = r.output.ifEmpty { AppText.get(R.string.filemgr_save_failed) }
+        // 全屏编辑器：顶部文件名 + 保存/返回，TextField 占满剩余空间
+        Scaffold(
+            topBar = {
+                TopAppBar(
+                    title = { Text(entry.name, maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                    navigationIcon = {
+                        IconButton(onClick = { editing = null }) {
+                            Icon(painterResource(R.drawable.ic_back), AppText.get(R.string.ui_go_back))
                         }
-                    }
-                }, enabled = !saving) { Text(AppText.get(if (saving) R.string.filemgr_saving else R.string.filemgr_save)) }
-            },
-            dismissButton = { TextButton(onClick = { editing = null }) { Text(AppText.get(R.string.ui_cancel)) } },
-        )
+                    },
+                    actions = {
+                        TextButton(onClick = {
+                            saving = true; editError = null
+                            kotlinx.coroutines.GlobalScope.launch(Dispatchers.IO) {
+                                val r = GuestFileManager.write(context, entry.path, text)
+                                withContext(Dispatchers.Main) {
+                                    saving = false
+                                    if (r.ok) { editing = null; attempt++ }
+                                    else editError = r.output.ifEmpty { AppText.get(R.string.filemgr_save_failed) }
+                                }
+                            }
+                        }, enabled = !saving) {
+                            Text(AppText.get(if (saving) R.string.filemgr_saving else R.string.filemgr_save))
+                        }
+                    },
+                )
+            }
+        ) { pad ->
+            Column(Modifier.fillMaxSize().padding(pad).padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                TextField(
+                    text, { text = it }, modifier = Modifier.fillMaxSize().weight(1f),
+                    textStyle = androidx.compose.ui.text.TextStyle(fontFamily = FontFamily.Monospace),
+                    label = { Text(AppText.get(R.string.filemgr_content)) },
+                )
+                editError?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall) }
+            }
+        }
         return
     }
 

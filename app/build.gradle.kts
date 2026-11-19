@@ -22,8 +22,10 @@ val releaseSigning = Properties().apply {
 val nativeLibs = (providers.gradleProperty("nativeLibsDir").orNull ?: localInputs.getProperty("nativeLibsDir"))?.let { file(it) }
 
 // Empty by default: 首启引导负责安装官方 Hermes 发行版；这些 BuildConfig 字段保留仅为源码兼容。
-val updateCatalogUrl = providers.gradleProperty("updateCatalogUrl").getOrElse("")
-val managerCatalogUrl = providers.gradleProperty("managerCatalogUrl").getOrElse("")
+val updateCatalogUrl = providers.gradleProperty("updateCatalogUrl")
+    .getOrElse("https://api.github.com/repos/NousResearch/hermes-agent/releases/latest")
+val managerCatalogUrl = providers.gradleProperty("managerCatalogUrl")
+    .getOrElse("https://api.github.com/repos/zengxu7766-hub/Hermes-mobile/releases/latest")
 val appVersionCode = providers.gradleProperty("appVersionCode").getOrElse("10001").toInt()
 val appVersionName = providers.gradleProperty("appVersionName").getOrElse("1.0.0-shell")
 require(appVersionCode > 0 && appVersionName.matches(Regex("[a-zA-Z0-9._+-]{1,100}"))) { "Invalid app release version" }
