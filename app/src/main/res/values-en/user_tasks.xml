@@ -1,5 +1,5 @@
 <resources>
-    <string name="tasks_title">Tasks</string>
+    <string name="tasks_title">Scheduled Tasks</string>
     <string name="tasks_intro">Manage programs you deploy</string>
     <string name="tasks_summary">%1$d tasks · %2$d running</string>
     <string name="tasks_add">Add task</string>

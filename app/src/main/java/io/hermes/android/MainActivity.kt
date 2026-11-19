@@ -410,8 +410,9 @@ class MainActivity : LocalizedActivity() {
                         onNotice = { title, text -> showNotice(title, text) }, credentialContent = { CredentialControls(id) })
                 }
                 ManagerPage.TERMINAL -> terminal.Screen(Modifier.fillMaxSize().padding(insets).consumeWindowInsets(insets))
-                ManagerPage.TASKS -> UserTasksScreen(Modifier.fillMaxSize().padding(insets).consumeWindowInsets(insets)
-                    .padding(horizontal = 16.dp).padding(bottom = 12.dp))
+                ManagerPage.TASKS -> HermesCronScreen(Modifier.fillMaxSize().padding(insets).consumeWindowInsets(insets)
+                    .padding(horizontal = 16.dp).padding(bottom = 12.dp),
+                    onManageInTerminal = { page = ManagerPage.TERMINAL })
                 ManagerPage.WEBSITES -> WebsiteBookmarksScreen(
                     modifier = Modifier.fillMaxSize().padding(insets).consumeWindowInsets(insets)
                         .padding(horizontal = 16.dp).padding(bottom = 12.dp))

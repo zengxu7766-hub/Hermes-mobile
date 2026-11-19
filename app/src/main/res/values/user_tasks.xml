@@ -1,5 +1,5 @@
 <resources>
-    <string name="tasks_title">任务</string>
+    <string name="tasks_title">定时任务</string>
     <string name="tasks_intro">管理自己部署的程序</string>
     <string name="tasks_summary">%1$d 个任务 · %2$d 个运行中</string>
     <string name="tasks_add">添加任务</string>
