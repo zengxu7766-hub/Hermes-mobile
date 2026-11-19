@@ -87,13 +87,43 @@ object HermesGateway {
     }
 
     suspend fun stop(context: Context) = withContext(NonCancellable + Dispatchers.IO) {
+        state.update { it.copy(busy = true) }
         monitor?.cancelAndJoin(); monitor = null
-        destroy(gatewayProcess); gatewayProcess = null
+        // Hermes 前台停在交互式对话里：先 /exit 退出对话，再 Ctrl+C 关网关，最后兜底 SIGTERM。
+        gracefulStop(gatewayProcess)
+        gatewayProcess = null
         // 网页端是 gateway 打开时按需拉起的，一起停掉
-        destroy(dashboardProcess); dashboardProcess = null
+        gracefulStop(dashboardProcess)
+        dashboardProcess = null
         setDesired(context, false)
         state.update { it.copy(busy = false, active = false, running = false) }
         RuntimeStore.log(context, LogCategory.RUNTIME).append("Hermes gateway stopped\n")
+    }
+
+    /**
+     * 优雅停止：hermes 的交互式 TUI 需要先 /exit 关闭对话，再 Ctrl+C（0x03）中断，
+     * 直接 destroy()（SIGTERM）虽然 TUI 有 handler，但跳过对话关闭可能留下后台任务。
+     * 管道 stdin 上 Ctrl+C 不会触发内核 SIGINT，需直接写 0x03 字节让 prompt_toolkit 处理。
+     */
+    private fun gracefulStop(proc: Process?) {
+        if (proc == null) return
+        try {
+            if (proc.isAlive) {
+                val out = runCatching { proc.outputStream }.getOrNull()
+                // 1) /exit 退出对话（TUI process_command -> _should_exit -> app.exit）
+                out?.let { runCatching { it.write("/exit\n".toByteArray()); it.flush() } }
+                if (!proc.waitFor(3, TimeUnit.SECONDS) && proc.isAlive) {
+                    // 2) Ctrl+C（0x03）关网关；管道上写字节由 prompt_toolkit 解释为中断
+                    out?.let { runCatching { it.write(3); it.flush() } }
+                    if (!proc.waitFor(3, TimeUnit.SECONDS) && proc.isAlive) {
+                        // 3) 兜底：SIGTERM -> SIGKILL
+                        destroy(proc)
+                    }
+                }
+            }
+        } finally {
+            runCatching { proc.outputStream.close() }
+        }
     }
 
     /** 打开网页端时按需拉起 dashboard（若未运行）。返回是否可访问。 */
