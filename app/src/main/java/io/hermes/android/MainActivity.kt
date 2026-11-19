@@ -408,7 +408,7 @@ class MainActivity : LocalizedActivity() {
                         onCommand = { operation -> command(operation, ServiceId.HERMES) },
                         onDetails = { selectedService = ServiceId.HERMES; serviceRoute = ServiceRoute.STATUS },
                         onOpen = { openHermes(it) }, onLogs = { openLogs(LogCategory.HERMES) },
-                        onPlatforms = { platform -> startActivity(Intent(this@MainActivity, MessagePlatformActivity::class.java)
+                        onPlatforms = { platform -> startActivity(Intent(this@MainActivity, MessagingConfigActivity::class.java)
                             .putExtra("platform", platform.name)) },
                         onNotice = { title, text -> showNotice(title, text) },
                         onSetupHermes = { page = ManagerPage.TERMINAL },

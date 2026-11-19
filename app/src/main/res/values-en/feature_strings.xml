@@ -42,4 +42,6 @@
     <string name="perm_manage">Manage</string>
     <string name="perm_storage_hint">Allow access to all phone files for exchange between the sandbox and external storage.</string>
     <string name="perm_help_detail">Normal permissions are used for file management and location features. Grant location permission in system settings; on Android 11+ enable "Allow access to all files" for full file management.</string>
+    <string name="cfg_channel_title">Messaging Channel</string>
+    <string name="cfg_save">Save</string>
 </resources>

@@ -1,6 +1,9 @@
 package io.hermes.android
 
+import android.graphics.Color
+import android.os.Build
 import android.os.Bundle
+import android.view.View
 import android.view.ViewGroup
 import android.webkit.CookieManager
 import android.webkit.WebChromeClient
@@ -20,15 +23,25 @@ class HermesWebActivity : LocalizedActivity() {
         val url = intent.getStringExtra("url") ?: HermesGateway.DASHBOARD_URL
         title = "Hermes 网页端"
 
+        // 状态栏深色底 + 浅色字，与网页端深色主题一致，字体清晰可辨
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
+            window.statusBarColor = Color.parseColor("#1C1B1F")
+            window.decorView.systemUiVisibility = window.decorView.systemUiVisibility and View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR.inv()
+        }
+
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             // 下移到状态栏以下：用兼容写法读取状态栏高度作为顶部内边距（minSdk26）
             val barId = resources.getIdentifier("status_bar_height", "dimen", "android")
             val statusBarHeight = if (barId > 0) resources.getDimensionPixelSize(barId) else 0
             setPadding(paddingLeft, paddingTop + statusBarHeight, paddingRight, paddingBottom)
+            setBackgroundColor(Color.parseColor("#1C1B1F"))
         }
+        // 隐藏青绿色进度分隔线：进度条移到工具栏上方且不显示（透明度0）
         val progress = ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal).apply {
             layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 4)
+            alpha = 0f
+            visibility = View.GONE
         }
         // 顶部条：左侧固定显示"Hermes网页端"，右侧刷新按钮
         val toolbar = LinearLayout(this).apply {

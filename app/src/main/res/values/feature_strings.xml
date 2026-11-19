@@ -42,4 +42,6 @@
     <string name="perm_manage">前往管理</string>
     <string name="perm_storage_hint">允许访问手机全部文件，用于沙箱与外部存储之间的文件交换。</string>
     <string name="perm_help_detail">普通权限用于文件管理与定位相关功能。位置权限需要在系统设置中授予；完整文件管理权限（Android 11+）需在系统设置中开启“允许管理所有文件”。</string>
+    <string name="cfg_channel_title">消息通道配置</string>
+    <string name="cfg_save">保存</string>
 </resources>

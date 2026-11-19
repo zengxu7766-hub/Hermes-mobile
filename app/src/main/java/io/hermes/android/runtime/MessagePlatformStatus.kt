@@ -7,8 +7,9 @@ import java.io.File
 import java.security.MessageDigest
 
 enum class MessagePlatform(val types: Set<String>, val minimumVersion: String) {
-    QQ(setOf("qq_official", "qq_official_webhook"), "4.0.0"),
-    WECHAT(setOf("weixin_oc"), "4.22.0")
+    QQ(setOf("qq_official", "qq_official_webhook", "qqbot"), "4.0.0"),
+    WECHAT(setOf("weixin_oc", "weixin"), "4.22.0"),
+    FEISHU(setOf("feishu", "lark"), "4.0.0")
 }
 
 enum class AdapterState { UNCONFIGURED, DISABLED, STOPPED, STARTING, RUNNING, ERROR, UNKNOWN, UNSUPPORTED }
@@ -18,6 +19,33 @@ data class MessagePlatformStatus(val platform: MessagePlatform, val state: Adapt
 /** Only configuration counts and expiring observer status leave the private data directory. */
 internal class MessagePlatformStatusReader(private val context: Context) {
     fun read(nonce: String?, serviceRunning: Boolean, serviceStarting: Boolean): List<MessagePlatformStatus> {
+        // Hermes Mobile：绑定状态以 guest 内 Hermes 实际配置为准（~/.hermes/.env + config.yaml）。
+        // 宿主侧直接读文件映射路径（filesDir/runtime-data/ubuntu/root/.hermes/...），无需进 PRoot。
+        val hermesEnv = listOf(
+            File(context.filesDir, "runtime-data/ubuntu/root/.hermes/.env"),
+            File(context.filesDir, "runtime-data/ubuntu/root/root/.local/share/hermes/.env"),
+            File(context.filesDir, "runtime-data/ubuntu/root/root/.hermes/.env"),
+        ).firstOrNull { it.isFile }
+        if (hermesEnv != null) {
+            val text = runCatching { hermesEnv.readText(Charsets.UTF_8) }.getOrDefault("")
+            val hasKey = { key: String -> text.lines().any {
+                val t = it.trim()
+                t.startsWith("$key=") && t.substringAfter('=', "").trim().isNotEmpty() && !t.startsWith("#")
+            } }
+            val qqConfigured = hasKey("QQ_APP_ID") && hasKey("QQ_CLIENT_SECRET")
+            val wxConfigured = hasKey("WEIXIN_ACCOUNT_ID") || hasKey("WEIXIN_TOKEN")
+            val fsConfigured = hasKey("FEISHU_APP_ID") && hasKey("FEISHU_APP_SECRET")
+            fun status(configured: Boolean) = if (configured)
+                (if (serviceRunning) AdapterState.RUNNING else AdapterState.STOPPED) else AdapterState.UNCONFIGURED
+            return listOf(
+                MessagePlatformStatus(MessagePlatform.QQ, status(qqConfigured), if (qqConfigured) 1 else 0,
+                    if (qqConfigured && serviceRunning) 1 else 0),
+                MessagePlatformStatus(MessagePlatform.WECHAT, status(wxConfigured), if (wxConfigured) 1 else 0,
+                    if (wxConfigured && serviceRunning) 1 else 0),
+                MessagePlatformStatus(MessagePlatform.FEISHU, status(fsConfigured), if (fsConfigured) 1 else 0,
+                    if (fsConfigured && serviceRunning) 1 else 0),
+            )
+        }
         val file = File(context.filesDir, "persistent/hermes/data/cmd_config.json")
         if (!file.exists()) return MessagePlatform.entries.map { MessagePlatformStatus(it, AdapterState.UNCONFIGURED) }
         return runCatching {

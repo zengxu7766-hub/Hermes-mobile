@@ -83,23 +83,6 @@ import io.hermes.android.runtime.*
                 }
             }
         }
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            listOf(Triple(R.string.home_models, R.drawable.ic_ai) { onOpen("providers") },
-                Triple(R.string.home_plugins, R.drawable.ic_bot) { onOpen("extension") },
-                Triple(R.string.home_personas, R.drawable.ic_persona) { onOpen("persona") },
-                Triple(R.string.home_logs, R.drawable.ic_logs, onLogs)).forEach { (label, icon, action) ->
-                Surface(Modifier.weight(1f), shape = MaterialTheme.shapes.medium, color = MaterialTheme.colorScheme.surfaceContainerLow) {
-                    Column(Modifier.clickable(enabled = label == R.string.home_logs || status.canOpenWebUi, onClick = action)
-                        .padding(vertical = 14.dp), horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                        val enabled = label == R.string.home_logs || status.canOpenWebUi
-                        Icon(painterResource(icon), null, Modifier.size(22.dp), tint = if (enabled) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f))
-                        Text(AppText.get(label), style = MaterialTheme.typography.labelLarge, maxLines = 1, overflow = TextOverflow.Ellipsis,
-                            color = MaterialTheme.colorScheme.onSurface.copy(alpha = if (enabled) 1f else 0.38f))
-                    }
-                }
-            }
-        }
         ManagerResources(resources, compact = true)
         PlatformSummaryCards(platforms, onPlatforms)
         if (network.state != InternetState.VALIDATED) Text(network.title + " · " + network.detail,
