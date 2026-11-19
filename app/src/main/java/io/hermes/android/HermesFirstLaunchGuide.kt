@@ -70,7 +70,8 @@ fun HermesFirstLaunchGuide(content: @Composable () -> Unit) {
                         .verticalScroll(rememberScrollState()),
                     horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
-                    Spacer(Modifier.height(16.dp))
+                    // 引导页整体下移 50dp（原 16dp → 66dp），避免内容过于靠上
+                    Spacer(Modifier.height(66.dp))
                     Text("Hermes Mobile", style = MaterialTheme.typography.headlineMedium,
                         fontWeight = FontWeight.Bold)
                     Text("首次启动需要安装运行环境与 Hermes 核心",
