@@ -1,42 +1,39 @@
-# Hermes · 空壳版（shell-only）
+# Hermes Mobile · 空壳 + 分步安装
 
-从 `astrbot-for-android` 提取的**纯外壳**：保留全部 UI 与通用外壳能力，删除所有内置环境、镜像、软件包与业务逻辑实现。运行时（Hermes 官方发行版）改为**首启引导安装**。
+从 `astrbot-for-android` 提取的**外壳**：保留全部 UI，删除原 AstrBot 内置环境/业务资产。运行时改为**首启分步安装**，借鉴 [Complete Linux Installer](https://github.com/devwithzachary/LinuxOnAndroid) 在同设备上验证过的 Ubuntu + PRoot 方案。
 
-> 本分支由原仓库 `main`（commit `88023a7`）克隆而来，原仓库未做任何改动。
+> 本分支由原仓库 `main`（commit `88023a7`）克隆而来，原仓库未改动。主项目 MIT；native 库许可见 [NATIVE-LICENSES.md](NATIVE-LICENSES.md)。
 
-## 本次改动
+## 首启分步安装（6+1 步）
 
-### 品牌 / 身份
-- 应用名：`Hermes`（原「AstrBot 运行管理器」，中英文 strings 均已改）
-- 包名 / namespace：`io.hermes.android`（原 `io.astrbot.android`），143 个源文件、AIDL、Gradle 全部迁移
-- 根项目名：`HermesAndroid`
-- Kotlin 类名（如 `AstrBotHome`）**有意保留**——UI 深度引用，改名会破坏界面；仅显示文案改为 Hermes
+未安装完成前用不透明覆盖层**锁定首页**，必须完成安装才能进入主界面：
 
-### 已删除（191 个文件，-45499 行）
-- `app/src/main/assets/runtime/`：AstrBot / Harness / desktop 全部安装与运行脚本
-- `app/src/main/assets/observer/`：OneBot 观察器
-- `runtime/*.lock.json`、`*.lock.txt`、`provision-*.sh`、`export-runtime.sh`、`update-public-key.der`、许可清单等离线镜像供应链文件
-- `app/build.gradle.kts` 中：bundled 离线镜像 flavor、lock 文件强校验、第三方通知归档校验、更新公钥读取
+1. **PREPARE** — 检查 ARM64 / 2.5GB 空间
+2. **ROOTFS** — 下载 Ubuntu 26.04 base arm64 官方 tarball，断点续传 + SHA256 校验
+3. **EXTRACT** — Java 层 `TarArchiveInputStream` 解压（symlink/hardlink/权限处理），避免空 rootfs 无 tar
+4. **BOOTSTRAP** — PRoot 内 apt 配置（resolute 源、权限修复、沙箱配置）+ 安装 curl/git/python3 等基础包
+5. **HERMES** — PRoot 内执行官方 `install.sh --skip-browser --skip-computer-use --non-interactive`
+6. **VERIFY** — 确认 hermes 命令，落盘组件记录
 
-### 已保留（UI 100% 完整）
-- 全部 144 个 Kotlin 文件（UI / 状态类型 / 进程管理）
-- `core/`（ProcessSupervisor 等纯能力）、`native/`（process_runner.c / terminal_runner.c）
-- `assets/terminal/`、`assets/webui/`、`res/`（含全部 1845 个字符串资源，0 引用缺失）
-- 前台服务、保活、WebView、终端、备份、Shizuku 等外壳能力
+- 每步状态/进度/日志/错误重试由 `HermesFirstLaunchGuide.kt` 渲染
+- 引擎 `runtime/HermesInstaller.kt`；组件清单（URL/SHA/端口 9119）`runtime/ComponentManifest.kt`
 
-### 新增
-- `runtime/HermesInstaller.kt`：首启引导骨架——官方源 `https://hermes-agent.nousresearch.com/install.sh`、stable 通道、dashboard 端口 9119、`installCommand()` 含 `--skip-browser --skip-computer-use --non-interactive`
-- `HermesFirstLaunchGuide.kt`：Compose 覆盖层，无运行时时显示引导界面
-- `MainActivity.kt` setContent 用 `HermesFirstLaunchGuide { ManagerScreen() }` 包裹，**未改动原 UI 结构**
+## 应用内更新（关于页）
 
-## 构建方式
-```bash
-./gradlew :app:assembleBootstrapDebug
-```
-仅 arm64-v8a / x86_64，无离线镜像依赖。
+`ProjectAboutDialog` 增加"应用内更新"：显示已装组件版本，提供"更新 Hermes 核心"（PRoot 内跑 `hermes update`，保留配置/技能/记忆），实现在 `runtime/HermesUpdater.kt`。
 
-## ⚠️ 已知边界（下一步待做）
-1. **引导骨架未接实际安装**：最小 glibc rootfs 种子 + 执行 install.sh + 进度回传尚未实现，按钮为占位
-2. **无法编译验证**：本机无 JDK / Android SDK / Gradle；已做静态校验（包名 0 残留、资源引用 0 缺失、BuildConfig 字段一致、Gradle 括号配对），但首次在有工具链的机器上构建仍可能暴露编译错误
-3. **业务代码仍在但已断粮**：AstrBot / Harness / cpolar / QQ 等 .kt 保留以维持 UI 可编译，其依赖的资产已删除；这些功能点进去会报错，属预期（后续按「极简白纸」目标逐步清理）
-4. `tools/` 与 `docs/` 中的旧构建脚本/指南仍指向已删除的供应链流程，未清理（不参与 APK 构建，仅文档参考）
+## native 库（PRoot）
+
+`app/src/main/jniLibs/arm64-v8a/*.so` 来自 Complete Linux Installer 的预编译库（GPL-2.0/LGPL/BSD，见 NATIVE-LICENSES.md），已验证在同内核 Android 14 设备可用。`tools/prepare_native_libs.py` 用 NDK 编译本项目自己的 process/terminal runner，CI 中调用。
+
+## 构建与验证
+
+- GitHub Actions `.github/workflows/build-apk.yml`：push main 触发，准备 native + `assembleBootstrapDebug`，产物上传 artifact（retention 30 天）
+- 本机无 JDK/SDK，靠静态校验 + CI 编译；每次推送均经 CI 编译通过
+- debug APK 已验证打包全部 6 个 native .so
+
+## 边界
+
+1. 真实安装流程尚未在**设备端实机跑通**（本机无法运行 Android APK）；SHA/URL/apt 源已联网验证可用，但 PRoot 内 apt 与 install.sh 的完整执行需实机确认
+2. 业务 .kt（AstrBot/cpolar/QQ 等）保留以维持 UI 可编译，其依赖资产已删，点开报错属预期过渡态
+3. Hermes dashboard（9119）与 gateway 的启动/WebView 接入尚未实现（当前装完只到可用 hermes 命令）

@@ -247,6 +247,9 @@ class BootstrapRuntime(private val context: Context) {
     private fun processBuilderAt(guestRoot: File, vararg command: String): ProcessBuilder {
         GuestDns.refresh(context, guestRoot)
         val tmp = File(context.cacheDir, "proot-tmp").apply { mkdirs() }
+        // Android SELinux forbids hard links on app storage; apt/dpkg need an
+        // explicit link2symlink store (borrowed from Complete Linux Installer).
+        val l2s = File(context.filesDir, "l2s").apply { mkdirs() }
         // Android has no /dev/shm; Electron needs a private writable shared-memory directory.
         val sharedMemory = File(context.cacheDir, "guest-shm").apply { mkdirs() }
         val persistent = File(context.filesDir, "persistent").apply { mkdirs() }
@@ -280,6 +283,10 @@ class BootstrapRuntime(private val context: Context) {
                 put("PROOT_LOADER", File(nativeDir, "libproot-loader.so").path)
                 put("PROOT_LOADER_32", File(nativeDir, "libproot-loader32.so").path)
                 put("PROOT_TMP_DIR", tmp.path)
+                put("PROOT_L2S_DIR", l2s.path)
+                put("PROOT_NO_SECCOMP", "1")
+                put("PROOT_LINK2SYMLINK", "1")
+                put("PROOT_FORCE_SETID", "1")
                 put("TMPDIR", "/tmp")
                 put("HOME", "/root")
                 put("PATH", "/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin")
