@@ -225,6 +225,10 @@ object HermesInstaller {
                 check(target.toFile().canonicalFile.toPath().startsWith(rootPath)) { "硬链接越界：${link.name}" }
                 path.parent.toFile().mkdirs()
                 target.toFile().copyTo(path.toFile(), overwrite = true)
+                // Ubuntu 26.04 的 multicall coreutils 用硬链接暴露每个命令；
+                // 复制成普通文件后必须补可执行位，否则 guest 内 mkdir/chmod 等 Permission denied。
+                val executable = (link.name.contains("bin/") || link.name.endsWith(".sh") || target.toFile().canExecute())
+                if (executable) Os.chmod(path.toString(), 493) // 0755
             }
             links.filterNot { it.hard }.forEach { link ->
                 val path = ArchivePaths.entry(rootPath, link.name, allowUnixEscapes = true)
@@ -281,6 +285,22 @@ object HermesInstaller {
                 Os.chmod(binSh.path, 493)
                 log("EXTRACT fix: /bin/sh backed by real dash binary")
             }
+        }
+        // 已解压设备上：multicall coreutils 的硬链接副本可能缺可执行位，
+        // 递归给 bin 目录与 cargo/coreutils 目录补 0755/可写（幂等）。
+        runCatching {
+            listOf("usr/bin", "bin", "usr/lib/cargo/bin/coreutils", "usr/sbin", "sbin", "usr/local/bin")
+                .forEach { rel -> chmodTree(File(root, rel)) }
+            log("EXTRACT fix: executable/permission bits restored on core dirs")
+        }
+    }
+
+    private fun chmodTree(dir: File) {
+        if (!dir.exists()) return
+        runCatching { Os.chmod(dir.path, 493) } // 0755
+        dir.listFiles()?.forEach { f ->
+            runCatching { Os.chmod(f.path, 493) }
+            if (f.isDirectory) chmodTree(f)
         }
     }
 
