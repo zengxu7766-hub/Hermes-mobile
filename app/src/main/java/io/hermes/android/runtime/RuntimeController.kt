@@ -89,6 +89,24 @@ object RuntimeStore {
     suspend fun refreshInstallation(context: Context) = withContext(Dispatchers.IO) {
         LegacyIntegrationMigration.apply(context)
         val root = File(context.filesDir, "runtime-data/ubuntu")
+        // Hermes Mobile 兼容修复：终端 / SSH / 任务等原项目守卫读取 .astrbot-bootstrap.json，
+        // 而分步安装器只写 .hermes-rootfs.json / .hermes-bootstrap.json。若 Hermes rootfs
+        // 已就绪但旧 marker 缺失，幂等补写一份，使所有守卫识别到已安装环境——否则终端
+        // 的 "+" 按钮虽可点，TerminalEngine.start 却会因该 marker 缺失抛"请先初始化"而
+        // 无法新建会话。kind=bootstrap 准确表示这是基础运行时而非完整 AstrBot 镜像。
+        val hermesRootfsMarker = File(root, ".hermes-rootfs.json")
+        val legacyBootstrapMarker = File(root, ".astrbot-bootstrap.json")
+        if (hermesRootfsMarker.isFile && !legacyBootstrapMarker.isFile) {
+            runCatching {
+                val marker = JSONObject()
+                    .put("id", "hermes-ubuntu-base")
+                    .put("abi", BootstrapRuntime(context).abi)
+                    .put("sha256", ComponentManifest.ROOTFS_SHA256)
+                    .put("kind", "bootstrap")
+                    .put("installedAt", System.currentTimeMillis())
+                legacyBootstrapMarker.writeText(marker.toString())
+            }
+        }
         // Hermes Mobile: 环境由首启分步向导安装（rootfs + 官方 install.sh）。
         // 检测 Hermes 的标记而非原 AstrBot 的文件，装好后 UI 应直接进入可用态、
         // 不再显示"初始化环境"，终端也可直接接入。
