@@ -248,7 +248,7 @@ internal class OfficialReleaseRepository(private val context: Context, private v
         internal fun newestStableRelease(releases: JSONArray): JSONObject? =
             (0 until releases.length()).mapNotNull { releases.optJSONObject(it) }.filter(::isStableRelease)
                 .maxWithOrNull { a, b -> compareVersions(a.getString("tag_name").removePrefix("v"), b.getString("tag_name").removePrefix("v")) }
-        fun repository(component: String) = when (component) { "astrbot" -> "AstrBotDevs/AstrBot"; else -> error("Unknown component") }
+        fun repository(component: String) = when (component) { "astrbot" -> "NousResearch/hermes-agent"; else -> error("Unknown component") }
         fun compareVersions(a: String, b: String): Int {
             return ComponentVersion.compare(a, b)
         }

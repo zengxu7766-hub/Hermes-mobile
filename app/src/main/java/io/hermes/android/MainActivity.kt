@@ -549,7 +549,7 @@ class MainActivity : LocalizedActivity() {
             AlertDialog(onDismissRequest = { confirmUpdate = false }, title = { Text(AppText.get(R.string.ui_update_to, updateLabel, update.version)) },
                 text = { Column(Modifier.heightIn(max = 420.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     Text(update.channel)
-                    ReleaseNotes(update.notes, baseUrl = "https://github.com/AstrBotDevs/AstrBot/")
+                    ReleaseNotes(update.notes, baseUrl = "https://github.com/NousResearch/hermes-agent/")
                     Text(AppText.get(R.string.upstream_flow_hint) + AppText.get(R.string.ui_astrbot_starts_to_check_its_local_dashboard), style = MaterialTheme.typography.bodySmall)
                 } },
                 confirmButton = { TextButton(onClick = { confirmUpdate = false; command("apply-update") }) { Text(AppText.get(R.string.ui_back_up_and_update)) } },
@@ -569,7 +569,7 @@ class MainActivity : LocalizedActivity() {
             AlertDialog(onDismissRequest = { viewOnlineUpdate = false }, title = { Text("$updateLabel ${update.version}") },
                 text = { Column(Modifier.heightIn(max = 400.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     Text("${update.channel} · ${if (update.bytes > 0) Formatter.formatFileSize(this@MainActivity, update.bytes) else AppText.get(R.string.upstream_size_unknown)}")
-                    ReleaseNotes(update.notes, baseUrl = "https://github.com/AstrBotDevs/AstrBot/")
+                    ReleaseNotes(update.notes, baseUrl = "https://github.com/NousResearch/hermes-agent/")
                     Text(if (canUpgrade) AppText.get(R.string.upstream_flow_hint) else
                         AppText.get(R.string.upstream_latest, updateLabel, update.version), style = MaterialTheme.typography.bodySmall)
                 } },

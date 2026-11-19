@@ -34,7 +34,7 @@ class WebsiteBrowserActivity : LocalizedActivity() {
         val harness = intent.getBooleanExtra("harness",false)
         allowAppLinks = !harness
         hideQuery = harness
-        val bookmark = (if (harness) io.hermes.android.runtime.HarnessStore.entryUrl?.let { WebsiteBookmark("extension-harness","DeepSeek Harness",it) }
+        val bookmark = (if (harness) io.hermes.android.runtime.HarnessStore.entryUrl?.let { WebsiteBookmark("extension-harness","External Agent",it) }
             else WebsiteBookmarks(this).read().firstOrNull { it.id == intent.getStringExtra("bookmarkId") })
             ?: run { finish(); return }
         scale = BrowserScale(this, "website-${bookmark.id}", defaultPercent = if (harness) 75 else 50)

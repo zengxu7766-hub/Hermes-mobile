@@ -54,7 +54,7 @@ class HarnessRepository(private val context: Context) {
     fun refresh() {
         val marker = runCatching { DurableFiles.read(File(directory,"installed.json")) }.getOrNull()
         HarnessStore.state.update { it.copy(installed = marker != null && File(directory,"program/node/bin/node").isFile &&
-            File(directory,"program/node_modules/@deepseek-ai/dsh/lib/bin.js").isFile,
+            File(directory,"program/lib/entry.js").isFile,
             version = marker?.optString("version"),desired = desired(), lan = lan()) }
     }
     fun prepareAssets() {

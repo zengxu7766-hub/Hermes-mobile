@@ -69,7 +69,7 @@ class RuntimeService : Service() {
                 getSystemService(NotificationManager::class.java).notify(NOTIFICATION_ID, notification("${network.title} · $detail" +
                     (if (ssh.running) AppText.get(R.string.ui_ssh_running) else "") +
                     (if (CpolarStore.state.value.running) " · cpolar" else "") +
-                    (if (HarnessStore.state.value.active) " · DeepSeek Harness" else "") +
+                    (if (HarnessStore.state.value.active) " · External Agent" else "") +
                     (if (TerminalStore.state.value.running) " · ${AppText.get(R.string.terminal_running_count, TerminalStore.state.value.runningCount)}" else "") +
                     (if (UserTaskStore.state.value.active) " · ${AppText.get(R.string.tasks_notification, UserTaskStore.state.value.runningCount)}" else "") +
                     (if (DesktopStore.state.value.running) " · ${AppText.get(R.string.desktop_name)}" else "") +

@@ -222,8 +222,8 @@ class MessagePlatformActivity : LocalizedActivity() {
             text = { Text(AppText.get(if (platform == MessagePlatform.QQ) R.string.platform_qq_help else R.string.platform_wechat_help),
                 Modifier.heightIn(max = 400.dp).verticalScroll(rememberScrollState())) },
             confirmButton = { TextButton(onClick = { startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(
-                if (platform == MessagePlatform.QQ) "https://docs.astrbot.app/platform/qqofficial/websockets.html"
-                else "https://docs.astrbot.app/platform/weixin_oc.html"))) }) { Text(AppText.get(R.string.platform_official_guide)) } },
+                if (platform == MessagePlatform.QQ) "https://hermes-agent.nousresearch.com/docs/user-guide/messaging/"
+                else "https://hermes-agent.nousresearch.com/docs/user-guide/messaging/"))) }) { Text(AppText.get(R.string.platform_official_guide)) } },
             dismissButton = { TextButton(onClick = { help = false }) { Text(AppText.get(R.string.ui_close)) } })
     }
 }

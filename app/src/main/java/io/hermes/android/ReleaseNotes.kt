@@ -21,7 +21,7 @@ import org.commonmark.parser.Parser
 import java.net.URI
 
 /** Native, selectable release notes. HTML and images never execute or load remote resources. */
-@Composable internal fun ReleaseNotes(markdown: String, baseUrl: String = "https://github.com/JunWan666/astrbot-for-android/") {
+@Composable internal fun ReleaseNotes(markdown: String, baseUrl: String = "https://github.com/NousResearch/hermes-agent/") {
     val document = remember(markdown) { Parser.builder().build().parse(markdown.take(32_000)) }
     SelectionContainer { MarkdownBlocks(document, baseUrl) }
 }

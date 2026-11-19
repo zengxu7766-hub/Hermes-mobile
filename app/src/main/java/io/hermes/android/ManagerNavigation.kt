@@ -208,7 +208,7 @@ internal data class ManagerMenuItem(val title: String, val icon: Int, val subtit
             }, action = SettingAction.AUTOMATIC_UPDATES),
             action(AppText.get(R.string.upstream_channel_title), R.drawable.ic_settings,
                 AppText.get(if (state.previewUpdates) R.string.upstream_preview_channel else R.string.upstream_channel),
-                !state.busy && BuildConfig.UPDATE_CATALOG_URL == "https://api.github.com/repos/AstrBotDevs/AstrBot/releases/latest", SettingAction.UPDATE_CHANNEL))
+                !state.busy && BuildConfig.UPDATE_CATALOG_URL == "https://api.github.com/repos/NousResearch/hermes-agent/releases/latest", SettingAction.UPDATE_CHANNEL))
         SettingsRoute.ENVIRONMENT -> listOf(
             action(AppText.get(R.string.ui_environment_check_and_repair), R.drawable.ic_settings, AppText.get(R.string.ui_distinguish_runtime_issues_from_webui_configuration_issues), !state.busy, SettingAction.ENVIRONMENT_CHECK),
             action(AppText.get(R.string.ui_upgrade_bundled_runtime), R.drawable.ic_update, state.runtimeUpdate?.name ?: AppText.get(R.string.ui_runtime_matches_the_bundled_resources), state.runtimeUpdate != null && !state.busy, SettingAction.APPLY_RUNTIME),

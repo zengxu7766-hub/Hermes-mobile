@@ -53,8 +53,8 @@ internal class AutomaticUpdateChecks(
 ) {
     val settings = AutomaticUpdateSettings(context)
     private val sourceScope get() = if (source.isEmpty()) null else runCatching {
-        val previews = source == "https://api.github.com/repos/AstrBotDevs/AstrBot/releases/latest" &&
-            context.getSharedPreferences("manager", Context.MODE_PRIVATE).getBoolean("astrbot-preview-updates", false)
+        val previews = source == "https://api.github.com/repos/NousResearch/hermes-agent/releases/latest" &&
+            context.getSharedPreferences("manager", Context.MODE_PRIVATE).getBoolean("hermes-preview-updates", false)
         OnlineUpdateRepository.scopeFor(context, source + if (previews) "#preview" else "")
     }.getOrNull()
     val configured get() = sourceScope != null

@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- AstrBot brand symbol from astrbot.app/assets/astrbot-logo-with-text.svg. -->
+<!-- Legacy vector drawable retained for UI compatibility. -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="40dp" android:height="40dp"
     android:viewportWidth="240" android:viewportHeight="240">
