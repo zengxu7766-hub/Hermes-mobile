@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="websites_title">Websites</string>
+    <string name="websites_title">Files</string>
     <string name="websites_heading">Your favorite sites, a tap away</string>
     <string name="websites_intro">Open favorite URLs in the app. Addresses without a scheme use HTTP. Pages default to 50% zoom; each bookmark remembers your changes.</string>
     <string name="websites_add">Add website</string>
@@ -24,4 +24,13 @@
     <string name="websites_tap_to_open">Tap the button on the page to open the app.</string>
     <string name="websites_opening_window">Opening a new page…</string>
     <string name="websites_browser_missing">Could not open an external browser. Check that a browser is installed.</string>
+    <string name="filemgr_title">Sandbox File Manager</string>
+    <string name="filemgr_up">Up</string>
+    <string name="filemgr_refresh">Refresh</string>
+    <string name="filemgr_content">File content</string>
+    <string name="filemgr_save">Save</string>
+    <string name="filemgr_saving">Saving…</string>
+    <string name="filemgr_error">Cannot open directory</string>
+    <string name="filemgr_read_failed">Failed to read file</string>
+    <string name="filemgr_save_failed">Failed to save</string>
 </resources>

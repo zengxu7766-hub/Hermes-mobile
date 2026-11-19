@@ -8,6 +8,7 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -27,18 +28,34 @@ import io.hermes.android.runtime.*
         Surface(shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.surfaceContainerLow) {
             Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    ManagerServiceLogo(ServiceId.ASTRBOT)
+                    androidx.compose.foundation.Image(
+                        painterResource(R.drawable.ic_power),
+                        contentDescription = null,
+                        modifier = Modifier.size(30.dp),
+                        contentScale = androidx.compose.ui.layout.ContentScale.Fit)
                     Column(Modifier.weight(1f)) {
-                        Text("Hermes", style = MaterialTheme.typography.titleMedium)
-                        Text(state.versions["AstrBot"] ?: AppText.get(R.string.home_core_version_pending),
-                            style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text(AppText.get(R.string.home_gateway_center), style = MaterialTheme.typography.titleMedium)
                     }
-                    ManagerProcessBadge(status.displayedProcess)
+                    // 状态徽标随网关状态流转（替代原 AstrBot 进程徽标）
+                    val gwLabel = when {
+                        gatewayState.busy -> AppText.get(R.string.gateway_state_busy)
+                        gatewayState.active -> AppText.get(R.string.gateway_state_running)
+                        gatewayState.error != null -> AppText.get(R.string.gateway_state_error)
+                        else -> AppText.get(R.string.gateway_state_stopped)
+                    }
+                    Surface(shape = MaterialTheme.shapes.small,
+                        color = (if (gatewayState.active) Color(0xFF159B71) else MaterialTheme.colorScheme.onSurfaceVariant).copy(alpha = 0.12f)) {
+                        Text(gwLabel, Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
+                            style = MaterialTheme.typography.labelSmall,
+                            color = if (gatewayState.active) Color(0xFF159B71) else MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
                 }
                 Text(
                     when {
                         !state.hermesConfigured -> AppText.get(R.string.hermes_setup_hint)
-                        else -> status.localizedSummary()
+                        gatewayState.error != null -> gatewayState.error ?: ""
+                        gatewayState.active -> AppText.get(R.string.gateway_state_running_hint)
+                        else -> AppText.get(R.string.gateway_state_stopped_hint)
                     },
                     style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = 2, overflow = TextOverflow.Ellipsis)

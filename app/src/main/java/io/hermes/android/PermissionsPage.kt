@@ -28,6 +28,8 @@ internal fun PermissionsPage(
     onBatteryChange: (Boolean) -> Unit, onLimitChange: (Boolean) -> Unit,
     onRefresh: () -> Unit, onCopy: () -> Unit,
     onDeviceAccess: () -> Unit,
+    onLocationSettings: () -> Unit, onStorageSettings: () -> Unit,
+    locationGranted: Boolean, storageGranted: Boolean,
 ) {
     var help by remember { mutableStateOf<String?>(null) }
     val ready = status == DebugAccess.Status.READY
@@ -77,6 +79,23 @@ internal fun PermissionsPage(
                         }
                     }
                 }
+                }
+                ManagerSection(AppText.get(R.string.group_normal_permissions), padded = false) {
+                    PermissionCard(AppText.get(R.string.perm_location_title), R.drawable.ic_settings, { help = "normalperm" },
+                        subtitle = AppText.get(if (locationGranted) R.string.perm_granted else R.string.perm_not_granted)) {
+                        Button(onClick = onLocationSettings, modifier = Modifier.fillMaxWidth()) {
+                            Text(AppText.get(if (locationGranted) R.string.perm_manage else R.string.perm_request))
+                        }
+                    }
+                    HorizontalDivider(Modifier.padding(horizontal = 14.dp), color = MaterialTheme.colorScheme.outlineVariant)
+                    PermissionCard(AppText.get(R.string.perm_storage_title), R.drawable.ic_backup, { help = "normalperm" },
+                        subtitle = AppText.get(if (storageGranted) R.string.perm_granted else R.string.perm_not_granted)) {
+                        Button(onClick = onStorageSettings, modifier = Modifier.fillMaxWidth()) {
+                            Text(AppText.get(if (storageGranted) R.string.perm_manage else R.string.perm_request))
+                        }
+                        Text(AppText.get(R.string.perm_storage_hint), style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
                 }
                 ManagerSection(AppText.get(R.string.group_background), padded = false) {
                 PermissionCard(AppText.get(R.string.debug_children_title), R.drawable.ic_terminal, { help = "children" }) {
@@ -158,12 +177,18 @@ internal fun PermissionsPage(
     }
     help?.let { topic ->
         AlertDialog(onDismissRequest = { help = null },
-            title = { Text(if (topic == "setup") "Shizuku" else AppText.get(if (topic == "children") R.string.debug_children_title else R.string.debug_battery_title)) },
+            title = { Text(when (topic) {
+                "setup" -> "Shizuku"
+                "children" -> AppText.get(R.string.debug_children_title)
+                "normalperm" -> AppText.get(R.string.group_normal_permissions)
+                else -> AppText.get(R.string.debug_battery_title)
+            }) },
             text = {
                 Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     Text(AppText.get(when (topic) {
                         "setup" -> if (Build.VERSION.SDK_INT >= 30) R.string.debug_setup_wireless else R.string.debug_setup_adb
                         "children" -> R.string.debug_counts_explanation
+                        "normalperm" -> R.string.perm_help_detail
                         else -> R.string.debug_battery_detail
                     }))
                     if (topic == "children") Text(AppText.get(R.string.debug_limit_detail))

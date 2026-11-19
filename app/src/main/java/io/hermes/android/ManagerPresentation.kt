@@ -83,8 +83,9 @@ internal enum class ManagerPage(private val labelResource: Int, val icon: Int) {
     Column(Modifier.fillMaxWidth().statusBarsPadding().padding(horizontal = if (onBack == null) 20.dp else 8.dp, vertical = if (onBack == null) 12.dp else 8.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             if (onBack != null) IconButton(onClick = onBack) { Icon(painterResource(R.drawable.ic_back), AppText.get(R.string.ui_go_back), Modifier.size(20.dp)) }
-            if (page == ManagerPage.HOME && title == null) ManagerAppLogo(Modifier.size(30.dp))
-            Text(title ?: if (page == ManagerPage.HOME) "Hermes" else page.label, maxLines = 1, overflow = TextOverflow.Ellipsis,
+            if (page == ManagerPage.HOME && title == null)
+                Image(painterResource(R.drawable.ic_power), AppText.get(R.string.ui_app_icon), Modifier.size(30.dp), contentScale = ContentScale.Fit)
+            Text(title ?: if (page == ManagerPage.HOME) AppText.get(R.string.home_gateway_center) else page.label, maxLines = 1, overflow = TextOverflow.Ellipsis,
                 style = if (title == null) MaterialTheme.typography.headlineSmall else MaterialTheme.typography.titleLarge)
             if (page == ManagerPage.HOME && title == null) Text(AppText.get(R.string.ui_manager), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             if (page == ManagerPage.HOME && title == null) {

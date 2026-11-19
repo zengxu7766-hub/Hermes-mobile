@@ -108,4 +108,11 @@
     <string name="platform_authorization_retained">授权信息已保留，可直接重试保存，无需重新扫码。</string>
     <string name="hermes_setup_hint">Hermes 已安装，但尚未完成初始化配置。点击下方向导，在终端中运行 hermes setup 完成模型接入。</string>
     <string name="hermes_setup_wizard">打开 Hermes 初始化向导（终端）</string>
+    <string name="home_gateway_center">网关控制中心</string>
+    <string name="gateway_state_busy">切换中</string>
+    <string name="gateway_state_running">运行中</string>
+    <string name="gateway_state_error">错误</string>
+    <string name="gateway_state_stopped">已停止</string>
+    <string name="gateway_state_running_hint">网关正在运行，消息平台在线</string>
+    <string name="gateway_state_stopped_hint">网关已停止，点击启动网关开始</string>
 </resources>

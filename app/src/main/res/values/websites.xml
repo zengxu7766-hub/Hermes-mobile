@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="websites_title">网页</string>
+    <string name="websites_title">文件管理</string>
     <string name="websites_heading">常用网址，快捷访问</string>
     <string name="websites_intro">添加常用网址，直接在应用内打开。未填写协议时使用 HTTP，默认缩放 50%，可单独调整。</string>
     <string name="websites_add">添加网址</string>
@@ -24,4 +24,13 @@
     <string name="websites_tap_to_open">请点击网页中的按钮打开对应 App。</string>
     <string name="websites_opening_window">正在打开新页面…</string>
     <string name="websites_browser_missing">未能打开外部浏览器，请检查手机是否已安装可用浏览器。</string>
+    <string name="filemgr_title">沙箱文件管理</string>
+    <string name="filemgr_up">返回上级</string>
+    <string name="filemgr_refresh">刷新</string>
+    <string name="filemgr_content">文件内容</string>
+    <string name="filemgr_save">保存</string>
+    <string name="filemgr_saving">保存中…</string>
+    <string name="filemgr_error">无法读取目录</string>
+    <string name="filemgr_read_failed">读取文件失败</string>
+    <string name="filemgr_save_failed">保存失败</string>
 </resources>

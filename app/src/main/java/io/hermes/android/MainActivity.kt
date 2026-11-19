@@ -428,7 +428,7 @@ class MainActivity : LocalizedActivity() {
                 ManagerPage.TASKS -> HermesCronScreen(Modifier.fillMaxSize().padding(insets).consumeWindowInsets(insets)
                     .padding(horizontal = 16.dp).padding(bottom = 12.dp),
                     onManageInTerminal = { page = ManagerPage.TERMINAL })
-                ManagerPage.WEBSITES -> WebsiteBookmarksScreen(
+                ManagerPage.WEBSITES -> GuestFileManagerScreen(
                     modifier = Modifier.fillMaxSize().padding(insets).consumeWindowInsets(insets)
                         .padding(horizontal = 16.dp).padding(bottom = 12.dp))
                 ManagerPage.SETTINGS -> Box(Modifier.fillMaxSize().padding(insets).consumeWindowInsets(insets)

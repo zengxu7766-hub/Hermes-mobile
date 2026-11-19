@@ -108,4 +108,11 @@
     <string name="platform_authorization_retained">Authorization is retained. Retry saving directly; no new scan is needed.</string>
     <string name="hermes_setup_hint">Hermes is installed but not configured yet. Tap the wizard below and run hermes setup in the terminal to connect a model.</string>
     <string name="hermes_setup_wizard">Open Hermes setup wizard (terminal)</string>
+    <string name="home_gateway_center">Gateway Control Center</string>
+    <string name="gateway_state_busy">Switching</string>
+    <string name="gateway_state_running">Running</string>
+    <string name="gateway_state_error">Error</string>
+    <string name="gateway_state_stopped">Stopped</string>
+    <string name="gateway_state_running_hint">Gateway is running, messaging platforms online</string>
+    <string name="gateway_state_stopped_hint">Gateway stopped, tap Start gateway to begin</string>
 </resources>

@@ -77,22 +77,15 @@ class ExtensionsActivity : LocalizedActivity() {
                 else if (!detail) {
                     Text(AppText.get(R.string.ui_manage_optional_ubuntu_features), Modifier.padding(horizontal = 4.dp, vertical = 6.dp),
                         style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    // 仅保留远程后端（SSH / Cpolar）；桌面应用与 AI 工作台整组已移除。
                     val extensionItems = listOf(
-                        ManagerMenuItem(AppText.get(R.string.qq_title), R.drawable.platform_qq, AppText.get(R.string.qq_extension_subtitle)) {
-                            startActivity(Intent(this@ExtensionsActivity, DesktopActivity::class.java))
-                        },
                         ManagerMenuItem(AppText.get(R.string.ui_ssh_terminal), R.drawable.ic_settings, AppText.get(R.string.ui_remote_ubuntu_access_included_with_the_app),
                             badge = { Text(status, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }) { detail = true },
-                        ManagerMenuItem(AppText.get(R.string.harness_name), R.drawable.ic_link, AppText.get(R.string.harness_subtitle)) {
-                            startActivity(Intent(this@ExtensionsActivity,HarnessActivity::class.java))
-                        },
                         ManagerMenuItem(AppText.get(R.string.cpolar_name), R.drawable.ic_link, AppText.get(R.string.cpolar_extension_subtitle),
                             badge = { Text(cpolarStatus(cpolar), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }) { cpolarDetail = true }
                     )
                     GroupedManagerMenu(listOf(
-                        AppText.get(R.string.group_terminal_desktop) to listOf(extensionItems[0]),
-                        AppText.get(R.string.group_remote) to listOf(extensionItems[1], extensionItems[3]),
-                        AppText.get(R.string.group_ai) to listOf(extensionItems[2])
+                        AppText.get(R.string.group_remote) to extensionItems
                     ), Modifier.weight(1f))
                     Text(AppText.get(R.string.ui_manage_runtime_extensions_here_manage_bot_plugins_in_the), Modifier.padding(horizontal = 4.dp),
                         style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
