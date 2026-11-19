@@ -9,6 +9,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
 import io.hermes.android.runtime.MessagingConfigRepo
+import androidx.lifecycle.lifecycleScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -34,6 +35,7 @@ class MessagingConfigActivity : LocalizedActivity() {
     }
 }
 
+@OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
 @Composable private fun MessagingConfigScreen(platform: String, onBack: () -> Unit) {
     val context = androidx.compose.ui.platform.LocalContext.current
     val isQq = platform == "QQ"
