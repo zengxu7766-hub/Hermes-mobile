@@ -240,14 +240,48 @@ object HermesInstaller {
             Os.chmod(File(root, "tmp").path, 1023)
             Os.chmod(File(root, "var/tmp").path, 1023)
             File(root, "etc/resolv.conf").writeText("nameserver 1.1.1.1\nnameserver 8.8.8.8\n")
+
             val marker = JSONObject()
                 .put("id", ComponentManifest.ROOTFS_NAME)
                 .put("sha256", ComponentManifest.ROOTFS_SHA256)
                 .put("installedAt", System.currentTimeMillis())
             File(root, ".hermes-rootfs.json").writeText(marker.toString())
         }
+        // 幂等修复：即便 rootfs 是上一次已解压的，也要保证 env/bin/sh 可执行。
+        repairCoreCommands(root)
         updateStep(s) { it.copy(running = false, completed = true, detail = "根文件系统就绪") }
         log("EXTRACT ok")
+    }
+
+    /**
+     * Ubuntu 26.04 采用 Rust multicall coreutils + usr-merge：
+     *   /usr/bin/env -> ../lib/cargo/bin/coreutils/env ->(hardlink) /usr/bin/coreutils
+     *   /bin -> usr/bin, /bin/sh -> dash
+     * PRoot 启动命令依赖 /usr/bin/env 与 /bin/sh；多层链接在 Android 上可能失效，
+     * 导致 "/usr/bin/env is not executable"。直接落成真实可执行文件兜底。
+     */
+    private fun repairCoreCommands(root: File) {
+        val coreutils = File(root, "usr/bin/coreutils")
+        val envFile = File(root, "usr/bin/env")
+        runCatching {
+            val isSymlink = java.nio.file.Files.isSymbolicLink(envFile.toPath())
+            if (coreutils.isFile && (isSymlink || !envFile.canExecute())) {
+                if (isSymlink) java.nio.file.Files.deleteIfExists(envFile.toPath())
+                coreutils.copyTo(envFile, overwrite = true)
+                Os.chmod(envFile.path, 493) // 0755
+                log("EXTRACT fix: /usr/bin/env backed by real coreutils binary (was symlink=$isSymlink)")
+            }
+        }
+        val dash = File(root, "usr/bin/dash")
+        val binSh = File(root, "bin/sh")
+        runCatching {
+            if (!binSh.canExecute() && dash.isFile) {
+                File(root, "bin").mkdirs()
+                dash.copyTo(binSh, overwrite = true)
+                Os.chmod(binSh.path, 493)
+                log("EXTRACT fix: /bin/sh backed by real dash binary")
+            }
+        }
     }
 
     /**
