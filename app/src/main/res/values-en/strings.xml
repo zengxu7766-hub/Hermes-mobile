@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name" formatted="false">"AstrBot Manager"</string>
+    <string name="app_name" formatted="false">"Hermes"</string>
     <string name="language_title" formatted="false">"Language"</string>
     <string name="language_subtitle" formatted="false">"System default, 简体中文 or English"</string>
     <string name="language_system" formatted="false">"System default"</string>
@@ -8,7 +8,7 @@
     <string name="component_runtime" formatted="false">"Runtime"</string>
     <string name="component_architecture" formatted="false">"Architecture"</string>
     <string name="ui_add_persona" formatted="false">"Add persona"</string>
-    <string name="ui_paste_a_prompt_from_the_persona_marketplace_save_it" formatted="false">"Paste a prompt from the persona marketplace, save it, then add it to AstrBot."</string>
+    <string name="ui_paste_a_prompt_from_the_persona_marketplace_save_it" formatted="false">"Paste a prompt from the persona marketplace, save it, then add it to Hermes."</string>
     <string name="ui_description_optional" formatted="false">"Description (optional)"</string>
     <string name="ui_up_to_120_characters" formatted="false">"Up to 120 characters"</string>
     <string name="ui_greeting_example_optional" formatted="false">"Greeting example (optional)"</string>
@@ -20,7 +20,7 @@
     <string name="ui_on" formatted="false">"On"</string>
     <string name="ui_off" formatted="false">"Off"</string>
     <string name="ui_automatic_update_checks_switch" formatted="false">"Automatic update checks switch"</string>
-    <string name="ui_check_for_compatible_astrbot_updates_at_most_once_a" formatted="false">"Check for compatible AstrBot updates at most once a day when the app is open and a network is available. After a failed or interrupted check, wait at least one hour before retrying."</string>
+    <string name="ui_check_for_compatible_astrbot_updates_at_most_once_a" formatted="false">"Check for compatible Hermes updates at most once a day when the app is open and a network is available. After a failed or interrupted check, wait at least one hour before retrying."</string>
     <string name="ui_review_release_notes_when_an_update_is_found_downloads" formatted="false">"Review release notes when an update is found. Downloads and installation still require your confirmation."</string>
     <string name="ui_this_build_has_no_online_update_channel_configured_you" formatted="false">"This build has no online update channel configured. You can import a trusted maintenance package from the program updates page."</string>
     <string name="ui_done" formatted="false">"Done"</string>
@@ -64,12 +64,12 @@
     <string name="ui_data_and_uninstallation" formatted="false">"Data and uninstallation"</string>
     <string name="ui_uninstalling_the_app_or_selecting_clear_data_deletes_the" formatted="false">"Uninstalling the app or selecting Clear data deletes the runtime, configuration, databases, QQ login data and every local backup stored inside the app."</string>
     <string name="ui_before_uninstalling_clearing_data_or_moving_to_another_phone" formatted="false">"Before uninstalling, clearing data or moving to another phone, export a portable backup outside the app and confirm that the file was saved."</string>
-    <string name="ui_portable_backups_contain_configuration_and_credentials_but_exclude_qq" formatted="false">Choose AstrBot data and optional standalone Linux QQ sessions for ZIP export. Import supports other phones and versions. QQ may require signing in again. Backups may contain credentials; keep them private.</string>
+    <string name="ui_portable_backups_contain_configuration_and_credentials_but_exclude_qq" formatted="false">Choose Hermes data and optional standalone Linux QQ sessions for ZIP export. Import supports other phones and versions. QQ may require signing in again. Backups may contain credentials; keep them private.</string>
     <string name="ui_for_normal_updates_install_an_apk_with_the_same" formatted="false">"For normal updates, install an APK with the same package name and signing certificate over the existing app to retain data."</string>
     <string name="ui_open_portable_backups" formatted="false">"Open portable backups"</string>
     <string name="ui_close" formatted="false">"Close"</string>
     <string name="ui_environment_check_and_repair" formatted="false">"Environment check and repair"</string>
-    <string name="ui_checking_runtime_resources_and_webui_configuration_this_does_not" formatted="false">Checking runtime resources and dashboard configuration without starting AstrBot or resetting settings.</string>
+    <string name="ui_checking_runtime_resources_and_webui_configuration_this_does_not" formatted="false">Checking runtime resources and dashboard configuration without starting Hermes or resetting settings.</string>
     <string name="ui_checked_at">"Checked at %1$s"</string>
     <string name="ui_passed" formatted="false">"Passed"</string>
     <string name="ui_notice" formatted="false">"Notice"</string>
@@ -90,11 +90,11 @@
     <string name="ui_manage_optional_ubuntu_features" formatted="false">"Manage optional Ubuntu features"</string>
     <string name="ui_available_extensions" formatted="false">"Available extensions"</string>
     <string name="ui_remote_ubuntu_access_included_with_the_app" formatted="false">"Remote Ubuntu access · Included with the app"</string>
-    <string name="ui_manage_runtime_extensions_here_manage_bot_plugins_in_the" formatted="false">"Manage runtime extensions here. Manage bot plugins in the AstrBot WebUI."</string>
+    <string name="ui_manage_runtime_extensions_here_manage_bot_plugins_in_the" formatted="false">"Manage runtime extensions here. Manage bot plugins in the Hermes WebUI."</string>
     <string name="ui_unable_to_read_the_password_set_a_new_password" formatted="false">"Unable to read the password. Set a new password or reinstall the extension."</string>
     <string name="ui_ssh_password" formatted="false">"SSH password"</string>
     <string name="ui_uninstall_the_ssh_extension" formatted="false">"Uninstall the SSH extension?"</string>
-    <string name="ui_ssh_will_stop_and_terminal_sessions_will_disconnect_the" formatted="false">Stop SSH and disconnect terminals, then remove its password, host key and connection settings. AstrBot and Ubuntu data remain. Bundled resources can be reinstalled.</string>
+    <string name="ui_ssh_will_stop_and_terminal_sessions_will_disconnect_the" formatted="false">Stop SSH and disconnect terminals, then remove its password, host key and connection settings. Hermes and Ubuntu data remain. Bundled resources can be reinstalled.</string>
     <string name="ui_uninstall" formatted="false">"Uninstall"</string>
     <string name="ui_ssh_host_fingerprint" formatted="false">"SSH host fingerprint"</string>
     <string name="ui_the_host_fingerprint_is_generated_when_ssh_starts_for" formatted="false">"The host fingerprint is generated when SSH starts for the first time"</string>
@@ -102,7 +102,7 @@
     <string name="ui_service_running" formatted="false">"Service running"</string>
     <string name="ui_installed_not_started" formatted="false">"Installed · Not started"</string>
     <string name="ui_not_installed_yet" formatted="false">"Not installed yet"</string>
-    <string name="ui_remote_access_to_ubuntu_controlled_independently_of_astrbot_and" formatted="false">Remote access to Ubuntu, controlled independently of AstrBot.</string>
+    <string name="ui_remote_access_to_ubuntu_controlled_independently_of_astrbot_and" formatted="false">Remote access to Ubuntu, controlled independently of Hermes.</string>
     <string name="ui_install_ssh" formatted="false">"Install SSH"</string>
     <string name="ui_stop_ssh" formatted="false">"Stop SSH"</string>
     <string name="ui_start_ssh" formatted="false">"Start SSH"</string>
@@ -151,7 +151,7 @@
     <string name="ui_no_logs_yet" formatted="false">"No logs yet"</string>
     <string name="ui_copy_the_displayed_content_or_export_all_retained_redacted" formatted="false">"Copy the displayed content, or export all retained redacted logs."</string>
     <string name="ui_settings" formatted="false">"Settings"</string>
-    <string name="ui_astrbot_updates" formatted="false">"AstrBot updates"</string>
+    <string name="ui_astrbot_updates" formatted="false">"Hermes updates"</string>
 
     <string name="ui_runtime_upgrades" formatted="false">"Runtime upgrades"</string>
     <string name="ui_backup_and_restore" formatted="false">"Backup and restore"</string>
@@ -180,7 +180,7 @@
     <string name="ui_service_details">"%1$s service details"</string>
     <string name="ui_initialize_the_runtime_to_use_the_webui" formatted="false">"Initialize the runtime to use the WebUI"</string>
     <string name="ui_manage_models_platforms_and_plugins_in_the_webui" formatted="false">"Manage models, platforms and plugins in the WebUI"</string>
-    <string name="ui_onebot_to_astrbot" formatted="false">"OneBot to AstrBot: "</string>
+    <string name="ui_onebot_to_astrbot" formatted="false">"OneBot to Hermes: "</string>
     <string name="ui_not_configured" formatted="false">"Not configured"</string>
     <string name="ui_connecting" formatted="false">"Connecting"</string>
     <string name="ui_connected" formatted="false">"Connected"</string>
@@ -198,17 +198,17 @@
     <string name="ui_runtime_logs_and_diagnostic_exports" formatted="false">"Runtime logs and diagnostic exports"</string>
     <string name="ui_permissions_auto_start_and_battery_management" formatted="false">"Permissions, auto-start and battery management"</string>
     <string name="ui_updates_app_version_and_licenses" formatted="false">"Updates, app version and licenses"</string>
-    <string name="ui_check_astrbot_updates" formatted="false">"Check AstrBot updates"</string>
+    <string name="ui_check_astrbot_updates" formatted="false">"Check Hermes updates"</string>
     <string name="ui_find_packages_compatible_with_the_current_runtime" formatted="false">"Find packages compatible with the current runtime"</string>
     <string name="ui_available_version_and_download" formatted="false">"Available version and download"</string>
-    <string name="ui_astrbot_download_or_reinstall">"AstrBot %1$s · Download or reinstall"</string>
+    <string name="ui_astrbot_download_or_reinstall">"Hermes %1$s · Download or reinstall"</string>
     <string name="ui_check_for_updates_to_view_release_notes_and_downloads" formatted="false">"Check for updates to view release notes and downloads"</string>
     <string name="ui_import_update_package" formatted="false">"Import update package"</string>
     <string name="ui_select_a_signed_local_maintenance_package" formatted="false">"Select a signed local maintenance package"</string>
     <string name="ui_view_prepared_update" formatted="false">"View prepared update"</string>
     <string name="ui_no_update_package_prepared" formatted="false">"No update package prepared"</string>
     <string name="ui_review_before_installation" formatted="false">"Review before installation"</string>
-    <string name="ui_roll_back_astrbot" formatted="false">"Roll back AstrBot"</string>
+    <string name="ui_roll_back_astrbot" formatted="false">"Roll back Hermes"</string>
     <string name="ui_restore_version">"Restore version %1$s"</string>
     <string name="ui_no_program_rollback_available" formatted="false">"No program rollback available"</string>
     <string name="ui_no_online_update_channel_configured" formatted="false">"No online update channel configured"</string>
@@ -297,17 +297,17 @@
     <string name="ui_source" formatted="false">"Source"</string>
     <string name="ui_delete_persona">"Delete persona %1$s"</string>
     <string name="ui_delete" formatted="false">"Delete"</string>
-    <string name="ui_astrbot_webui" formatted="false">"AstrBot WebUI"</string>
+    <string name="ui_astrbot_webui" formatted="false">"Hermes WebUI"</string>
     <string name="ui_restore_previous_default_persona" formatted="false">"Restore previous default persona"</string>
     <string name="ui_apply">"Apply %1$s"</string>
-    <string name="ui_this_will_astrbot_briefly_stops_then_resumes_its_previous">This will %1$s. AstrBot briefly stops, then resumes its previous state.\n\nExisting personas and dashboard changes are retained. Explicit conversation personas are unaffected.</string>
-    <string name="ui_add_this_persona_to_astrbot_without_changing_the_default" formatted="false">"add this persona to AstrBot without changing the default"</string>
+    <string name="ui_this_will_astrbot_briefly_stops_then_resumes_its_previous">This will %1$s. Hermes briefly stops, then resumes its previous state.\n\nExisting personas and dashboard changes are retained. Explicit conversation personas are unaffected.</string>
+    <string name="ui_add_this_persona_to_astrbot_without_changing_the_default" formatted="false">"add this persona to Hermes without changing the default"</string>
     <string name="ui_restore_the_previous_default_persona" formatted="false">"restore the previous default persona"</string>
     <string name="ui_add_this_persona_and_make_it_the_default" formatted="false">"add this persona and make it the default"</string>
     <string name="ui_apply_a62df" formatted="false">"Apply"</string>
     <string name="ui_unable_to_save_please_retry" formatted="false">"Unable to save. Please retry."</string>
     <string name="ui_delete_persona_f6f53" formatted="false">"Delete persona?"</string>
-    <string name="ui_remove_from_the_local_list_copies_already_added_to">"Remove “%1$s” from the local list. Copies already added to AstrBot and the current default persona remain available in the AstrBot WebUI."</string>
+    <string name="ui_remove_from_the_local_list_copies_already_added_to">"Remove “%1$s” from the local list. Copies already added to Hermes and the current default persona remain available in the Hermes WebUI."</string>
     <string name="ui_unable_to_delete_please_retry" formatted="false">"Unable to delete. Please retry."</string>
     <string name="ui_deleting" formatted="false">"Deleting…"</string>
     <string name="ui_confirm_deletion" formatted="false">"Confirm deletion"</string>
@@ -333,7 +333,7 @@
     <string name="ui_partial_processes">"Partial · %1$s/%2$s processes"</string>
     <string name="ui_memory_usage_unavailable" formatted="false">"Memory usage unavailable"</string>
     <string name="ui_about_resource_usage" formatted="false">"About resource usage"</string>
-    <string name="ui_app_memory_is_the_total_pss_of_the_manager" formatted="false">App memory is the total PSS of the manager, AstrBot and running extensions under the same app user, excluding isolated WebView renderers. Shared memory is counted proportionally.\n\nDevice RAM is physical memory reported by Android, excluding storage and memory expansion. Partial readings do not show a percentage. Values refresh every 15 seconds while Home is visible.</string>
+    <string name="ui_app_memory_is_the_total_pss_of_the_manager" formatted="false">App memory is the total PSS of the manager, Hermes and running extensions under the same app user, excluding isolated WebView renderers. Shared memory is counted proportionally.\n\nDevice RAM is physical memory reported by Android, excluding storage and memory expansion. Partial readings do not show a percentage. Values refresh every 15 seconds while Home is visible.</string>
     <string name="ui_service_page">"Service %1$s page"</string>
     <string name="ui_service_details_content" formatted="false">"Service details content"</string>
     <string name="ui_version">"Version %1$s"</string>
@@ -385,7 +385,7 @@
     <string name="ui_clear_apk_downloads" formatted="false">"Clear APK downloads"</string>
     <string name="ui_keep_the_current_app_bot_runtime_and_data" formatted="false">"Keep the current app, bot runtime and data"</string>
     <string name="ui_cancel_this_operation" formatted="false">"Cancel this operation"</string>
-    <string name="ui_for_astrbot_updates_return_to_the_corresponding_entry_under" formatted="false">"For AstrBot updates, return to the corresponding entry under About."</string>
+    <string name="ui_for_astrbot_updates_return_to_the_corresponding_entry_under" formatted="false">"For Hermes updates, return to the corresponding entry under About."</string>
     <string name="ui_update_information" formatted="false">"Update information"</string>
     <string name="ui_delete_incomplete_and_completed_app_apk_downloads_to_free" formatted="false">"Delete incomplete and completed app APK downloads to free space."</string>
     <string name="ui_clear" formatted="false">"Clear"</string>
@@ -516,7 +516,7 @@
     <string name="ui_an_unfinished_operation_exists_return_to_the_manager_to" formatted="false">"An unfinished operation exists. Return to the manager to recover it, then check again. This check does not modify operation records."</string>
     <string name="ui_no_pending_maintenance_recovery_found" formatted="false">"No pending maintenance recovery found"</string>
     <string name="ui_python_virtual_environment" formatted="false">"Python virtual environment"</string>
-    <string name="ui_astrbot_entry_point" formatted="false">"AstrBot entry point"</string>
+    <string name="ui_astrbot_entry_point" formatted="false">"Hermes entry point"</string>
     <string name="ui_runtime_resource_files" formatted="false">"Runtime resource files"</string>
     <string name="ui_key_entry_files_exist_this_does_not_verify_complete" formatted="false">"Key entry files exist. This does not verify complete file digests or bot functionality."</string>
     <string name="ui_missing_or_unreadable">"Missing or unreadable: %1$s"</string>
@@ -533,7 +533,7 @@
     <string name="ui_unknown_unsupported_by_this_build" formatted="false">"Unknown (unsupported by this build)"</string>
     <string name="ui_component_versions_match" formatted="false">"Component versions match"</string>
     <string name="ui_version_combination_unverified_some_component_versions_are_unrecognized" formatted="false">"Version combination unverified: some component versions are unrecognized. View logs or export diagnostics. Existing data is retained."</string>
-    <string name="ui_version_combination_unverified_astrbot_and_its_webui_have_different" formatted="false">"Version combination unverified: AstrBot and its WebUI have different versions. Use a matching update package from maintenance settings."</string>
+    <string name="ui_version_combination_unverified_astrbot_and_its_webui_have_different" formatted="false">"Version combination unverified: Hermes and its WebUI have different versions. Use a matching update package from maintenance settings."</string>
     <string name="ui_version_combination_unverified_independent_updates_or_different_version" formatted="false">"Version combination unverified: independent updates or different version declarations detected. Use a matching runtime package from maintenance settings."</string>
     <string name="ui_configuration_file_too_large" formatted="false">"Configuration file too large"</string>
     <string name="ui_webui_is_disabled_in_project_configuration_the_service_process" formatted="false">"WebUI is disabled in project configuration; the service process can still run"</string>
@@ -546,7 +546,7 @@
     <string name="ui_preparing_runtime_tasks" formatted="false">"Preparing runtime tasks"</string>
     <string name="ui_ssh_running" formatted="false">" · SSH running"</string>
     <string name="ui_unable_to_save_stop_preferences" formatted="false">"Unable to save stop preferences"</string>
-    <string name="ui_astrbot_manager" formatted="false">"AstrBot Manager"</string>
+    <string name="ui_astrbot_manager" formatted="false">"Hermes Manager"</string>
     <string name="ui_stop_bots" formatted="false">"Stop bots"</string>
     <string name="ui_checking_runtime" formatted="false">"Checking runtime"</string>
     <string name="ui_manager_7ad33" formatted="false">"Manager"</string>
@@ -555,7 +555,7 @@
     <string name="ui_base_runtime_ready_complete_components_still_required" formatted="false">"Base runtime ready; complete components still required"</string>
     <string name="ui_waiting_for_initialization" formatted="false">"Waiting for initialization"</string>
     <string name="ui_unable_to_save_history_check_storage_space">"Unable to save %1$s history. Check storage space."</string>
-    <string name="ui_astrbot_upstream_restart_detected_checking_local_endpoints_and_versions" formatted="false">"AstrBot upstream restart detected; checking local endpoints and versions again"</string>
+    <string name="ui_astrbot_upstream_restart_detected_checking_local_endpoints_and_versions" formatted="false">"Hermes upstream restart detected; checking local endpoints and versions again"</string>
     <string name="ui_webui_configuration_changed_restart_this_service_to_apply_it" formatted="false">"WebUI configuration changed. Restart this service to apply it."</string>
     <string name="ui_start_1ae95">"Start %1$s %2$s"</string>
     <string name="ui_checking_runtime_resources_and_webui_configuration" formatted="false">"Checking runtime resources and WebUI configuration"</string>
@@ -618,9 +618,9 @@
     <string name="ui_redeploy_runtime_resources" formatted="false">"Redeploy runtime resources?"</string>
     <string name="ui_roll_back_the_entire_runtime_6833c" formatted="false">"Roll back the entire runtime?"</string>
     <string name="ui_upgrade_the_bundled_runtime" formatted="false">"Upgrade the bundled runtime?"</string>
-    <string name="ui_prepare_the_runtime_bundled_with_this_apk_stop_both" formatted="false">"Prepare the runtime bundled with this APK, pause related runtime tasks, back up configuration, databases and existing sessions, then redeploy resources and check AstrBot. The component versions must match exactly. Configuration is preserved.\n\nDependencies and changes installed manually in Ubuntu program directories will be replaced. Plugins in AstrBot\'s data directory are preserved. On success, one runtime rollback is retained and the previous running state is restored. On failure, the original runtime and data snapshot are restored."</string>
+    <string name="ui_prepare_the_runtime_bundled_with_this_apk_stop_both" formatted="false">"Prepare the runtime bundled with this APK, pause related runtime tasks, back up configuration, databases and existing sessions, then redeploy resources and check Hermes. The component versions must match exactly. Configuration is preserved.\n\nDependencies and changes installed manually in Ubuntu program directories will be replaced. Plugins in Hermes\'s data directory are preserved. On success, one runtime rollback is retained and the previous running state is restored. On failure, the original runtime and data snapshot are restored."</string>
     <string name="ui_back_up_current_data_then_restore_the_previous_runtime" formatted="false">"Back up current data, then restore the previous runtime and its snapshot. Later data will not be merged. The previous running state will be restored."</string>
-    <string name="ui_verify_and_prepare_the_full_bundled_runtime_stop_both" formatted="false">"Verify and prepare the full bundled runtime, pause related runtime tasks, back up configuration, databases and existing sessions, then switch runtimes and check AstrBot. On failure, restore the original runtime and snapshot. On success, retain one rollback."</string>
+    <string name="ui_verify_and_prepare_the_full_bundled_runtime_stop_both" formatted="false">"Verify and prepare the full bundled runtime, pause related runtime tasks, back up configuration, databases and existing sessions, then switch runtimes and check Hermes. On failure, restore the original runtime and snapshot. On success, retain one rollback."</string>
     <string name="ui_back_up_and_repair" formatted="false">"Back up and repair"</string>
     <string name="ui_back_up_and_roll_back" formatted="false">"Back up and roll back"</string>
     <string name="ui_back_up_and_upgrade" formatted="false">"Back up and upgrade"</string>
@@ -660,18 +660,18 @@
     <string name="ui_delete_this_local_backup" formatted="false">"Delete this local backup?"</string>
     <string name="ui_only_the_selected_backup_file_is_deleted_data_currently" formatted="false">"Only the selected backup file is deleted. Data currently used by the services is unaffected. This cannot be undone."</string>
     <string name="ui_update_to">"Update %1$s to %2$s?"</string>
-    <string name="ui_n_n_nboth_services_will_stop_briefly_data_is">"%1$s\n%2$s\n\nAstrBot will stop briefly. Data is backed up before switching programs. Configuration and existing sessions are preserved. On failure, the original program and its data are restored."</string>
+    <string name="ui_n_n_nboth_services_will_stop_briefly_data_is">"%1$s\n%2$s\n\nHermes will stop briefly. Data is backed up before switching programs. Configuration and existing sessions are preserved. On failure, the original program and its data are restored."</string>
     <string name="ui_qq_remains_stopped_if_it_was_stopped_otherwise_it" formatted="false">"QQ remains stopped if it was stopped; otherwise, it restarts to check the dashboard API."</string>
-    <string name="ui_astrbot_starts_to_check_its_local_dashboard" formatted="false">"AstrBot starts to check its local dashboard."</string>
+    <string name="ui_astrbot_starts_to_check_its_local_dashboard" formatted="false">"Hermes starts to check its local dashboard."</string>
     <string name="ui_back_up_and_update" formatted="false">"Back up and update"</string>
     <string name="ui_this_version_is_already_installed_you_can_download_or" formatted="false">"This version is already installed. You can download or install it again.\n"</string>
     <string name="ui_services_keep_running_during_download_and_verification_backup_and" formatted="false">"Services keep running during download and verification. Backup and installation require separate confirmation afterward."</string>
     <string name="ui_download_and_verify" formatted="false">"Download and verify"</string>
     <string name="ui_roll_back_and_its_data">"Roll back %1$s and its data?"</string>
-    <string name="ui_back_up_current_data_then_restore_the_program_and" formatted="false">"Back up current data, then restore the program and data snapshot from before the last update. Later data will not be merged. AstrBot will stop briefly."</string>
+    <string name="ui_back_up_current_data_then_restore_the_program_and" formatted="false">"Back up current data, then restore the program and data snapshot from before the last update. Later data will not be merged. Hermes will stop briefly."</string>
     <string name="ui_back_up_and_roll_back_65fe8" formatted="false">"Back up and roll back"</string>
 
-    <string name="ui_astrbot_initial_password" formatted="false">"AstrBot initial password"</string>
+    <string name="ui_astrbot_initial_password" formatted="false">"Hermes initial password"</string>
     <string name="ui_credentials_are_generated_at_first_startup_use_your_existing" formatted="false">"Credentials are generated at first startup. Use your existing password if already configured."</string>
     <string name="ui_show" formatted="false">"Show"</string>
     <string name="ui_hide" formatted="false">"Hide"</string>
@@ -701,7 +701,7 @@
     <string name="ui_system_storage_settings" formatted="false">"System storage settings"</string>
     <string name="ui_view_storage_usage_for_the_whole_phone" formatted="false">"View storage usage for the whole phone"</string>
     <string name="ui_free_storage_has_recovered_above_the_warning_threshold" formatted="false">"Free storage has recovered above the warning threshold"</string>
-    <string name="ui_astrbot_data" formatted="false">"AstrBot data"</string>
+    <string name="ui_astrbot_data" formatted="false">"Hermes data"</string>
     <string name="ui_configuration_plugins_databases_trace_data_and_upstream_logs" formatted="false">"Configuration, plugins, databases, trace data and upstream logs"</string>
 
     <string name="ui_dashboard_configuration_and_upstream_logs" formatted="false">"Dashboard configuration and upstream logs"</string>
@@ -783,7 +783,7 @@
     <string name="ui_local_backup_completed_previous_running_states_restored" formatted="false">"Local backup completed. Previous running states restored."</string>
     <string name="ui_data_restored_and_verified_previous_running_states_restored" formatted="false">"Data restored and verified. Previous running states restored."</string>
     <string name="ui_initialize_the_runtime_first" formatted="false">"Initialize the runtime first"</string>
-    <string name="ui_saving_astrbot_persona_settings" formatted="false">"Saving AstrBot persona settings"</string>
+    <string name="ui_saving_astrbot_persona_settings" formatted="false">"Saving Hermes persona settings"</string>
     <string name="ui_previous_default_persona_restored_added_presets_are_preserved" formatted="false">"Previous default persona restored. Added presets are preserved."</string>
     <string name="ui_default_persona_changed_for_new_conversations_conversations_with_an" formatted="false">"Default persona changed for new conversations. Conversations with an explicitly selected persona are unaffected."</string>
     <string name="ui_resuming">"Resuming %1$s"</string>
@@ -957,16 +957,16 @@
     <string name="ui_online_updates_require_https_urls_without_embedded_credentials" formatted="false">"Online updates require HTTPS URLs without embedded credentials"</string>
     <string name="ui_this_is_not_a_supported_stable_update_version" formatted="false">"This is not a supported stable update version"</string>
     <string name="ui_recovering_an_interrupted_persona_operation_please_wait" formatted="false">"Recovering an interrupted persona operation. Please wait."</string>
-    <string name="ui_this_persona_database_version_is_incompatible_copy_the_prompt" formatted="false">"This persona database version is incompatible. Copy the prompt into the AstrBot dashboard."</string>
+    <string name="ui_this_persona_database_version_is_incompatible_copy_the_prompt" formatted="false">"This persona database version is incompatible. Copy the prompt into the Hermes dashboard."</string>
     <string name="ui_an_unfinished_persona_operation_must_be_recovered_first" formatted="false">"An unfinished persona operation must be recovered first"</string>
     <string name="ui_the_default_persona_was_changed_in_the_dashboard_select" formatted="false">"The default persona was changed in the dashboard. Select a persona there."</string>
     <string name="ui_the_original_persona_was_deleted_choose_another_in_the" formatted="false">"The original persona was deleted. Choose another in the dashboard."</string>
     <string name="ui_incompatible_persona_recovery_record_data_is_preserved" formatted="false">"Incompatible persona recovery record. Data is preserved."</string>
-    <string name="ui_start_astrbot_once_and_wait_for_the_dashboard_to" formatted="false">"Start AstrBot once and wait for the dashboard to be ready before applying a persona"</string>
-    <string name="ui_initialize_the_astrbot_runtime_first" formatted="false">"Initialize the AstrBot runtime first"</string>
-    <string name="ui_a_remote_agent_is_active_configure_personas_in_astrbot" formatted="false">"A remote Agent is active. Configure personas in AstrBot\'s dashboard; presets can still be copied."</string>
-    <string name="ui_incompatible_astrbot_persona_configuration_format_copy_the_prompt_into" formatted="false">"Incompatible AstrBot persona configuration format. Copy the prompt into the dashboard."</string>
-    <string name="ui_this_astrbot_database_is_incompatible_copy_the_prompt_into" formatted="false">"This AstrBot database is incompatible. Copy the prompt into the dashboard."</string>
+    <string name="ui_start_astrbot_once_and_wait_for_the_dashboard_to" formatted="false">"Start Hermes once and wait for the dashboard to be ready before applying a persona"</string>
+    <string name="ui_initialize_the_astrbot_runtime_first" formatted="false">"Initialize the Hermes runtime first"</string>
+    <string name="ui_a_remote_agent_is_active_configure_personas_in_astrbot" formatted="false">"A remote Agent is active. Configure personas in Hermes\'s dashboard; presets can still be copied."</string>
+    <string name="ui_incompatible_astrbot_persona_configuration_format_copy_the_prompt_into" formatted="false">"Incompatible Hermes persona configuration format. Copy the prompt into the dashboard."</string>
+    <string name="ui_this_astrbot_database_is_incompatible_copy_the_prompt_into" formatted="false">"This Hermes database is incompatible. Copy the prompt into the dashboard."</string>
     <string name="ui_portable_backup_manifest_is_too_large" formatted="false">"Portable backup manifest is too large"</string>
     <string name="ui_insufficient_portable_backup_staging_space" formatted="false">"Insufficient portable backup staging space"</string>
     <string name="ui_portable_backup_exceeds_the_2_gib_limit" formatted="false">"Portable backup exceeds the 2 GiB limit"</string>
@@ -1067,7 +1067,7 @@
     <string name="ui_insufficient_update_staging_space" formatted="false">"Insufficient update staging space"</string>
     <string name="ui_update_resource_size_mismatch" formatted="false">"Update resource size mismatch"</string>
     <string name="ui_update_resource_digest_mismatch_current_version_is_preserved" formatted="false">"Update resource digest mismatch. Current version is preserved."</string>
-    <string name="ui_extracting_and_verifying_astrbot">"Extracting and verifying AstrBot %1$s"</string>
+    <string name="ui_extracting_and_verifying_astrbot">"Extracting and verifying Hermes %1$s"</string>
     <string name="ui_project_source_record_differs_from_the_signed_manifest" formatted="false">"Project source record differs from the signed manifest"</string>
     <string name="ui_update_archive_contains_duplicate_or_invalid_paths" formatted="false">"Update archive contains duplicate or invalid paths"</string>
     <string name="ui_update_package_contains_unsupported_links_or_parent_directory_paths" formatted="false">"Update package contains unsupported links or parent directory paths"</string>

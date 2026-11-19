@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name" formatted="false">"AstrBot 运行管理器"</string>
+    <string name="app_name" formatted="false">"Hermes"</string>
     <string name="language_title" formatted="false">"语言"</string>
     <string name="language_subtitle" formatted="false">"跟随系统、简体中文或 English"</string>
     <string name="language_system" formatted="false">"跟随系统"</string>
@@ -8,7 +8,7 @@
     <string name="component_runtime" formatted="false">"运行环境"</string>
     <string name="component_architecture" formatted="false">"架构"</string>
     <string name="ui_add_persona" formatted="false">"新增人设"</string>
-    <string name="ui_paste_a_prompt_from_the_persona_marketplace_save_it" formatted="false">"可以粘贴从人设市场找到的提示词，保存后再添加到 AstrBot。"</string>
+    <string name="ui_paste_a_prompt_from_the_persona_marketplace_save_it" formatted="false">"可以粘贴从人设市场找到的提示词，保存后再添加到 Hermes。"</string>
     <string name="ui_description_optional" formatted="false">"简介（选填）"</string>
     <string name="ui_up_to_120_characters" formatted="false">"最多 120 字"</string>
     <string name="ui_greeting_example_optional" formatted="false">"开场示例（选填）"</string>
@@ -20,7 +20,7 @@
     <string name="ui_on" formatted="false">"已开启"</string>
     <string name="ui_off" formatted="false">"已关闭"</string>
     <string name="ui_automatic_update_checks_switch" formatted="false">"自动检查更新开关"</string>
-    <string name="ui_check_for_compatible_astrbot_updates_at_most_once_a" formatted="false">"打开应用且网络可用时，最多每天检查一次兼容的 AstrBot 更新。检查失败或中断后，至少间隔一小时再尝试。"</string>
+    <string name="ui_check_for_compatible_astrbot_updates_at_most_once_a" formatted="false">"打开应用且网络可用时，最多每天检查一次兼容的 Hermes 更新。检查失败或中断后，至少间隔一小时再尝试。"</string>
     <string name="ui_review_release_notes_when_an_update_is_found_downloads" formatted="false">"发现更新后可查看版本说明，下载和安装仍由你确认。"</string>
     <string name="ui_this_build_has_no_online_update_channel_configured_you" formatted="false">"当前安装包尚未配置在线更新通道，暂不可开启。可在程序更新页导入可信维护包。"</string>
     <string name="ui_done" formatted="false">"完成"</string>
@@ -64,12 +64,12 @@
     <string name="ui_data_and_uninstallation" formatted="false">"数据与卸载说明"</string>
     <string name="ui_uninstalling_the_app_or_selecting_clear_data_deletes_the" formatted="false">"卸载应用或在系统中“清除数据”，会删除运行环境、配置、数据库、QQ 登录资料，以及应用内的全部本机备份。"</string>
     <string name="ui_before_uninstalling_clearing_data_or_moving_to_another_phone" formatted="false">"准备卸载、清除数据或换手机前，请先导出便携备份到应用外，并确认文件已保存。"</string>
-    <string name="ui_portable_backups_contain_configuration_and_credentials_but_exclude_qq" formatted="false">便携 ZIP 可选择 AstrBot 数据和独立 Linux QQ 会话，支持跨手机、跨版本导入。QQ 换机后仍可能需要重新扫码。备份可能包含密钥和登录凭据，请妥善保管。</string>
+    <string name="ui_portable_backups_contain_configuration_and_credentials_but_exclude_qq" formatted="false">便携 ZIP 可选择 Hermes 数据和独立 Linux QQ 会话，支持跨手机、跨版本导入。QQ 换机后仍可能需要重新扫码。备份可能包含密钥和登录凭据，请妥善保管。</string>
     <string name="ui_for_normal_updates_install_an_apk_with_the_same" formatted="false">"正常更新请使用同包名、同签名的 APK 覆盖安装，保留应用数据。"</string>
     <string name="ui_open_portable_backups" formatted="false">"前往便携备份"</string>
     <string name="ui_close" formatted="false">"关闭"</string>
     <string name="ui_environment_check_and_repair" formatted="false">"环境检查与修复"</string>
-    <string name="ui_checking_runtime_resources_and_webui_configuration_this_does_not" formatted="false">正在检查运行资源和后台配置，不会启动 AstrBot 或重置配置。</string>
+    <string name="ui_checking_runtime_resources_and_webui_configuration_this_does_not" formatted="false">正在检查运行资源和后台配置，不会启动 Hermes 或重置配置。</string>
     <string name="ui_checked_at">"检查于 %1$s"</string>
     <string name="ui_passed" formatted="false">"通过"</string>
     <string name="ui_notice" formatted="false">"提示"</string>
@@ -90,11 +90,11 @@
     <string name="ui_manage_optional_ubuntu_features" formatted="false">"管理 Ubuntu 的可选功能"</string>
     <string name="ui_available_extensions" formatted="false">"已提供的扩展"</string>
     <string name="ui_remote_ubuntu_access_included_with_the_app" formatted="false">"远程进入 Ubuntu · 随应用内置"</string>
-    <string name="ui_manage_runtime_extensions_here_manage_bot_plugins_in_the" formatted="false">"此处管理运行环境扩展。机器人业务插件请在 AstrBot 后台管理。"</string>
+    <string name="ui_manage_runtime_extensions_here_manage_bot_plugins_in_the" formatted="false">"此处管理运行环境扩展。机器人业务插件请在 Hermes 后台管理。"</string>
     <string name="ui_unable_to_read_the_password_set_a_new_password" formatted="false">"密码无法读取，请重新设置密码或重装扩展"</string>
     <string name="ui_ssh_password" formatted="false">"SSH 密码"</string>
     <string name="ui_uninstall_the_ssh_extension" formatted="false">"卸载 SSH 扩展？"</string>
-    <string name="ui_ssh_will_stop_and_terminal_sessions_will_disconnect_the" formatted="false">将停止 SSH、断开终端，并删除 SSH 密码、主机密钥和连接设置。AstrBot 和 Ubuntu 数据保留，内置资源可随时重新安装。</string>
+    <string name="ui_ssh_will_stop_and_terminal_sessions_will_disconnect_the" formatted="false">将停止 SSH、断开终端，并删除 SSH 密码、主机密钥和连接设置。Hermes 和 Ubuntu 数据保留，内置资源可随时重新安装。</string>
     <string name="ui_uninstall" formatted="false">"卸载"</string>
     <string name="ui_ssh_host_fingerprint" formatted="false">"SSH 主机指纹"</string>
     <string name="ui_the_host_fingerprint_is_generated_when_ssh_starts_for" formatted="false">"首次启动 SSH 后生成主机指纹"</string>
@@ -102,7 +102,7 @@
     <string name="ui_service_running" formatted="false">"服务运行中"</string>
     <string name="ui_installed_not_started" formatted="false">"已安装 · 未启动"</string>
     <string name="ui_not_installed_yet" formatted="false">"尚未安装"</string>
-    <string name="ui_remote_access_to_ubuntu_controlled_independently_of_astrbot_and" formatted="false">远程进入 Ubuntu，与 AstrBot 分别启停。</string>
+    <string name="ui_remote_access_to_ubuntu_controlled_independently_of_astrbot_and" formatted="false">远程进入 Ubuntu，与 Hermes 分别启停。</string>
     <string name="ui_install_ssh" formatted="false">"安装 SSH 扩展"</string>
     <string name="ui_stop_ssh" formatted="false">"停止 SSH"</string>
     <string name="ui_start_ssh" formatted="false">"启动 SSH"</string>
@@ -151,7 +151,7 @@
     <string name="ui_no_logs_yet" formatted="false">"暂无日志"</string>
     <string name="ui_copy_the_displayed_content_or_export_all_retained_redacted" formatted="false">"复制当前显示内容；导出保留范围内的完整脱敏日志。"</string>
     <string name="ui_settings" formatted="false">"设置"</string>
-    <string name="ui_astrbot_updates" formatted="false">"AstrBot 程序更新"</string>
+    <string name="ui_astrbot_updates" formatted="false">"Hermes 程序更新"</string>
 
     <string name="ui_runtime_upgrades" formatted="false">"运行环境升级"</string>
     <string name="ui_backup_and_restore" formatted="false">"备份与恢复"</string>
@@ -180,7 +180,7 @@
     <string name="ui_service_details">"%1$s 服务详情"</string>
     <string name="ui_initialize_the_runtime_to_use_the_webui" formatted="false">"初始化后可使用后台"</string>
     <string name="ui_manage_models_platforms_and_plugins_in_the_webui" formatted="false">"模型、平台与插件，请进入后台管理"</string>
-    <string name="ui_onebot_to_astrbot" formatted="false">"OneBot 与 AstrBot："</string>
+    <string name="ui_onebot_to_astrbot" formatted="false">"OneBot 与 Hermes："</string>
     <string name="ui_not_configured" formatted="false">"尚未配置"</string>
     <string name="ui_connecting" formatted="false">"连接中"</string>
     <string name="ui_connected" formatted="false">"已连接"</string>
@@ -198,17 +198,17 @@
     <string name="ui_runtime_logs_and_diagnostic_exports" formatted="false">"运行日志与诊断导出"</string>
     <string name="ui_permissions_auto_start_and_battery_management" formatted="false">"权限、自启动与电池管理"</string>
     <string name="ui_updates_app_version_and_licenses" formatted="false">"检查更新、应用版本与许可"</string>
-    <string name="ui_check_astrbot_updates" formatted="false">"检查 AstrBot 更新"</string>
+    <string name="ui_check_astrbot_updates" formatted="false">"检查 Hermes 更新"</string>
     <string name="ui_find_packages_compatible_with_the_current_runtime" formatted="false">"检查适配当前运行环境的程序包"</string>
     <string name="ui_available_version_and_download" formatted="false">"在线版本与下载"</string>
-    <string name="ui_astrbot_download_or_reinstall">"AstrBot %1$s · 可下载或重新安装"</string>
+    <string name="ui_astrbot_download_or_reinstall">"Hermes %1$s · 可下载或重新安装"</string>
     <string name="ui_check_for_updates_to_view_release_notes_and_downloads" formatted="false">"点击检查后获取版本说明与下载"</string>
     <string name="ui_import_update_package" formatted="false">"导入更新包"</string>
     <string name="ui_select_a_signed_local_maintenance_package" formatted="false">"选择已签名的本地维护包"</string>
     <string name="ui_view_prepared_update" formatted="false">"查看待安装更新"</string>
     <string name="ui_no_update_package_prepared" formatted="false">"尚未准备更新包"</string>
     <string name="ui_review_before_installation" formatted="false">"核对后确认安装"</string>
-    <string name="ui_roll_back_astrbot" formatted="false">"回退 AstrBot 程序"</string>
+    <string name="ui_roll_back_astrbot" formatted="false">"回退 Hermes 程序"</string>
     <string name="ui_restore_version">"回退到 %1$s"</string>
     <string name="ui_no_program_rollback_available" formatted="false">"暂无程序回退点"</string>
     <string name="ui_no_online_update_channel_configured" formatted="false">"尚未配置在线更新通道"</string>
@@ -297,17 +297,17 @@
     <string name="ui_source" formatted="false">"参考来源"</string>
     <string name="ui_delete_persona">"删除人设 %1$s"</string>
     <string name="ui_delete" formatted="false">"删除"</string>
-    <string name="ui_astrbot_webui" formatted="false">"AstrBot 后台"</string>
+    <string name="ui_astrbot_webui" formatted="false">"Hermes 后台"</string>
     <string name="ui_restore_previous_default_persona" formatted="false">"恢复上次默认人设"</string>
     <string name="ui_apply">"应用 %1$s"</string>
-    <string name="ui_this_will_astrbot_briefly_stops_then_resumes_its_previous">将%1$s。操作期间 AstrBot 会短暂停止，完成后恢复原运行状态。\n\n已有同名人设及后台修改会保留，会话单独指定的人设不变。</string>
-    <string name="ui_add_this_persona_to_astrbot_without_changing_the_default" formatted="false">"添加到 AstrBot 人设列表，保持当前默认人设"</string>
+    <string name="ui_this_will_astrbot_briefly_stops_then_resumes_its_previous">将%1$s。操作期间 Hermes 会短暂停止，完成后恢复原运行状态。\n\n已有同名人设及后台修改会保留，会话单独指定的人设不变。</string>
+    <string name="ui_add_this_persona_to_astrbot_without_changing_the_default" formatted="false">"添加到 Hermes 人设列表，保持当前默认人设"</string>
     <string name="ui_restore_the_previous_default_persona" formatted="false">"恢复上一次默认人设"</string>
     <string name="ui_add_this_persona_and_make_it_the_default" formatted="false">"添加并设为默认人设"</string>
     <string name="ui_apply_a62df" formatted="false">"确认应用"</string>
     <string name="ui_unable_to_save_please_retry" formatted="false">"保存失败，请重试"</string>
     <string name="ui_delete_persona_f6f53" formatted="false">"删除人设？"</string>
-    <string name="ui_remove_from_the_local_list_copies_already_added_to">"将从本地列表删除“%1$s”。已添加到 AstrBot 的副本和当前默认人设会保留，可在 AstrBot 后台管理。"</string>
+    <string name="ui_remove_from_the_local_list_copies_already_added_to">"将从本地列表删除“%1$s”。已添加到 Hermes 的副本和当前默认人设会保留，可在 Hermes 后台管理。"</string>
     <string name="ui_unable_to_delete_please_retry" formatted="false">"删除失败，请重试"</string>
     <string name="ui_deleting" formatted="false">"正在删除…"</string>
     <string name="ui_confirm_deletion" formatted="false">"确认删除"</string>
@@ -333,7 +333,7 @@
     <string name="ui_partial_processes">"部分统计 · %1$s/%2$s 个进程"</string>
     <string name="ui_memory_usage_unavailable" formatted="false">"暂时无法读取内存"</string>
     <string name="ui_about_resource_usage" formatted="false">"资源统计说明"</string>
-    <string name="ui_app_memory_is_the_total_pss_of_the_manager" formatted="false">本应用内存为管理器及同一应用用户下托管进程的 PSS 合计，共享内存按比例计算。包含 AstrBot 和运行中的扩展，不含系统隔离的 WebView 渲染进程。\n\n手机总内存是 Android 报告的物理内存，不含存储和内存扩展；统计不完整时不显示占比。首页可见时每 15 秒更新，进入后台暂停。</string>
+    <string name="ui_app_memory_is_the_total_pss_of_the_manager" formatted="false">本应用内存为管理器及同一应用用户下托管进程的 PSS 合计，共享内存按比例计算。包含 Hermes 和运行中的扩展，不含系统隔离的 WebView 渲染进程。\n\n手机总内存是 Android 报告的物理内存，不含存储和内存扩展；统计不完整时不显示占比。首页可见时每 15 秒更新，进入后台暂停。</string>
     <string name="ui_service_page">"服务%1$s页面"</string>
     <string name="ui_service_details_content" formatted="false">"服务详情内容"</string>
     <string name="ui_version">"版本 %1$s"</string>
@@ -385,7 +385,7 @@
     <string name="ui_clear_apk_downloads" formatted="false">"清理 APK 下载"</string>
     <string name="ui_keep_the_current_app_bot_runtime_and_data" formatted="false">"保留当前应用、机器人环境与数据"</string>
     <string name="ui_cancel_this_operation" formatted="false">"取消本次操作"</string>
-    <string name="ui_for_astrbot_updates_return_to_the_corresponding_entry_under" formatted="false">"AstrBot 程序更新请返回“关于”中的对应入口。"</string>
+    <string name="ui_for_astrbot_updates_return_to_the_corresponding_entry_under" formatted="false">"Hermes 程序更新请返回“关于”中的对应入口。"</string>
     <string name="ui_update_information" formatted="false">"更新信息"</string>
     <string name="ui_delete_incomplete_and_completed_app_apk_downloads_to_free" formatted="false">"删除未完成和已下载的管理器安装包，释放手机空间。"</string>
     <string name="ui_clear" formatted="false">"清理"</string>
@@ -516,7 +516,7 @@
     <string name="ui_an_unfinished_operation_exists_return_to_the_manager_to" formatted="false">"存在未完成操作，请返回管理页处理恢复后重新检查；本次检查不更改操作记录"</string>
     <string name="ui_no_pending_maintenance_recovery_found" formatted="false">"未发现待恢复的维护记录"</string>
     <string name="ui_python_virtual_environment" formatted="false">"Python 虚拟环境"</string>
-    <string name="ui_astrbot_entry_point" formatted="false">"AstrBot 入口"</string>
+    <string name="ui_astrbot_entry_point" formatted="false">"Hermes 入口"</string>
     <string name="ui_runtime_resource_files" formatted="false">"运行资源文件"</string>
     <string name="ui_key_entry_files_exist_this_does_not_verify_complete" formatted="false">"关键入口文件存在；不等同于完整文件摘要或业务验证"</string>
     <string name="ui_missing_or_unreadable">"缺失或不可读取：%1$s"</string>
@@ -533,7 +533,7 @@
     <string name="ui_unknown_unsupported_by_this_build" formatted="false">"未知（当前代码未适配）"</string>
     <string name="ui_component_versions_match" formatted="false">"组件版本匹配"</string>
     <string name="ui_version_combination_unverified_some_component_versions_are_unrecognized" formatted="false">"版本组合待验证：部分组件版本无法识别，请查看日志或导出诊断包；现有数据已保留"</string>
-    <string name="ui_version_combination_unverified_astrbot_and_its_webui_have_different" formatted="false">"版本组合待验证：AstrBot 与 WebUI 版本不同，请在维护页使用匹配的更新包"</string>
+    <string name="ui_version_combination_unverified_astrbot_and_its_webui_have_different" formatted="false">"版本组合待验证：Hermes 与 WebUI 版本不同，请在维护页使用匹配的更新包"</string>
     <string name="ui_version_combination_unverified_independent_updates_or_different_version" formatted="false">"版本组合待验证：检测到独立更新或版本声明不同，请通过维护页使用匹配的运行包"</string>
     <string name="ui_configuration_file_too_large" formatted="false">"配置文件过大"</string>
     <string name="ui_webui_is_disabled_in_project_configuration_the_service_process" formatted="false">"WebUI 已在项目配置中关闭，服务进程仍可运行"</string>
@@ -546,7 +546,7 @@
     <string name="ui_preparing_runtime_tasks" formatted="false">"正在准备运行任务"</string>
     <string name="ui_ssh_running" formatted="false">" · SSH 运行中"</string>
     <string name="ui_unable_to_save_stop_preferences" formatted="false">"无法保存停止偏好"</string>
-    <string name="ui_astrbot_manager" formatted="false">"AstrBot 运行管理器"</string>
+    <string name="ui_astrbot_manager" formatted="false">"Hermes 运行管理器"</string>
     <string name="ui_stop_bots" formatted="false">"停止机器人"</string>
     <string name="ui_checking_runtime" formatted="false">"检查运行环境"</string>
     <string name="ui_manager_7ad33" formatted="false">"管理器"</string>
@@ -555,7 +555,7 @@
     <string name="ui_base_runtime_ready_complete_components_still_required" formatted="false">"基础环境已就绪，完整组件待准备"</string>
     <string name="ui_waiting_for_initialization" formatted="false">"等待初始化"</string>
     <string name="ui_unable_to_save_history_check_storage_space">"%1$s 运行记录保存失败，请检查存储空间"</string>
-    <string name="ui_astrbot_upstream_restart_detected_checking_local_endpoints_and_versions" formatted="false">"检测到 AstrBot 上游重启，重新检查本机接口与版本"</string>
+    <string name="ui_astrbot_upstream_restart_detected_checking_local_endpoints_and_versions" formatted="false">"检测到 Hermes 上游重启，重新检查本机接口与版本"</string>
     <string name="ui_webui_configuration_changed_restart_this_service_to_apply_it" formatted="false">"后台配置已变更，重启此服务后生效"</string>
     <string name="ui_start_1ae95">"开始 %1$s %2$s"</string>
     <string name="ui_checking_runtime_resources_and_webui_configuration" formatted="false">"正在检查运行资源与后台配置"</string>
@@ -618,9 +618,9 @@
     <string name="ui_redeploy_runtime_resources" formatted="false">"重新部署运行资源？"</string>
     <string name="ui_roll_back_the_entire_runtime_6833c" formatted="false">"回退整个运行环境？"</string>
     <string name="ui_upgrade_the_bundled_runtime" formatted="false">"升级 APK 内置环境？"</string>
-    <string name="ui_prepare_the_runtime_bundled_with_this_apk_stop_both" formatted="false">"将准备 APK 内置的同版本环境，暂停相关运行任务，备份配置、数据库及已有会话，再重新部署运行资源并验证 AstrBot。仅在组件组合完全匹配时执行，配置不重置。\n\n在 Ubuntu 程序目录内手动安装的依赖或修改将被替换；AstrBot 数据目录中的插件保留。成功后保留一次环境回退，完成后恢复原运行状态。失败则恢复原环境与数据快照。"</string>
+    <string name="ui_prepare_the_runtime_bundled_with_this_apk_stop_both" formatted="false">"将准备 APK 内置的同版本环境，暂停相关运行任务，备份配置、数据库及已有会话，再重新部署运行资源并验证 Hermes。仅在组件组合完全匹配时执行，配置不重置。\n\n在 Ubuntu 程序目录内手动安装的依赖或修改将被替换；Hermes 数据目录中的插件保留。成功后保留一次环境回退，完成后恢复原运行状态。失败则恢复原环境与数据快照。"</string>
     <string name="ui_back_up_current_data_then_restore_the_previous_runtime" formatted="false">"将先备份当前数据，再恢复旧环境与对应快照。恢复点之后的数据不会合并。完成后恢复原先的运行状态。"</string>
-    <string name="ui_verify_and_prepare_the_full_bundled_runtime_stop_both" formatted="false">"将校验并准备 APK 内的完整环境，暂停相关运行任务并备份配置、数据库及已有会话，再切换环境并检查 AstrBot。失败时恢复原环境与对应快照；成功后保留一次回退。"</string>
+    <string name="ui_verify_and_prepare_the_full_bundled_runtime_stop_both" formatted="false">"将校验并准备 APK 内的完整环境，暂停相关运行任务并备份配置、数据库及已有会话，再切换环境并检查 Hermes。失败时恢复原环境与对应快照；成功后保留一次回退。"</string>
     <string name="ui_back_up_and_repair" formatted="false">"备份并修复"</string>
     <string name="ui_back_up_and_roll_back" formatted="false">"备份并回退环境"</string>
     <string name="ui_back_up_and_upgrade" formatted="false">"备份并升级环境"</string>
@@ -660,18 +660,18 @@
     <string name="ui_delete_this_local_backup" formatted="false">"删除此本机备份？"</string>
     <string name="ui_only_the_selected_backup_file_is_deleted_data_currently" formatted="false">"仅删除选中的备份文件，服务当前使用的数据不受影响。此操作无法撤销。"</string>
     <string name="ui_update_to">"更新 %1$s 至 %2$s？"</string>
-    <string name="ui_n_n_nboth_services_will_stop_briefly_data_is">"%1$s\n%2$s\n\n将暂时停止 AstrBot，先备份数据，再切换程序。配置与已有会话会保留，失败会恢复原程序及对应数据。"</string>
+    <string name="ui_n_n_nboth_services_will_stop_briefly_data_is">"%1$s\n%2$s\n\n将暂时停止 Hermes，先备份数据，再切换程序。配置与已有会话会保留，失败会恢复原程序及对应数据。"</string>
     <string name="ui_qq_remains_stopped_if_it_was_stopped_otherwise_it" formatted="false">"QQ 原本停止时保持停止；原本运行时会重启检查后台接口。"</string>
-    <string name="ui_astrbot_starts_to_check_its_local_dashboard" formatted="false">"AstrBot 会启动检查本机后台。"</string>
+    <string name="ui_astrbot_starts_to_check_its_local_dashboard" formatted="false">"Hermes 会启动检查本机后台。"</string>
     <string name="ui_back_up_and_update" formatted="false">"备份并更新"</string>
     <string name="ui_this_version_is_already_installed_you_can_download_or" formatted="false">"当前已是此版本，可重新下载或安装。\n"</string>
     <string name="ui_services_keep_running_during_download_and_verification_backup_and" formatted="false">"下载和校验期间服务继续运行。下载完成后需另行确认备份和安装。"</string>
     <string name="ui_download_and_verify" formatted="false">"下载并校验"</string>
     <string name="ui_roll_back_and_its_data">"回退 %1$s 及对应数据？"</string>
-    <string name="ui_back_up_current_data_then_restore_the_program_and" formatted="false">"当前数据会先备份，然后恢复上次更新前的程序与数据快照。恢复点之后的数据不会合并，AstrBot 将暂时停止。"</string>
+    <string name="ui_back_up_current_data_then_restore_the_program_and" formatted="false">"当前数据会先备份，然后恢复上次更新前的程序与数据快照。恢复点之后的数据不会合并，Hermes 将暂时停止。"</string>
     <string name="ui_back_up_and_roll_back_65fe8" formatted="false">"备份当前数据并回退"</string>
 
-    <string name="ui_astrbot_initial_password" formatted="false">"AstrBot 初始密码"</string>
+    <string name="ui_astrbot_initial_password" formatted="false">"Hermes 初始密码"</string>
     <string name="ui_credentials_are_generated_at_first_startup_use_your_existing" formatted="false">"首次启动后生成凭据；已有配置请使用原密码"</string>
     <string name="ui_show" formatted="false">"显示"</string>
     <string name="ui_hide" formatted="false">"隐藏"</string>
@@ -701,7 +701,7 @@
     <string name="ui_system_storage_settings" formatted="false">"系统存储设置"</string>
     <string name="ui_view_storage_usage_for_the_whole_phone" formatted="false">"查看整台手机的空间使用"</string>
     <string name="ui_free_storage_has_recovered_above_the_warning_threshold" formatted="false">"存储可用空间已恢复到提醒阈值以上"</string>
-    <string name="ui_astrbot_data" formatted="false">"AstrBot 数据"</string>
+    <string name="ui_astrbot_data" formatted="false">"Hermes 数据"</string>
     <string name="ui_configuration_plugins_databases_trace_data_and_upstream_logs" formatted="false">"配置、插件、数据库、追踪数据及上游日志"</string>
 
     <string name="ui_dashboard_configuration_and_upstream_logs" formatted="false">"后台配置及上游日志"</string>
@@ -783,7 +783,7 @@
     <string name="ui_local_backup_completed_previous_running_states_restored" formatted="false">"本机备份已完成，已恢复原先的运行状态"</string>
     <string name="ui_data_restored_and_verified_previous_running_states_restored" formatted="false">"数据已恢复并校验，已恢复原先的运行状态"</string>
     <string name="ui_initialize_the_runtime_first" formatted="false">"请先完成运行环境初始化"</string>
-    <string name="ui_saving_astrbot_persona_settings" formatted="false">"正在保存 AstrBot 人设设置"</string>
+    <string name="ui_saving_astrbot_persona_settings" formatted="false">"正在保存 Hermes 人设设置"</string>
     <string name="ui_previous_default_persona_restored_added_presets_are_preserved" formatted="false">"已恢复上一次默认人设，已添加的预设保留"</string>
     <string name="ui_default_persona_changed_for_new_conversations_conversations_with_an" formatted="false">"默认人设已切换，新会话会使用此人设；单独指定人设的会话不受影响"</string>
     <string name="ui_resuming">"正在恢复 %1$s 运行"</string>
@@ -795,7 +795,7 @@
     <string name="ui_new_program_data_migration_failed_restoring_the_previous_program" formatted="false">"新程序数据迁移失败，正在恢复旧程序及对应数据"</string>
     <string name="ui_this_migration_state_cannot_be_verified_yet_use_a" formatted="false">"新程序迁移状态暂不支持验证，请使用已验证的版本组合"</string>
     <string name="ui_local_port_is_in_use_stop_the_service_using">"本机端口 %1$s 已被占用，请先停止占用端口的服务"</string>
-    <string name="component_astrbot" translatable="false">AstrBot</string>
+    <string name="component_astrbot" translatable="false">Hermes</string>
 
     <string name="ui_could_not_save_update_preferences_check_free_storage" formatted="false">"无法保存更新偏好，请检查可用存储"</string>
     <string name="ui_could_not_save_snapshot_limits_check_free_storage" formatted="false">"无法保存快照上限，请检查存储空间"</string>
@@ -959,16 +959,16 @@
     <string name="ui_online_updates_require_https_urls_without_embedded_credentials" formatted="false">"在线更新仅支持无凭据的 HTTPS 地址"</string>
     <string name="ui_this_is_not_a_supported_stable_update_version" formatted="false">"更新版本不属于受支持的稳定版本"</string>
     <string name="ui_recovering_an_interrupted_persona_operation_please_wait" formatted="false">"正在恢复中断的人设操作，请稍候"</string>
-    <string name="ui_this_persona_database_version_is_incompatible_copy_the_prompt" formatted="false">"当前版本的人设数据暂不兼容，可复制提示词到 AstrBot 后台"</string>
+    <string name="ui_this_persona_database_version_is_incompatible_copy_the_prompt" formatted="false">"当前版本的人设数据暂不兼容，可复制提示词到 Hermes 后台"</string>
     <string name="ui_an_unfinished_persona_operation_must_be_recovered_first" formatted="false">"有未完成的人设操作，请先恢复"</string>
     <string name="ui_the_default_persona_was_changed_in_the_dashboard_select" formatted="false">"默认人设已在后台变更，请在后台选择人设"</string>
     <string name="ui_the_original_persona_was_deleted_choose_another_in_the" formatted="false">"原人设已被删除，请在后台选择其他人设"</string>
     <string name="ui_incompatible_persona_recovery_record_data_is_preserved" formatted="false">"人设恢复记录格式不兼容，已保留数据"</string>
-    <string name="ui_start_astrbot_once_and_wait_for_the_dashboard_to" formatted="false">"请先启动一次 AstrBot，等待后台就绪后再应用人设"</string>
-    <string name="ui_initialize_the_astrbot_runtime_first" formatted="false">"请先初始化 AstrBot 运行环境"</string>
-    <string name="ui_a_remote_agent_is_active_configure_personas_in_astrbot" formatted="false">"当前使用远程 Agent，请在 AstrBot 后台配置人设；预设仍可复制"</string>
-    <string name="ui_incompatible_astrbot_persona_configuration_format_copy_the_prompt_into" formatted="false">"当前 AstrBot 人设配置格式不兼容，可复制提示词到后台"</string>
-    <string name="ui_this_astrbot_database_is_incompatible_copy_the_prompt_into" formatted="false">"当前 AstrBot 数据库暂不兼容，可复制提示词到后台"</string>
+    <string name="ui_start_astrbot_once_and_wait_for_the_dashboard_to" formatted="false">"请先启动一次 Hermes，等待后台就绪后再应用人设"</string>
+    <string name="ui_initialize_the_astrbot_runtime_first" formatted="false">"请先初始化 Hermes 运行环境"</string>
+    <string name="ui_a_remote_agent_is_active_configure_personas_in_astrbot" formatted="false">"当前使用远程 Agent，请在 Hermes 后台配置人设；预设仍可复制"</string>
+    <string name="ui_incompatible_astrbot_persona_configuration_format_copy_the_prompt_into" formatted="false">"当前 Hermes 人设配置格式不兼容，可复制提示词到后台"</string>
+    <string name="ui_this_astrbot_database_is_incompatible_copy_the_prompt_into" formatted="false">"当前 Hermes 数据库暂不兼容，可复制提示词到后台"</string>
     <string name="ui_portable_backup_manifest_is_too_large" formatted="false">"便携备份清单过大"</string>
     <string name="ui_insufficient_portable_backup_staging_space" formatted="false">"便携备份暂存空间不足"</string>
     <string name="ui_portable_backup_exceeds_the_2_gib_limit" formatted="false">"便携备份文件超过 2 GiB 上限"</string>
@@ -1069,7 +1069,7 @@
     <string name="ui_insufficient_update_staging_space" formatted="false">"更新暂存空间不足"</string>
     <string name="ui_update_resource_size_mismatch" formatted="false">"更新资源大小不符"</string>
     <string name="ui_update_resource_digest_mismatch_current_version_is_preserved" formatted="false">"更新资源摘要不符，已保留当前版本"</string>
-    <string name="ui_extracting_and_verifying_astrbot">"正在解包并校验 AstrBot %1$s"</string>
+    <string name="ui_extracting_and_verifying_astrbot">"正在解包并校验 Hermes %1$s"</string>
     <string name="ui_project_source_record_differs_from_the_signed_manifest" formatted="false">"项目来源记录与签名清单不一致"</string>
     <string name="ui_update_archive_contains_duplicate_or_invalid_paths" formatted="false">"更新归档含重复或异常路径"</string>
     <string name="ui_update_package_contains_unsupported_links_or_parent_directory_paths" formatted="false">"更新包不支持链接或父目录路径"</string>
