@@ -68,8 +68,10 @@ object HermesGateway {
         try {
             check(isConfigured(context)) { AppText.get(R.string.hermes_not_configured) }
             // 启动纯后台网关（非交互式对话），普通管道进程即可，无需 PTY。
+            // exec 前把 shell 的 PID 记下——exec 不 fork，该 PID 即 hermes 主进程，
+            // 供停止按钮发送 Ctrl+C（SIGINT）精确定位。
             val owned = BootstrapRuntime(context).processBuilder("/bin/bash", "-lc",
-                "${hermesEnv()}\nexec hermes gateway run").start()
+                "${hermesEnv()}\necho \$\$ > /tmp/hermes-gw.pid\nexec hermes gateway run").start()
             gatewayProcess = owned
             setDesired(context, true)
             state.update { it.copy(busy = false, active = true, running = true, error = null) }
@@ -90,16 +92,29 @@ object HermesGateway {
     suspend fun stop(context: Context) = withContext(NonCancellable + Dispatchers.IO) {
         state.update { it.copy(busy = true) }
         monitor?.cancelAndJoin(); monitor = null
-        // 用官方 `hermes gateway stop` 优雅关闭网关（它会清理 control socket / 会话 / 定时任务句柄），
-        // 再 destroy 本 App 拉起的 run 进程作为兜底。
+        // "Ctrl+C"：向网关主进程发送 SIGINT（kill -INT），等价于终端里按 Ctrl+C。
+        // PID 由启动时写入的 /tmp/hermes-gw.pid 指定（guest /tmp 映射为宿主 rootfs/tmp）。
+        // 在 Kotlin 侧读 pidfile 再拼命令，避免 shell 的 $ 与 Kotlin 字符串模板冲突。
         runCatching {
-            val proc = BootstrapRuntime(context).processBuilder("/bin/bash", "-lc",
-                "${hermesEnv()}\nhermes gateway stop").start()
-            if (!proc.waitFor(15, TimeUnit.SECONDS)) proc.destroyForcibly()
-            RuntimeStore.log(context, LogCategory.RUNTIME)
-                .append("[gateway stop] exit=${runCatching { proc.exitValue() }.getOrDefault(-1)}\n")
+            val pidFile = File(BootstrapRuntime(context).rootfs, "tmp/hermes-gw.pid")
+            val pid = runCatching { pidFile.readText().trim() }.getOrNull()?.takeIf { it.all(Char::isDigit) }
+            if (!pid.isNullOrEmpty()) {
+                // $pid 在此是 Kotlin 字符串插值（引用上面的 Kotlin 变量），展开成纯数字
+                val command = "kill -INT $pid 2>/dev/null; echo SIGINT=$pid; rm -f /tmp/hermes-gw.pid"
+                val proc = BootstrapRuntime(context).processBuilder("/bin/bash", "-lc",
+                    "${hermesEnv()}\n$command").start()
+                if (!proc.waitFor(10, TimeUnit.SECONDS)) proc.destroyForcibly()
+                RuntimeStore.log(context, LogCategory.RUNTIME)
+                    .append("[gateway Ctrl+C] exit=${runCatching { proc.exitValue() }.getOrDefault(-1)}\n")
+            } else {
+                RuntimeStore.log(context, LogCategory.RUNTIME).append("[gateway Ctrl+C] pidfile missing\n")
+            }
         }
-        destroy(gatewayProcess); gatewayProcess = null
+        // 兜底：SIGINT 后仍未退出则强杀本 App 的进程句柄
+        if (gatewayProcess?.isAlive == true) {
+            if (!gatewayProcess!!.waitFor(5, TimeUnit.SECONDS)) destroy(gatewayProcess)
+        }
+        gatewayProcess = null
         destroy(dashboardProcess); dashboardProcess = null
         setDesired(context, false)
         state.update { it.copy(busy = false, active = false, running = false) }
@@ -121,8 +136,9 @@ object HermesGateway {
         destroy(gatewayProcess); gatewayProcess = null
         setDesired(context, true)
         try {
+            // 与 start() 一致：exec 前写 pidfile，保证重启后 Ctrl+C 仍能定位新进程
             val owned = BootstrapRuntime(context).processBuilder("/bin/bash", "-lc",
-                "${hermesEnv()}\nexec hermes gateway run").start()
+                "${hermesEnv()}\necho \$\$ > /tmp/hermes-gw.pid\nexec hermes gateway run").start()
             gatewayProcess = owned
             state.update { it.copy(busy = false, active = true, running = true, error = null) }
             monitor = scope.launch(Dispatchers.IO) {

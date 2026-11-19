@@ -55,7 +55,7 @@ import io.hermes.android.runtime.*
                         ManagerActionButton(AppText.get(R.string.hermes_start_gateway), onStartGateway,
                             Modifier.weight(1f), ActionTone.START,
                             enabled = !state.busy && !gatewayState.busy && !gatewayState.running)
-                        // 停止 hermes 网关（仅停本 App 启动的进程）
+                        // Ctrl+C：向网关发送 SIGINT
                         ManagerActionButton(AppText.get(R.string.hermes_stop_gateway), onStopGateway,
                             Modifier.weight(1f), ActionTone.STOP,
                             enabled = !state.busy && !gatewayState.busy && gatewayState.running)
