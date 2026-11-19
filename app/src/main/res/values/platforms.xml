@@ -88,7 +88,7 @@
     <string name="home_initialize_hint">先准备 Ubuntu 运行环境，再启动 Hermes 并添加消息平台。</string>
     <string name="home_dashboard">打开网页端</string>
     <string name="hermes_start_gateway">启动网关</string>
-    <string name="hermes_stop_gateway">Ctrl+C</string>
+    <string name="hermes_stop_gateway">停止网关</string>
     <string name="hermes_restart_gateway">重启网关</string>
     <string name="hermes_port_busy">端口 9119 已被占用，请先停止占用该端口的进程。</string>
     <string name="hermes_not_configured">Hermes 尚未完成初始化配置，请先在终端运行 hermes setup。</string>
