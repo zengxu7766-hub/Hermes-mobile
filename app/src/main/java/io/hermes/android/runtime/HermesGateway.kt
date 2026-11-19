@@ -6,7 +6,6 @@ import io.hermes.android.R
 import kotlinx.coroutines.*
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.update
-import java.io.DataOutputStream
 import java.io.File
 import java.util.concurrent.TimeUnit
 
@@ -18,14 +17,12 @@ data class HermesGatewayState(
 )
 
 /**
- * Hermes 引擎（首页"启动/停止 hermes 网关"按钮）。
+ * Hermes 网关引擎（首页"启动/停止 hermes 网关"按钮）。
  *
- * "启动"执行裸 `hermes` 命令——它作为 gateway client 连上后台网关并进入交互式
- * 对话 TUI（`hermes gateway run` 只是纯后台网关，不会进对话）。TUI 需要 PTY，
- * 因此用 terminalProcessBuilder 而非普通管道。进程由 App 前台服务持有，
- * 停止时只管理本 App 拉起的进程，不影响用户在终端手动启动的会话。
+ * "启动"执行 `hermes gateway run`（纯后台网关，非交互式对话），普通管道进程即可。
+ * "停止"执行官方 `hermes gateway stop` 优雅关闭，再 destroy 本 App 拉起的进程兜底。
+ * 进程由 App 前台服务持有，停止时只管理本 App 拉起的进程，不影响用户在终端手动启动的会话。
  *
- * "停止"必须优雅关闭：先 /exit 退出对话，再 Ctrl+C 关网关，最后 SIGTERM 兜底。
  * dashboard（网页端 9119）不在此常驻——由 HermesWebActivity 打开网页时按需拉起。
  */
 object HermesGateway {
@@ -70,10 +67,9 @@ object HermesGateway {
         state.value = HermesGatewayState(busy = true, running = true)
         try {
             check(isConfigured(context)) { AppText.get(R.string.hermes_not_configured) }
-            // 用裸 `hermes` 进入交互式对话 TUI（用户要求的启动行为）；TUI 需 PTY，
-            // 用 terminalProcessBuilder 挂 libterminal-runner.so 提供伪终端。
-            val owned = BootstrapRuntime(context).terminalProcessBuilder(80, 24, "/bin/bash", "-lc",
-                "${hermesEnv()}\nexec hermes").start()
+            // 启动纯后台网关（非交互式对话），普通管道进程即可，无需 PTY。
+            val owned = BootstrapRuntime(context).processBuilder("/bin/bash", "-lc",
+                "${hermesEnv()}\nexec hermes gateway run").start()
             gatewayProcess = owned
             setDesired(context, true)
             state.update { it.copy(busy = false, active = true, running = true, error = null) }
@@ -94,48 +90,20 @@ object HermesGateway {
     suspend fun stop(context: Context) = withContext(NonCancellable + Dispatchers.IO) {
         state.update { it.copy(busy = true) }
         monitor?.cancelAndJoin(); monitor = null
-        // 裸 hermes TUI 停在交互式对话里：先 /exit 退出对话，再 Ctrl+C 关网关，最后兜底 SIGTERM。
-        gracefulStop(gatewayProcess)
-        gatewayProcess = null
-        // 网页端是普通管道进程（非 PTY、无 terminal runner），直接销毁即可
-        destroy(dashboardProcess)
-        dashboardProcess = null
+        // 用官方 `hermes gateway stop` 优雅关闭网关（它会清理 control socket / 会话 / 定时任务句柄），
+        // 再 destroy 本 App 拉起的 run 进程作为兜底。
+        runCatching {
+            val proc = BootstrapRuntime(context).processBuilder("/bin/bash", "-lc",
+                "${hermesEnv()}\nhermes gateway stop").start()
+            if (!proc.waitFor(15, TimeUnit.SECONDS)) proc.destroyForcibly()
+            RuntimeStore.log(context, LogCategory.RUNTIME)
+                .append("[gateway stop] exit=${runCatching { proc.exitValue() }.getOrDefault(-1)}\n")
+        }
+        destroy(gatewayProcess); gatewayProcess = null
+        destroy(dashboardProcess); dashboardProcess = null
         setDesired(context, false)
         state.update { it.copy(busy = false, active = false, running = false) }
         RuntimeStore.log(context, LogCategory.RUNTIME).append("Hermes gateway stopped\n")
-    }
-
-    /**
-     * 优雅停止裸 hermes TUI：先 /exit 关闭对话，再 Ctrl+C 关网关，最后 SIGTERM 兜底。
-     *
-     * 关键：该进程由 terminalProcessBuilder 启动，stdin 走 libterminal-runner.so 的
-     * 帧协议 [type=0][int32 长度][字节]（见 native/terminal_runner.c:95-103），
-     * 直接写裸字节会被当成帧头误解析。必须用 DataOutputStream 按帧写入：
-     *  - /exit\n 作为 type=0 数据帧 → runner 写入 PTY master → TUI process_command 退出对话
-     *  - Ctrl+C(0x03) 作为 type=0 数据帧 → PTY 的 VINTR → 内核给前台进程组发 SIGINT
-     */
-    private fun gracefulStop(proc: Process?) {
-        if (proc == null) return
-        try {
-            if (proc.isAlive) {
-                val stream = DataOutputStream(proc.outputStream)
-                fun frame(bytes: ByteArray) {
-                    stream.writeByte(0); stream.writeInt(bytes.size); stream.write(bytes); stream.flush()
-                }
-                // 1) /exit 退出对话（TUI process_command -> _should_exit -> app.exit）
-                runCatching { frame("/exit\n".toByteArray()) }
-                if (!proc.waitFor(3, TimeUnit.SECONDS) && proc.isAlive) {
-                    // 2) Ctrl+C → PTY VINTR → SIGINT 关网关
-                    runCatching { frame(byteArrayOf(3)) }
-                    if (!proc.waitFor(3, TimeUnit.SECONDS) && proc.isAlive) {
-                        // 3) 兜底：SIGTERM -> SIGKILL
-                        destroy(proc)
-                    }
-                }
-            }
-        } finally {
-            runCatching { proc.outputStream.close() }
-        }
     }
 
     /** 打开网页端时按需拉起 dashboard（若未运行）。返回是否可访问。 */
