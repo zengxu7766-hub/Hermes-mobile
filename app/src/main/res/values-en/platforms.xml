@@ -86,7 +86,13 @@
     <string name="platform_official_guide">Official guide</string>
     <string name="home_core_version_pending">Component version pending</string>
     <string name="home_initialize_hint">Prepare Ubuntu, then start Hermes and add a messaging platform.</string>
-    <string name="home_dashboard">Open dashboard</string>
+    <string name="home_dashboard">Open web UI</string>
+    <string name="hermes_start_gateway">Start hermes gateway</string>
+    <string name="hermes_stop_gateway">Stop hermes gateway</string>
+    <string name="hermes_port_busy">Port 9119 is already in use. Stop the process using it first.</string>
+    <string name="hermes_not_configured">Hermes is not configured yet. Run hermes setup in the terminal first.</string>
+    <string name="hermes_dashboard_starting">Starting web UI, please wait…</string>
+    <string name="hermes_dashboard_failed">Web UI start timed out. Check the runtime log.</string>
     <string name="home_models">Models</string>
     <string name="home_plugins">Plugins</string>
     <string name="home_logs">Logs</string>
@@ -99,4 +105,6 @@
     <string name="platform_save_failed">Authorization is retained, but Hermes has not accepted the configuration. Retry saving; if it still fails, check Hermes logs. You do not need to scan again.</string>
     <string name="platform_saved_connection_pending">Configuration saved. Hermes did not finish loading the connection. Check connection status and runtime logs; no new scan is needed.</string>
     <string name="platform_authorization_retained">Authorization is retained. Retry saving directly; no new scan is needed.</string>
+    <string name="hermes_setup_hint">Hermes is installed but not configured yet. Tap the wizard below and run hermes setup in the terminal to connect a model.</string>
+    <string name="hermes_setup_wizard">Open Hermes setup wizard (terminal)</string>
 </resources>

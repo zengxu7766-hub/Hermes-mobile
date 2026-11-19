@@ -59,6 +59,8 @@ data class ManagerState(
     val environmentCheck: EnvironmentCheckReport? = null,
     val sharedExport: String? = null,
     val storageSpace: StorageSpaceReading = StorageSpaceReading(),
+    // Hermes 初始化配置是否完成（~/.hermes/config.yaml 由 hermes setup 生成）
+    val hermesConfigured: Boolean = false,
 ) {
     val busy: Boolean get() = executing || pendingRequests.isNotEmpty()
 }
@@ -97,6 +99,9 @@ object RuntimeStore {
             File(root, "root/.hermes/hermes-agent/.hermes/bin/hermes"),
         ).any { it.isFile }
         val ready = installed && hermesReady
+        // Hermes setup 会写 ~/.hermes/config.yaml；存在即视为初始化配置完成。
+        // 路径列表须与 HermesGateway.isConfigured 保持一致，避免 UI 与网关判断矛盾。
+        val hermesConfigured = HermesGateway.isConfigured(context)
         val inspection = if (installed) InstalledVersionInspection.read(root) else null
         val backups = BackupRepository(context.filesDir).list()
         val updates = UpdateRepository(context)
@@ -122,7 +127,7 @@ object RuntimeStore {
                 lanEnabled = desktop.lanEnabled(), lanPort = desktop.lanPort()) }
         }.onFailure { DesktopStore.state.update { it.copy(error = AppText.get(R.string.desktop_operation_failed)) } }
         runCatching { HarnessRepository(context).refresh() }.onFailure { HarnessStore.state.update { it.copy(error = AppText.get(R.string.harness_failed)) } }
-        state.update { it.copy(environmentInstalled = installed, componentsReady = ready,
+        state.update { it.copy(environmentInstalled = installed, componentsReady = ready, hermesConfigured = hermesConfigured,
             services = it.services.mapValues { (id, status) -> if (owner == null) status.copy(history = histories.getValue(id)) else status },
             versions = inspection?.components.orEmpty(), versionNotice = inspection?.notice, versionsCheckedAtMillis = inspection?.checkedAtMillis,
             backups = backups, backupLimits = BackupCapacitySettings(context).read(),

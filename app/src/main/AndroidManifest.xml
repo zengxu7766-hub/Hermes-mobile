@@ -40,6 +40,7 @@
             <meta-data android:name="android.accessibilityservice" android:resource="@xml/background_accessibility" />
         </service>
         <activity android:name=".WebUiActivity" android:exported="false" android:windowSoftInputMode="adjustResize" />
+        <activity android:name=".HermesWebActivity" android:exported="false" android:windowSoftInputMode="adjustResize" />
         <activity android:name=".CpolarWebUiActivity" android:exported="false" android:windowSoftInputMode="adjustResize" />
         <activity android:name=".DesktopWebUiActivity" android:exported="false" android:windowSoftInputMode="adjustResize" />
         <activity android:name=".DesktopActivity" android:exported="false" />

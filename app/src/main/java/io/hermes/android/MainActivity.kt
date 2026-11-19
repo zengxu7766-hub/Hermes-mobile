@@ -82,12 +82,18 @@ class MainActivity : LocalizedActivity() {
             val interrupted = withContext(Dispatchers.IO) { BackupRepository(filesDir).let { it.hasPendingRestore || it.hasPendingCleanup } || UpdateRepository(this@MainActivity).hasPendingUpdate || RuntimeImageRepository(this@MainActivity).hasPendingUpdate || EnvironmentRepairRepository(this@MainActivity).hasPendingRepair || PortableBackupRepository(this@MainActivity).hasInterruptedWork || PersonaRepository(this@MainActivity).hasPendingChange }
             val wanted = BackgroundRecovery.hasDesiredServices(this@MainActivity)
             if ((interrupted || wanted) && RuntimeStore.owner == null) RuntimeService.command(this@MainActivity, "reconcile")
+            // Hermes 网关：刷新状态；若用户期望运行但进程已被系统回收，则自动恢复。
+            HermesGateway.refresh(this@MainActivity)
+            if (HermesGateway.desired(this@MainActivity) && !HermesGateway.state.value.active && RuntimeStore.state.value.hermesConfigured) {
+                withContext(Dispatchers.IO) { runCatching { HermesGateway.start(this@MainActivity) } }
+            }
         }
     }
 
     @OptIn(ExperimentalLayoutApi::class)
     @Composable private fun ManagerScreen() {
         val state by RuntimeStore.state.collectAsStateWithLifecycle()
+        val gatewayState by HermesGateway.state.collectAsStateWithLifecycle()
         val networkFlow = remember { NetworkConnectivity.observe(applicationContext) }
         val network by networkFlow.collectAsStateWithLifecycle(NetworkSnapshot())
         val requestedLog = LogCategory.entries.firstOrNull { it.name == intent.getStringExtra("openLogService") }
@@ -225,6 +231,32 @@ class MainActivity : LocalizedActivity() {
                     } finally { RuntimeStore.endRequest(preparation) }
                 }
             } else send()
+        }
+        fun startGateway() {
+            lifecycleScope.launch {
+                try {
+                    withContext(Dispatchers.IO) { HermesGateway.start(this@MainActivity) }
+                } catch (e: Exception) {
+                    showNotice("Hermes", e.message ?: "启动失败")
+                }
+            }
+        }
+        fun stopGateway() {
+            lifecycleScope.launch {
+                withContext(Dispatchers.IO) { HermesGateway.stop(this@MainActivity) }
+            }
+        }
+        fun openDashboard() {
+            lifecycleScope.launch {
+                try {
+                    val ok = withContext(Dispatchers.IO) { HermesGateway.ensureDashboard(this@MainActivity) }
+                    if (ok) startActivity(Intent(this@MainActivity, HermesWebActivity::class.java)
+                        .putExtra("url", HermesGateway.DASHBOARD_URL))
+                    else showNotice("Hermes", AppText.get(R.string.hermes_dashboard_failed))
+                } catch (e: Exception) {
+                    showNotice("Hermes", e.message ?: AppText.get(R.string.hermes_not_configured))
+                }
+            }
         }
         fun openLogs(category: LogCategory) {
             logService = category
@@ -364,7 +396,12 @@ class MainActivity : LocalizedActivity() {
                         onOpen = { openAstrBot(it) }, onLogs = { openLogs(LogCategory.ASTRBOT) },
                         onPlatforms = { platform -> startActivity(Intent(this@MainActivity, MessagePlatformActivity::class.java)
                             .putExtra("platform", platform.name)) },
-                        onNotice = { title, text -> showNotice(title, text) })
+                        onNotice = { title, text -> showNotice(title, text) },
+                        onSetupHermes = { page = ManagerPage.TERMINAL },
+                        onOpenDashboard = { openDashboard() },
+                        gatewayState = gatewayState,
+                        onStartGateway = { startGateway() },
+                        onStopGateway = { stopGateway() })
                     else FixedServiceDetails(id, serviceRoute, state, lanAddresses,
                         onNavigate = { serviceRoute = it }, onCommand = { command(it, id) },
                         onOpen = { startActivity(Intent(this@MainActivity, WebUiActivity::class.java).putExtra("serviceId", id.name)) },

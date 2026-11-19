@@ -16,7 +16,10 @@ import io.hermes.android.runtime.*
 
 @Composable internal fun AstrBotHome(state: ManagerState, network: NetworkSnapshot, resources: ResourceSnapshot,
     platforms: List<MessagePlatformStatus>, onCommand: (String) -> Unit, onOpen: (String) -> Unit,
-    onDetails: () -> Unit, onLogs: () -> Unit, onPlatforms: (MessagePlatform) -> Unit, onNotice: (String, String) -> Unit) {
+    onDetails: () -> Unit, onLogs: () -> Unit, onPlatforms: (MessagePlatform) -> Unit, onNotice: (String, String) -> Unit,
+    onSetupHermes: () -> Unit = {}, onOpenDashboard: () -> Unit = {},
+    gatewayState: HermesGatewayState = HermesGatewayState(),
+    onStartGateway: () -> Unit = {}, onStopGateway: () -> Unit = {}) {
     val status = state.services.getValue(ServiceId.ASTRBOT)
     val stop = status.desiredRunning || status.process != ProcessState.STOPPED
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(16.dp)) {
@@ -32,22 +35,32 @@ import io.hermes.android.runtime.*
                     }
                     ManagerProcessBadge(status.displayedProcess)
                 }
-                Text(if (!state.componentsReady) AppText.get(R.string.home_initialize_hint) else status.localizedSummary(),
+                Text(
+                    when {
+                        !state.hermesConfigured -> AppText.get(R.string.hermes_setup_hint)
+                        else -> status.localizedSummary()
+                    },
                     style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = 2, overflow = TextOverflow.Ellipsis)
-                if (!state.componentsReady) {
-                    ManagerActionButton(AppText.get(R.string.ui_initialize_runtime), { onCommand("initialize") },
-                        Modifier.fillMaxWidth(), enabled = !state.busy)
+                if (!state.hermesConfigured) {
+                    // Hermes 初始化向导：点击跳到终端，由用户运行 hermes setup 完成配置。
+                    ManagerActionButton(AppText.get(R.string.hermes_setup_wizard), onSetupHermes,
+                        Modifier.fillMaxWidth(), ActionTone.START, enabled = !state.busy)
                 } else {
-                    ManagerActionButton(AppText.get(R.string.home_dashboard), { onOpen("") },
-                        Modifier.fillMaxWidth(), enabled = status.canOpenWebUi)
+                    // 打开网页端：按需拉起 dashboard（9119）并在 WebView 中打开。
+                    ManagerActionButton(AppText.get(R.string.home_dashboard), onOpenDashboard,
+                        Modifier.fillMaxWidth(), enabled = !state.busy)
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        ManagerActionButton(AppText.get(if (stop) R.string.ui_stop else R.string.ui_start),
-                            { onCommand(if (stop) "stop" else "start") }, Modifier.weight(1f),
-                            if (stop) ActionTone.STOP else ActionTone.START, enabled = if (stop) state.canStop(ServiceId.ASTRBOT) else !state.busy)
-                        ManagerActionButton(AppText.get(R.string.ui_restart), { onCommand("restart") }, Modifier.weight(1f),
-                            ActionTone.RESTART, enabled = !state.busy && stop)
-                        ManagerActionButton(AppText.get(R.string.ui_details), onDetails, Modifier.weight(1f), ActionTone.NEUTRAL)
+                        // 启动 hermes 网关（消息平台网关）
+                        ManagerActionButton(AppText.get(R.string.hermes_start_gateway), onStartGateway,
+                            Modifier.weight(1f), ActionTone.START,
+                            enabled = !state.busy && !gatewayState.busy && !gatewayState.running)
+                        // 停止 hermes 网关（仅停本 App 启动的进程）
+                        ManagerActionButton(AppText.get(R.string.hermes_stop_gateway), onStopGateway,
+                            Modifier.weight(1f), ActionTone.STOP,
+                            enabled = !state.busy && !gatewayState.busy && gatewayState.running)
+                        // 运行日志
+                        ManagerActionButton(AppText.get(R.string.home_logs), onLogs, Modifier.weight(1f), ActionTone.NEUTRAL)
                     }
                 }
             }
