@@ -29,15 +29,15 @@ internal class WebsiteBookmarks(context: Context) {
     private val preferences = context.getSharedPreferences("website-bookmarks", Context.MODE_PRIVATE)
     fun read(): List<WebsiteBookmark> {
         val saved = preferences.getString("items", null)
-            ?: return listOf(WebsiteBookmark("deepseek", "DeepSeek", DEEPSEEK_HOME))
+            ?: return listOf(WebsiteBookmark("hermes", "Hermes", HERMES_HOME))
         return runCatching {
             val rows = JSONArray(saved)
             (0 until rows.length()).map { index -> rows.getJSONObject(index).let {
                 val url = it.getString("url")
                 WebsiteBookmark(it.getString("id"), it.getString("title"), normalize(
-                    if (it.getString("id") == "deepseek" && it.getString("title") == "DeepSeek" &&
-                        url in setOf("https://chat.deepseek.com/", "https://platform.deepseek.com/usage"))
-                        DEEPSEEK_HOME else url))
+                    if (it.getString("id") in setOf("deepseek", "hermes") && it.getString("title") in setOf("DeepSeek", "Hermes") &&
+                        url in setOf("https://www.deepseek.com/", "https://chat.deepseek.com/", "https://platform.deepseek.com/usage", "https://hermes-agent.nousresearch.com/"))
+                        HERMES_HOME else url))
             } }
         }.getOrDefault(emptyList())
     }
@@ -47,7 +47,7 @@ internal class WebsiteBookmarks(context: Context) {
         check(preferences.edit().putString("items", data.toString()).commit())
     }
     companion object {
-        private const val DEEPSEEK_HOME = "https://www.deepseek.com/"
+        private const val HERMES_HOME = "https://hermes-agent.nousresearch.com/"
         fun normalize(input: String): String {
             val value = input.trim().let { if ("://" in it) it else "http://$it" }
             require(value.length in 1..4096 && value.none { it.isISOControl() })

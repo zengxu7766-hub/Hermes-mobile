@@ -22,7 +22,7 @@
     <string name="harness_name">外部 Agent 扩展</string>
     <string name="harness_space">At least 1.5 GiB of free storage is required to install this extension.</string>
     <string name="harness_subtitle">Optional AI workspace with an embedded Web UI</string>
-    <string name="harness_intro">Official DeepSeek developer preview. Installation downloads a separate Node.js runtime and application. Configure models and select a workspace in the embedded page. Not installed by default; no API key is prefilled.</string>
+    <string name="harness_intro">Official Hermes developer preview. Installation downloads a separate Node.js runtime and application. Configure models and select a workspace in the embedded page. Not installed by default; no API key is prefilled.</string>
     <string name="harness_install">Install extension</string>
     <string name="harness_downloading">Downloading and verifying runtime</string>
     <string name="harness_preparing">Installing external agent extension dependencies</string>

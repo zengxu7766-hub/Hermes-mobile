@@ -7,14 +7,14 @@
     <string name="repair_available">发现 %1$d 项可自动处理的问题</string>
     <string name="repair_target_runtime">补回缺失的基础文件</string>
     <string name="repair_target_python">检查并修复匹配版本的 Python 依赖</string>
-    <string name="repair_target_dashboard">恢复与 AstrBot 核心匹配的网页</string>
+    <string name="repair_target_dashboard">恢复与 Hermes 核心匹配的网页</string>
     <string name="repair_no_safe_target">仍有异常暂不能自动处理，可分享诊断供开发者定位。</string>
     <string name="repair_nothing_to_do">未发现需要自动修复的项目。组件版本不同本身不需要修复。</string>
     <string name="repair_confirmation">根据检查结果准备匹配的修复资源，保留已更新的组件、额外安装的软件及用户配置。网页优先使用本机匹配资源，否则从官方获取当前版本。准备完成后短暂停止服务并备份被替换文件，修复后重新检查；失败或中断会恢复原文件。终端会关闭，需要手动重开。</string>
     <string name="repair_prepare_resources">正在准备本 APK 中经过校验的修复资源…</string>
     <string name="repair_staging_file">正在准备缺失文件：%1$s</string>
     <string name="repair_python_staging">正在核对 Python 包版本及文件记录，保留额外安装和不同版本的包…</string>
-    <string name="repair_dashboard_staging">正在准备 AstrBot %1$s 的匹配网页资源…</string>
+    <string name="repair_dashboard_staging">正在准备 Hermes %1$s 的匹配网页资源…</string>
     <string name="repair_switching">正在备份并替换需要修复的文件…</string>
     <string name="repair_verifying">正在验证修复结果，失败时恢复原文件…</string>
     <string name="repair_recovered">已处理上次中断的定向修复，未提交的文件改动已恢复</string>

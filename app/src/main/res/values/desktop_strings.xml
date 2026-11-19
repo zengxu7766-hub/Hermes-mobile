@@ -26,7 +26,7 @@
     <string name="desktop_qq_name">独立原版 Linux QQ</string>
     <string name="desktop_qq_update">更新原版 QQ</string>
 
-    <string name="desktop_qq_isolation">Linux QQ 作为独立桌面应用运行，程序与登录数据单独保存；可与 AstrBot 同时使用。</string>
+    <string name="desktop_qq_isolation">Linux QQ 作为独立桌面应用运行，程序与登录数据单独保存；可与 Hermes 同时使用。</string>
     <string name="desktop_password">桌面访问密码</string>
     <string name="desktop_reveal">显示密码</string>
     <string name="desktop_hide">隐藏密码</string>

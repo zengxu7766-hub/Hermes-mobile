@@ -7,14 +7,14 @@
     <string name="repair_available">%1$d issues can be repaired automatically</string>
     <string name="repair_target_runtime">Restore missing runtime files</string>
     <string name="repair_target_python">Check and restore matching Python dependencies</string>
-    <string name="repair_target_dashboard">Restore the dashboard matching the AstrBot core</string>
+    <string name="repair_target_dashboard">Restore the dashboard matching the Hermes core</string>
     <string name="repair_no_safe_target">Some issues cannot be handled automatically. Share diagnostics for investigation.</string>
     <string name="repair_nothing_to_do">No automatic repair is needed. Different component versions alone do not require repair.</string>
     <string name="repair_confirmation">Prepare matching repair resources while preserving component updates, extra software and configuration. Use matching local dashboard files first, then the official release for the installed version. Briefly stop services, back up affected files, apply repairs and verify. Failed or interrupted changes are restored. Terminal sessions close and need to be reopened.</string>
     <string name="repair_prepare_resources">Preparing verified repair resources bundled with this APK…</string>
     <string name="repair_staging_file">Preparing missing file: %1$s</string>
     <string name="repair_python_staging">Checking Python package versions and file records; preserving extra or different package versions…</string>
-    <string name="repair_dashboard_staging">Preparing the dashboard for AstrBot %1$s…</string>
+    <string name="repair_dashboard_staging">Preparing the dashboard for Hermes %1$s…</string>
     <string name="repair_switching">Backing up and replacing affected files…</string>
     <string name="repair_verifying">Verifying repairs; failed changes will be restored…</string>
     <string name="repair_recovered">Processed interrupted repair; uncommitted file changes were restored</string>

@@ -2,7 +2,7 @@
     <string name="backup_choose_contents">选择备份内容</string>
     <string name="backup_no_selected_data">未找到所选数据，请先完成对应配置或选择其他备份内容。</string>
     <string name="backup_contents_hint">导出为 ZIP，可在另一台手机导入。只替换备份中包含的内容，其他数据保留。</string>
-    <string name="backup_scope_astrbot">AstrBot 数据</string>
+    <string name="backup_scope_astrbot">Hermes 数据</string>
     <string name="backup_scope_astrbot_hint">配置、数据库、插件、人设及其他数据</string>
 
 
@@ -31,15 +31,15 @@
     <string name="upstream_newer">当前 %1$s %2$s 高于官方最新稳定版。</string>
     <string name="upstream_error">无法获取官方 Release，请检查网络或稍后重试。GitHub 也可能暂时限制了请求频率。</string>
     <string name="upstream_invalid">官方 Release 的版本、文件或格式不受支持，当前程序保持不变。</string>
-    <string name="upstream_no_stable">官方近期发布记录中暂未找到支持的正式版。请稍后重试，当前 AstrBot 保持不变。</string>
+    <string name="upstream_no_stable">官方近期发布记录中暂未找到支持的正式版。请稍后重试，当前 Hermes 保持不变。</string>
     <string name="upstream_downloading">正在下载 %1$s：%2$d / %3$d MB</string>
     <string name="upstream_downloading_unknown">正在下载 %1$s：已下载 %2$d MB（服务器未提供总大小）</string>
     <string name="upstream_size_unknown">大小以下载时为准</string>
     <string name="upstream_preparing">正在准备 %1$s 官方更新…</string>
     <string name="upstream_verifying">正在校验官方更新文件…</string>
-    <string name="upstream_dependency_check">正在检查新版 AstrBot 所需的 Python 依赖…</string>
-    <string name="upstream_dependency_error">新版 AstrBot 需要当前环境未满足的 Python 依赖，本次未替换程序。请先更新运行环境；详情见运行日志。</string>
-    <string name="upstream_migration_error">新版 AstrBot 的数据迁移方式尚未适配，本次未替换程序。请等待管理器更新后再试。</string>
+    <string name="upstream_dependency_check">正在检查新版 Hermes 所需的 Python 依赖…</string>
+    <string name="upstream_dependency_error">新版 Hermes 需要当前环境未满足的 Python 依赖，本次未替换程序。请先更新运行环境；详情见运行日志。</string>
+    <string name="upstream_migration_error">新版 Hermes 的数据迁移方式尚未适配，本次未替换程序。请等待管理器更新后再试。</string>
     <string name="upstream_flow_hint">从官方 GitHub 下载，检查后自动备份并更新。安装时暂停服务并关闭终端，之后恢复原服务，终端命令需手动重启。服务验证失败时恢复原程序和数据；上游新版仍需本机检查兼容性。</string>
     <string name="upstream_download_install">下载并更新</string>
     <string name="upstream_check_hint">直接检查官方 GitHub 最新稳定版</string>

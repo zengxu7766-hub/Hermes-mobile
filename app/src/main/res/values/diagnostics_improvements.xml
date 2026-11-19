@@ -5,9 +5,9 @@
     <string name="export_preparing">正在准备分享文件…</string>
     <string name="export_failed">无法准备或分享文件，请重试或选择保存到文件</string>
     <string name="export_log_title">导出日志</string>
-    <string name="environment_dashboard_assets">AstrBot 网页资源</string>
-    <string name="environment_dashboard_missing">未找到可读取的网页入口；已检查内置目录和 AstrBot 数据目录</string>
-    <string name="environment_dashboard_data">AstrBot 数据目录</string>
+    <string name="environment_dashboard_assets">Hermes 网页资源</string>
+    <string name="environment_dashboard_missing">未找到可读取的网页入口；已检查内置目录和 Hermes 数据目录</string>
+    <string name="environment_dashboard_data">Hermes 数据目录</string>
     <string name="environment_dashboard_bundled">内置程序目录</string>
     <string name="environment_dashboard_found">来源：%1$s；网页 %2$s / 核心 %3$s</string>
     <string name="environment_dashboard_version_attention">网页版本未知或与核心不一致，请核对组件网页资源</string>

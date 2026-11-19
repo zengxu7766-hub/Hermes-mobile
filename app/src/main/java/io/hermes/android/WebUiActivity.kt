@@ -243,7 +243,7 @@ class WebUiActivity : LocalizedActivity() {
         }
         browserScale.attach(webView)
         if (WebViewFeature.isFeatureSupported(WebViewFeature.WEB_MESSAGE_LISTENER)) {
-            WebViewCompat.addWebMessageListener(webView, "AstrBotDownload", setOf(endpoint.origin)) { _, message, origin, mainFrame, _ ->
+            WebViewCompat.addWebMessageListener(webView, "HermesDownload", setOf(endpoint.origin)) { _, message, origin, mainFrame, _ ->
                 if (mainFrame && endpoint.acceptsNavigation(origin.toString())) {
                     val data = message.data
                     if (data != null && data.length <= 12 * 1024 * 1024) runCatching {
@@ -446,7 +446,7 @@ class WebUiActivity : LocalizedActivity() {
         val script = """
             (() => {
               const nonce = ${JSONObject.quote(nonce)};
-              const send = value => AstrBotDownload.postMessage(JSON.stringify({nonce, ...value}));
+              const send = value => HermesDownload.postMessage(JSON.stringify({nonce, ...value}));
               const url = ${JSONObject.quote(url)};
               const retained = window[${JSONObject.quote(blobReaderKey)}]?.(url);
               const content = retained ? Promise.resolve(retained.blob) : fetch(url).then(r => r.blob());

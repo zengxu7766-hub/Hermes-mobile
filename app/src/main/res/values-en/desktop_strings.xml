@@ -26,7 +26,7 @@
     <string name="desktop_qq_name">Independent original Linux QQ</string>
     <string name="desktop_qq_update">Update original QQ</string>
 
-    <string name="desktop_qq_isolation">Linux QQ runs as a standalone desktop app with separate program and login data. It can run alongside AstrBot.</string>
+    <string name="desktop_qq_isolation">Linux QQ runs as a standalone desktop app with separate program and login data. It can run alongside Hermes.</string>
     <string name="desktop_password">Desktop password</string>
     <string name="desktop_reveal">Show password</string>
     <string name="desktop_hide">Hide password</string>

@@ -18,7 +18,7 @@
     <string name="problem_runtime_type">Runtime record type</string>
     <string name="problem_bundled_type">Bundled resource type</string>
     <string name="problem_architecture">Processor architecture</string>
-    <string name="problem_astrbot_record">AstrBot record vs. program version</string>
+    <string name="problem_astrbot_record">Hermes record vs. program version</string>
     <string name="problem_unrecognized">Unrecognized</string>
     <string name="problem_readable_record">Complete, readable version records</string>
     <string name="problem_version_record_unreadable">Cannot read version record: %1$s. Check the environment and share diagnostics to investigate the missing or unreadable file.</string>

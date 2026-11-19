@@ -496,7 +496,7 @@ class MainActivity : LocalizedActivity() {
                     val date = java.text.DateFormat.getDateTimeInstance(java.text.DateFormat.DEFAULT, java.text.DateFormat.DEFAULT, AppText.locale).format(java.util.Date(backup.createdAt))
                     Text(date, style = MaterialTheme.typography.titleSmall)
                     Text(AppText.get(R.string.ui_mb_entries, when (backup.kind) { "manual" -> AppText.get(R.string.ui_manual_backup); "before-restore" -> AppText.get(R.string.ui_pre_restore_snapshot); else -> AppText.get(R.string.ui_pre_update_snapshot) }, backup.bytes / 1024 / 1024, backup.count))
-                    Text("AstrBot ${backup.versions["AstrBot"] ?: AppText.get(R.string.ui_unknown)}", style = MaterialTheme.typography.bodySmall)
+                    Text("Hermes ${backup.versions["AstrBot"] ?: AppText.get(R.string.ui_unknown)}", style = MaterialTheme.typography.bodySmall)
                     if (backup.id in state.protectedBackupIds) Text(AppText.get(R.string.ui_required_for_rollback_protected), color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.bodySmall)
                     Row {
                         TextButton(onClick = { restoreBackup = backup }, enabled = !state.busy) { Text(AppText.get(R.string.ui_restore)) }
@@ -518,7 +518,7 @@ class MainActivity : LocalizedActivity() {
                 confirmButton = { TextButton(onClick = { deleteBackup = null; command("delete-backup", backupId = backup.id) }) { Text(AppText.get(R.string.ui_delete)) } },
                 dismissButton = { TextButton(onClick = { deleteBackup = null }) { Text(AppText.get(R.string.ui_cancel)) } })
         }
-        val updateLabel = "AstrBot"
+        val updateLabel = "Hermes"
         if (showUpdateChannel) AlertDialog(onDismissRequest = { showUpdateChannel = false },
             title = { Text(AppText.get(R.string.upstream_channel_title)) }, text = {
                 Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {

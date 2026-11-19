@@ -26,7 +26,7 @@ import io.hermes.android.runtime.*
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     ManagerServiceLogo(ServiceId.ASTRBOT)
                     Column(Modifier.weight(1f)) {
-                        Text("AstrBot", style = MaterialTheme.typography.titleMedium)
+                        Text("Hermes", style = MaterialTheme.typography.titleMedium)
                         Text(state.versions["AstrBot"] ?: AppText.get(R.string.home_core_version_pending),
                             style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }

@@ -5,9 +5,9 @@
     <string name="export_preparing">Preparing file to share…</string>
     <string name="export_failed">Cannot prepare or share this file. Retry or save it to a file.</string>
     <string name="export_log_title">Export logs</string>
-    <string name="environment_dashboard_assets">AstrBot WebUI assets</string>
-    <string name="environment_dashboard_missing">No readable WebUI entry found in the bundled or AstrBot data directory.</string>
-    <string name="environment_dashboard_data">AstrBot data directory</string>
+    <string name="environment_dashboard_assets">Hermes WebUI assets</string>
+    <string name="environment_dashboard_missing">No readable WebUI entry found in the bundled or Hermes data directory.</string>
+    <string name="environment_dashboard_data">Hermes data directory</string>
     <string name="environment_dashboard_bundled">Bundled program directory</string>
     <string name="environment_dashboard_found">Source: %1$s; WebUI %2$s / core %3$s</string>
     <string name="environment_dashboard_version_attention">The WebUI version is unknown or differs from the core. Check component assets.</string>

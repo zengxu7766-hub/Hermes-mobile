@@ -218,7 +218,7 @@ internal class OfficialReleaseRepository(private val context: Context, private v
             require(current.isHttps && current.username.isEmpty() && current.password.isEmpty() &&
                 current.host in setOf("api.github.com", "github.com", "codeload.github.com", "release-assets.githubusercontent.com", "objects.githubusercontent.com"))
             val call = client.newCall(Request.Builder().url(current).header("Accept", "application/vnd.github+json")
-                .header("User-Agent", "AstrBot-for-Android").header("Accept-Encoding", "identity").build())
+                .header("User-Agent", "Hermes-Mobile").header("Accept-Encoding", "identity").build())
             val cancellation = launch(start = CoroutineStart.UNDISPATCHED) { try { awaitCancellation() } finally { call.cancel() } }
             try {
                 call.execute().use { response ->

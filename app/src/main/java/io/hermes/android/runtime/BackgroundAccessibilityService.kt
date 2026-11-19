@@ -36,7 +36,7 @@ class BackgroundAccessibilityService : AccessibilityService() {
             PixelFormat.TRANSLUCENT).apply {
             gravity = Gravity.TOP or Gravity.START
             alpha = 0f
-            title = "AstrBot background assistance"
+            title = "Hermes background assistance"
         }
         overlayAttached.value = runCatching {
             getSystemService(WindowManager::class.java).addView(marker, parameters)

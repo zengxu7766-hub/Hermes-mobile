@@ -1,7 +1,7 @@
 <resources>
     <string name="backup_choose_contents">Choose backup contents</string>
     <string name="backup_contents_hint">Export a ZIP to restore on another phone. Only included data is replaced; other data is kept.</string>
-    <string name="backup_scope_astrbot">AstrBot data</string>
+    <string name="backup_scope_astrbot">Hermes data</string>
     <string name="backup_scope_astrbot_hint">Settings, databases, plugins, personas and other data</string>
 
 
@@ -30,18 +30,18 @@
     <string name="upstream_newer">Installed %1$s %2$s is newer than the latest official stable release.</string>
     <string name="upstream_error">Could not fetch the official release. Check your network and retry later. GitHub may have temporarily rate-limited requests.</string>
     <string name="upstream_invalid">Unsupported official release version, files or format. The installed program was kept.</string>
-    <string name="upstream_no_stable">No supported stable version was found in recent official releases. Try again later. Your installed AstrBot was kept.</string>
+    <string name="upstream_no_stable">No supported stable version was found in recent official releases. Try again later. Your installed Hermes was kept.</string>
     <string name="upstream_downloading">Downloading %1$s: %2$d / %3$d MB</string>
     <string name="upstream_preparing">Preparing official %1$s update…</string>
     <string name="upstream_verifying">Verifying official update files…</string>
-    <string name="upstream_dependency_check">Checking Python dependencies required by the new AstrBot…</string>
-    <string name="upstream_dependency_error">The new AstrBot requires Python dependencies this runtime does not satisfy. The program was kept. Update the runtime first; see runtime logs for details.</string>
+    <string name="upstream_dependency_check">Checking Python dependencies required by the new Hermes…</string>
+    <string name="upstream_dependency_error">The new Hermes requires Python dependencies this runtime does not satisfy. The program was kept. Update the runtime first; see runtime logs for details.</string>
     <string name="upstream_flow_hint">Download from official GitHub, check, back up and update. Installation pauses services and closes terminals, then restores the previous service state. Restart terminal commands manually. Failed service checks restore the old program and data; upstream releases still require local compatibility checks.</string>
     <string name="upstream_download_install">Download and update</string>
     <string name="upstream_check_hint">Check the latest stable release directly on official GitHub</string>
     <string name="upstream_download_failed">Official download interrupted or verification failed. Retry; the installed program was kept.</string>
     <string name="upstream_downloading_unknown">Downloading %1$s: %2$d MB received (total size unavailable)</string>
     <string name="upstream_size_unknown">Size available during download</string>
-    <string name="upstream_migration_error">The new AstrBot migration implementation is not supported yet. The installed program was preserved. Update the manager before retrying.</string>
+    <string name="upstream_migration_error">The new Hermes migration implementation is not supported yet. The installed program was preserved. Update the manager before retrying.</string>
     <string name="backup_no_selected_data">No selected data was found. Configure the component first or choose other contents.</string>
 </resources>

@@ -18,7 +18,7 @@
     <string name="problem_runtime_type">环境记录类型</string>
     <string name="problem_bundled_type">内置资源类型</string>
     <string name="problem_architecture">处理器架构</string>
-    <string name="problem_astrbot_record">AstrBot 版本记录与程序</string>
+    <string name="problem_astrbot_record">Hermes 版本记录与程序</string>
     <string name="problem_unrecognized">无法识别</string>
     <string name="problem_readable_record">完整且可读取的版本记录</string>
     <string name="problem_version_record_unreadable">无法读取版本记录：%1$s。请检查环境并分享诊断，以确认缺失或读取失败的原因。</string>
