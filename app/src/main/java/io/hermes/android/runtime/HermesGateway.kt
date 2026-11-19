@@ -6,6 +6,7 @@ import io.hermes.android.R
 import kotlinx.coroutines.*
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.update
+import java.io.DataOutputStream
 import java.io.File
 import java.util.concurrent.TimeUnit
 
@@ -17,12 +18,14 @@ data class HermesGatewayState(
 )
 
 /**
- * Hermes 网关引擎（首页"启动/停止 hermes 网关"按钮）。
+ * Hermes 引擎（首页"启动/停止 hermes 网关"按钮）。
  *
- * 只管理 `hermes gateway run`（消息平台网关：Telegram/Discord 等），
- * 官方推荐 Termux/WSL/Docker 用 run 前台运行。进程由 App 前台服务持有，
- * 停止时只销毁本 App 拉起的进程，不影响用户在终端手动启动的会话。
+ * "启动"执行裸 `hermes` 命令——它作为 gateway client 连上后台网关并进入交互式
+ * 对话 TUI（`hermes gateway run` 只是纯后台网关，不会进对话）。TUI 需要 PTY，
+ * 因此用 terminalProcessBuilder 而非普通管道。进程由 App 前台服务持有，
+ * 停止时只管理本 App 拉起的进程，不影响用户在终端手动启动的会话。
  *
+ * "停止"必须优雅关闭：先 /exit 退出对话，再 Ctrl+C 关网关，最后 SIGTERM 兜底。
  * dashboard（网页端 9119）不在此常驻——由 HermesWebActivity 打开网页时按需拉起。
  */
 object HermesGateway {
@@ -67,8 +70,10 @@ object HermesGateway {
         state.value = HermesGatewayState(busy = true, running = true)
         try {
             check(isConfigured(context)) { AppText.get(R.string.hermes_not_configured) }
-            val owned = BootstrapRuntime(context).processBuilder("/bin/bash", "-lc",
-                "${hermesEnv()}\nexec hermes gateway run").start()
+            // 用裸 `hermes` 进入交互式对话 TUI（用户要求的启动行为）；TUI 需 PTY，
+            // 用 terminalProcessBuilder 挂 libterminal-runner.so 提供伪终端。
+            val owned = BootstrapRuntime(context).terminalProcessBuilder(80, 24, "/bin/bash", "-lc",
+                "${hermesEnv()}\nexec hermes").start()
             gatewayProcess = owned
             setDesired(context, true)
             state.update { it.copy(busy = false, active = true, running = true, error = null) }
@@ -89,11 +94,11 @@ object HermesGateway {
     suspend fun stop(context: Context) = withContext(NonCancellable + Dispatchers.IO) {
         state.update { it.copy(busy = true) }
         monitor?.cancelAndJoin(); monitor = null
-        // Hermes 前台停在交互式对话里：先 /exit 退出对话，再 Ctrl+C 关网关，最后兜底 SIGTERM。
+        // 裸 hermes TUI 停在交互式对话里：先 /exit 退出对话，再 Ctrl+C 关网关，最后兜底 SIGTERM。
         gracefulStop(gatewayProcess)
         gatewayProcess = null
-        // 网页端是 gateway 打开时按需拉起的，一起停掉
-        gracefulStop(dashboardProcess)
+        // 网页端是普通管道进程（非 PTY、无 terminal runner），直接销毁即可
+        destroy(dashboardProcess)
         dashboardProcess = null
         setDesired(context, false)
         state.update { it.copy(busy = false, active = false, running = false) }
@@ -101,20 +106,27 @@ object HermesGateway {
     }
 
     /**
-     * 优雅停止：hermes 的交互式 TUI 需要先 /exit 关闭对话，再 Ctrl+C（0x03）中断，
-     * 直接 destroy()（SIGTERM）虽然 TUI 有 handler，但跳过对话关闭可能留下后台任务。
-     * 管道 stdin 上 Ctrl+C 不会触发内核 SIGINT，需直接写 0x03 字节让 prompt_toolkit 处理。
+     * 优雅停止裸 hermes TUI：先 /exit 关闭对话，再 Ctrl+C 关网关，最后 SIGTERM 兜底。
+     *
+     * 关键：该进程由 terminalProcessBuilder 启动，stdin 走 libterminal-runner.so 的
+     * 帧协议 [type=0][int32 长度][字节]（见 native/terminal_runner.c:95-103），
+     * 直接写裸字节会被当成帧头误解析。必须用 DataOutputStream 按帧写入：
+     *  - /exit\n 作为 type=0 数据帧 → runner 写入 PTY master → TUI process_command 退出对话
+     *  - Ctrl+C(0x03) 作为 type=0 数据帧 → PTY 的 VINTR → 内核给前台进程组发 SIGINT
      */
     private fun gracefulStop(proc: Process?) {
         if (proc == null) return
         try {
             if (proc.isAlive) {
-                val out = runCatching { proc.outputStream }.getOrNull()
+                val stream = DataOutputStream(proc.outputStream)
+                fun frame(bytes: ByteArray) {
+                    stream.writeByte(0); stream.writeInt(bytes.size); stream.write(bytes); stream.flush()
+                }
                 // 1) /exit 退出对话（TUI process_command -> _should_exit -> app.exit）
-                out?.let { runCatching { it.write("/exit\n".toByteArray()); it.flush() } }
+                runCatching { frame("/exit\n".toByteArray()) }
                 if (!proc.waitFor(3, TimeUnit.SECONDS) && proc.isAlive) {
-                    // 2) Ctrl+C（0x03）关网关；管道上写字节由 prompt_toolkit 解释为中断
-                    out?.let { runCatching { it.write(3); it.flush() } }
+                    // 2) Ctrl+C → PTY VINTR → SIGINT 关网关
+                    runCatching { frame(byteArrayOf(3)) }
                     if (!proc.waitFor(3, TimeUnit.SECONDS) && proc.isAlive) {
                         // 3) 兜底：SIGTERM -> SIGKILL
                         destroy(proc)
