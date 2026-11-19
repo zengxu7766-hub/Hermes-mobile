@@ -16,6 +16,8 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.hermes.android.runtime.GuestFileManager
 import io.hermes.android.runtime.HermesGateway
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.GlobalScope
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 /** 沙箱文件管理器：浏览 guest Ubuntu 内文件，点击文本文件查看/编辑。 */

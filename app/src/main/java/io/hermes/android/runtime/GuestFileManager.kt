@@ -28,13 +28,12 @@ object GuestFileManager {
     /** 列出目录。每行格式：d|f + TAB + size + TAB + name。 */
     suspend fun list(context: Context, dir: String): Result = withContext(Dispatchers.IO) {
         val safe = if (dir.isEmpty()) "/" else dir
-        // 注意：三引号字符串内所有 shell 变量必须写成 \$，否则被 Kotlin 当模板插值导致编译失败。
+        // 用 find -printf 输出「类型 TAB 大小 TAB 名称」，完全不含 shell 变量（$），
+        // 避免 Kotlin 三引号字符串把 $f 当模板插值（三引号里 \ 不是转义符，\$ 无效）。
+        // \t / \n 由 find 自己解释成制表符/换行，Kotlin 原样传递即可。
         val script = """
             cd ${q(safe)} 2>/dev/null || { echo "__ERR__cannot open"; exit 1; }
-            for f in * .[!.]* ..?*; do
-              [ -e "\$f" ] || continue
-              if [ -d "\$f" ]; then echo "d	0	\$f"; else echo "f	\$(stat -c %s "\$f" 2>/dev/null || echo 0)	\$f"; fi
-            done
+            find . -maxdepth 1 -mindepth 1 -printf '%y\t%s\t%f\n' 2>/dev/null
         """.trimIndent()
         exec(context, script).let { r ->
             Result(r.ok, r.output.lines().filter { it.isNotEmpty() && it != "__ERR__cannot open" }
