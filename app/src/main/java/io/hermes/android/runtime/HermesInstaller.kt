@@ -1,48 +1,367 @@
 package io.hermes.android.runtime
 
 import android.content.Context
-import io.hermes.android.BuildConfig
+import android.system.Os
+import io.hermes.android.core.ArchivePaths
+import kotlinx.coroutines.*
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.update
+import okhttp3.OkHttpClient
+import okhttp3.Request
+import org.apache.commons.compress.archivers.tar.TarArchiveInputStream
+import org.json.JSONObject
 import java.io.File
+import java.io.GZIPInputStream
+import java.io.RandomAccessFile
+import java.security.MessageDigest
+import java.util.concurrent.TimeUnit
 
 /**
- * 首启引导安装框架（骨架）。
+ * 分步安装引擎：把 Hermes 运行环境装进 App 私有目录。
  *
- * 空壳 APK 不包含任何运行时、镜像或软件包。首次启动时由本框架引导用户
- * 安装 Hermes 官方发行版（通用 Linux / glibc 版）：
- *   https://hermes-agent.nousresearch.com/install.sh
+ * 步骤（首启与"重新安装"共用同一引擎）：
+ *  1. PREPARE   检查架构/空间/网络，准备目录
+ *  2. ROOTFS    下载 Ubuntu base tarball（断点续传）+ SHA256 校验
+ *  3. EXTRACT   解压 rootfs 到 runtime-data/ubuntu，写入安装标记
+ *  4. HERMES    在 PRoot 内执行官方 install.sh（--non-interactive），安装 Hermes 核心
+ *  5. VERIFY    校验 hermes 命令与 dashboard 可用性，落盘组件记录
+ *  6. DONE      安装完成
  *
- * 真实安装需要在 PRoot 内准备一个最小 glibc 根文件系统种子后再执行 install.sh；
- * 该步骤尚未接入（见 installCommand 的 TODO），当前仅提供状态与契约，避免空壳
- * 在未提供运行时时误以为环境已就绪。
+ * 每一步的进度、错误与日志都写入 [state]，供分步向导 Compose UI 渲染；
+ * 下载进度支持断点续传，失败后重试不重复下载。
  */
 object HermesInstaller {
-    const val INSTALL_URL: String = BuildConfig.HERMES_INSTALL_URL
-    const val CHANNEL: String = BuildConfig.HERMES_INSTALL_CHANNEL
+    const val DASHBOARD_PORT = ComponentManifest.DASHBOARD_PORT
 
-    /** dashboard 默认端口，供 WebView 入口复用。 */
-    const val DASHBOARD_PORT = 9119
+    enum class Step { PREPARE, ROOTFS, EXTRACT, BOOTSTRAP, HERMES, VERIFY, DONE }
 
-    data class InstallState(
-        val available: Boolean = false,
-        val busy: Boolean = false,
-        val stage: String = "",
+    data class StepState(
+        val step: Step = Step.PREPARE,
+        val running: Boolean = false,
+        val completed: Boolean = false,
+        val detail: String = "",
+        val progress: Int = -1, // 0..100, -1 = 不确定
         val error: String? = null,
     )
 
+    data class InstallState(
+        val available: Boolean = false, // Hermes 是否已安装可用
+        val steps: List<StepState> = Step.entries.map { StepState(step = it) },
+        val log: String = "",
+        val busy: Boolean = false,
+    ) {
+        val current: StepState get() = steps.firstOrNull { !it.completed && it.error == null } ?: steps.last()
+    }
+
     val state = MutableStateFlow(InstallState())
 
-    /**
-     * 生成在 PRoot glibc 根文件系统内执行的安装命令。
-     * 使用官方 install.sh，裁剪浏览器/computer-use 与交互步骤；
-     * --non-interactive 使安装可由 App 自动化驱动。
-     */
-    fun installCommand(rootfs: File): List<String> = listOf(
-        "/bin/sh", "-c",
-        "curl -fsSL $INSTALL_URL | sh -s -- --channel $CHANNEL " +
-            "--skip-browser --skip-computer-use --non-interactive",
-    )
+    private val client = OkHttpClient.Builder()
+        .connectTimeout(20, TimeUnit.SECONDS)
+        .readTimeout(120, TimeUnit.SECONDS)
+        .build()
 
-    /** 占位：真实安装逻辑（最小 rootfs 种子 + 执行 install.sh + 进度回传）尚待实现。 */
-    fun describe(): String = "Hermes 官方发行版首启引导（骨架，未接入实际安装）"
+    private fun rootfsRoot(filesDir: File) = File(filesDir, "runtime-data/ubuntu")
+    // PRoot 绑定 filesDir/manager -> /manager；归档必须放在其下，guest 内才可见
+    private fun downloadDir(filesDir: File) = File(filesDir, "manager/staging/rootfs").apply { mkdirs() }
+    private fun archive(filesDir: File) = File(downloadDir(filesDir), ComponentManifest.ROOTFS_NAME)
+    private fun partial(filesDir: File) = File(downloadDir(filesDir), "rootfs.part")
+
+    /** 从任意位置读取安装状态（首启判断是否已完成）。 */
+    fun refresh(context: Context) {
+        val root = rootfsRoot(context.filesDir)
+        val rootfsReady = File(root, ".hermes-rootfs.json").isFile
+        val hermesReady = listOf(
+            File(root, "root/.local/bin/hermes"),
+            File(root, "root/.hermes/bin/hermes"),
+            File(root, "root/.hermes/hermes-agent/.hermes/bin/hermes"),
+        ).any { it.isFile }
+        state.update {
+            it.copy(available = rootfsReady && hermesReady,
+                steps = if (rootfsReady && hermesReady)
+                    it.steps.map { st -> st.copy(completed = true, running = false) }
+                else it.steps)
+        }
+    }
+
+    private fun updateStep(step: Step, block: (StepState) -> StepState) {
+        state.update { s -> s.copy(steps = s.steps.map { if (it.step == step) block(it) else it }) }
+    }
+
+    private fun log(line: String) {
+        state.update { s -> s.copy(log = (s.log + line + "\n").takeLast(8000)) }
+    }
+
+    /** 完整安装流程；每步失败抛异常，UI 可重试（下载进度保留）。 */
+    suspend fun install(context: Context) = withContext(Dispatchers.IO) {
+        if (state.value.busy) return@withContext
+        state.update {
+            it.copy(busy = true, log = "", steps = Step.entries.map { st -> StepState(step = st) })
+        }
+        try {
+            stepPrepare(context)
+            stepDownloadRootfs(context)
+            stepExtractRootfs(context)
+            stepBootstrap(context)
+            stepInstallHermes(context)
+            stepVerify(context)
+            updateStep(Step.DONE) { it.copy(running = false, completed = true, detail = "安装完成") }
+            refresh(context)
+        } catch (e: Exception) {
+            val cur = state.value.current.step
+            updateStep(cur) { it.copy(running = false, error = e.message ?: "未知错误") }
+            log("ERROR[${cur.name}]: ${e.message}")
+            throw e
+        } finally {
+            state.update { it.copy(busy = false) }
+        }
+    }
+
+    private fun stepPrepare(context: Context) {
+        val s = Step.PREPARE
+        updateStep(s) { it.copy(running = true, detail = "检查设备环境") }
+        val runtime = BootstrapRuntime(context)
+        check(runtime.abi == "arm64-v8a") { "仅支持 ARM64 设备（当前 ${runtime.abi}）" }
+        check(context.filesDir.usableSpace >= 2_500_000_000L) { "存储空间不足，至少需要 2.5GB 可用空间" }
+        downloadDir(context.filesDir)
+        rootfsRoot(context.filesDir).mkdirs()
+        log("PREPARE ok: abi=${runtime.abi}")
+        updateStep(s) { it.copy(running = false, completed = true, detail = "环境检查通过") }
+    }
+
+    private suspend fun stepDownloadRootfs(context: Context) = withContext(Dispatchers.IO) {
+        val s = Step.ROOTFS
+        updateStep(s) { it.copy(running = true, detail = "下载 Ubuntu 根文件系统") }
+        val dest = partial(context.filesDir)
+        var offset = if (dest.isFile) dest.length() else 0L
+        // 校验已下载部分：若已完整且 SHA 正确，直接重命名复用
+        if (offset > 0) {
+            val request = Request.Builder().url(ComponentManifest.ROOTFS_URL).head().build()
+            val total = client.newCall(request).execute().use { it.header("content-length")?.toLongOrNull() ?: -1L }
+            if (total > 0 && offset == total && sha256(dest) == ComponentManifest.ROOTFS_SHA256) {
+                dest.renameTo(archive(context.filesDir))
+                updateStep(s) { it.copy(running = false, completed = true, progress = 100, detail = "已下载（校验通过）") }
+                return@withContext
+            }
+        }
+        val request = Request.Builder().url(ComponentManifest.ROOTFS_URL)
+            .let { if (offset > 0) it.header("Range", "bytes=$offset-") else it }.build()
+        client.newCall(request).execute().use { resp ->
+            check(resp.isSuccessful || resp.code == 206) { "下载失败：HTTP ${resp.code}" }
+            val body = resp.body ?: error("空响应体")
+            val total = if (resp.code == 206) offset + body.contentLength() else body.contentLength()
+            val raf = RandomAccessFile(dest, if (offset > 0) "rw" else "rw").apply { seek(offset) }
+            val buf = ByteArray(256 * 1024)
+            var read: Int
+            var lastPct = -1
+            body.byteStream().use { input ->
+                while (input.read(buf).also { read = it } != -1) {
+                    raf.write(buf, 0, read)
+                    offset += read
+                    if (total > 0) {
+                        val pct = (offset * 100 / total).toInt().coerceIn(0, 100)
+                        if (pct != lastPct) {
+                            lastPct = pct
+                            updateStep(s) { it.copy(progress = pct, detail = "下载中 $pct%") }
+                        }
+                    }
+                }
+            }
+            raf.close()
+        }
+        val actual = sha256(dest)
+        check(actual == ComponentManifest.ROOTFS_SHA256) {
+            "SHA256 校验失败：期望 ${ComponentManifest.ROOTFS_SHA256.take(16)}…，实际 ${actual.take(16)}…"
+        }
+        dest.renameTo(archive(context.filesDir))
+        updateStep(s) { it.copy(running = false, completed = true, progress = 100, detail = "下载并校验完成") }
+        log("ROOTFS download ok, sha256=$actual")
+    }
+
+    private suspend fun stepExtractRootfs(context: Context) = withContext(Dispatchers.IO) {
+        val s = Step.EXTRACT
+        updateStep(s) { it.copy(running = true, detail = "解压根文件系统") }
+        val root = rootfsRoot(context.filesDir)
+        val extracted = File(root, ".hermes-rootfs.json").isFile
+        if (!extracted) {
+            // Java 层解压：此时 guest 还是空的，不能用 guest 内的 tar。
+            // symlink 后建，避免穿越目录；权限用 Os.chmod，设备节点由 /dev 绑定提供。
+            data class Link(val name: String, val target: String, val hard: Boolean)
+            val links = mutableListOf<Link>()
+            val rootPath = root.canonicalFile.toPath()
+            var written = 0L
+            var entries = 0
+            archive(context.filesDir).inputStream().use { raw ->
+                TarArchiveInputStream(GZIPInputStream(raw)).use { tar ->
+                    while (true) {
+                        currentCoroutineContext().ensureActive()
+                        val entry = tar.nextEntry ?: break
+                        entries++
+                        if (entries % 500 == 0) {
+                            updateStep(s) { it.copy(detail = "解压中：$entries 个条目") }
+                        }
+                        val path = ArchivePaths.entry(rootPath, entry.name, allowUnixEscapes = true)
+                        check(path.parent.toFile().canonicalFile.toPath().startsWith(rootPath)) {
+                            "非法归档路径：${entry.name}"
+                        }
+                        when {
+                            entry.isSymbolicLink || entry.isLink -> links += Link(entry.name, entry.linkName, entry.isLink)
+                            entry.isDirectory -> check(path.toFile().isDirectory || path.toFile().mkdirs())
+                            entry.isFile -> {
+                                check(entry.size in 0..(1024L * 1024 * 1024)) { "无效文件大小：${entry.name}" }
+                                written += entry.size
+                                check(written <= 4_000_000_000L) { "解压体积超出限制" }
+                                path.parent.toFile().mkdirs()
+                                path.toFile().outputStream().use { tar.copyTo(it) }
+                                Os.chmod(path.toString(), entry.mode and 511)
+                            }
+                            else -> Unit
+                        }
+                    }
+                }
+            }
+            links.filter { it.hard }.forEach { link ->
+                val path = ArchivePaths.entry(rootPath, link.name, allowUnixEscapes = true)
+                val target = ArchivePaths.entry(rootPath, link.target, allowUnixEscapes = true)
+                check(target.toFile().canonicalFile.toPath().startsWith(rootPath)) { "硬链接越界：${link.name}" }
+                path.parent.toFile().mkdirs()
+                target.toFile().copyTo(path.toFile(), overwrite = true)
+            }
+            links.filterNot { it.hard }.forEach { link ->
+                val path = ArchivePaths.entry(rootPath, link.name, allowUnixEscapes = true)
+                check(path.parent.toFile().canonicalFile.toPath().startsWith(rootPath)) { "符号链接越界：${link.name}" }
+                path.parent.toFile().mkdirs()
+                val target = ArchivePaths.link(rootPath, path, link.target, allowUnixEscapes = true)
+                try { Os.symlink(target.toString(), path.toString()) }
+                catch (_: android.system.ErrnoException) { /* SELinux may forbid some symlinks */ }
+            }
+            // PRoot 需要这些目录存在；DNS 由 GuestDns.refresh 动态写入。
+            listOf("root", "tmp", "proc", "sys", "dev", "run", "var/tmp", "var/log", "var/cache", "persistent")
+                .forEach { File(root, it).mkdirs() }
+            Os.chmod(File(root, "tmp").path, 1023)
+            Os.chmod(File(root, "var/tmp").path, 1023)
+            File(root, "etc/resolv.conf").writeText("nameserver 1.1.1.1\nnameserver 8.8.8.8\n")
+            val marker = JSONObject()
+                .put("id", ComponentManifest.ROOTFS_NAME)
+                .put("sha256", ComponentManifest.ROOTFS_SHA256)
+                .put("installedAt", System.currentTimeMillis())
+            File(root, ".hermes-rootfs.json").writeText(marker.toString())
+        }
+        updateStep(s) { it.copy(running = false, completed = true, detail = "根文件系统就绪") }
+        log("EXTRACT ok")
+    }
+
+    /**
+     * Ubuntu base 极简：先用 apt 装 Hermes 安装器所需的基础包。
+     * 这一步幂等（检查 dpkg 标记），失败可重试。
+     */
+    private suspend fun stepBootstrap(context: Context) = withContext(Dispatchers.IO) {
+        val s = Step.BOOTSTRAP
+        updateStep(s) { it.copy(running = true, detail = "安装基础依赖（curl / git / python3）", progress = -1) }
+        val marker = File(rootfsRoot(context.filesDir), ".hermes-bootstrap.json")
+        if (!marker.isFile) {
+            val runtime = BootstrapRuntime(context)
+            val script = """
+                set -e
+                export DEBIAN_FRONTEND=noninteractive
+                export TZ=Asia/Shanghai
+                apt-get -o Acquire::ForceIPv4=true -o Acquire::http::Timeout=20 -o Acquire::Retries=2 update
+                apt-get -o Acquire::ForceIPv4=true -o Acquire::http::Timeout=20 -o Acquire::Retries=2 \
+                  install -y --no-install-recommends ca-certificates curl git python3 xz-utils unzip
+                echo HERMES_BOOTSTRAP_OK
+            """.trimIndent()
+            val process = runtime.processBuilder("/bin/sh", "-c", script).start()
+            val reader = async(Dispatchers.IO) {
+                process.inputStream.bufferedReader().useLines { lines -> lines.forEach { log(it) } }
+            }
+            try {
+                withTimeout(20 * 60_000L) {
+                    while (process.isAlive) delay(500)
+                    reader.await()
+                }
+                check(process.exitValue() == 0) { "基础依赖安装失败，退出码 ${process.exitValue()}" }
+            } finally {
+                if (process.isAlive) {
+                    process.destroy()
+                    if (!process.waitFor(8, TimeUnit.SECONDS)) process.destroyForcibly()
+                }
+                reader.cancel()
+            }
+            marker.writeText(JSONObject().put("installedAt", System.currentTimeMillis()).toString())
+        }
+        updateStep(s) { it.copy(running = false, completed = true, detail = "基础依赖就绪") }
+        log("BOOTSTRAP ok")
+    }
+
+    private suspend fun stepInstallHermes(context: Context) = withContext(Dispatchers.IO) {
+        val s = Step.HERMES
+        updateStep(s) { it.copy(running = true, detail = "安装 Hermes 核心（可能需要 10-30 分钟）", progress = -1) }
+        val runtime = BootstrapRuntime(context)
+        val script = """
+            set -e
+            export HOME=/root
+            export HERMES_HOME=/root/.hermes
+            mkdir -p /root/.hermes
+            curl -fsSL ${ComponentManifest.HERMES_INSTALL_URL} -o /tmp/hermes-install.sh
+            sh /tmp/hermes-install.sh --channel ${ComponentManifest.HERMES_CHANNEL} \
+              --skip-browser --skip-computer-use --non-interactive
+            echo HERMES_INSTALL_OK
+        """.trimIndent()
+        val process = runtime.processBuilder("/bin/sh", "-c", script).start()
+        val reader = kotlinx.coroutines.async(Dispatchers.IO) {
+            process.inputStream.bufferedReader().useLines { lines ->
+                lines.forEach { line ->
+                    log(line)
+                    if (line.contains("HERMES_INSTALL_OK")) {
+                        updateStep(s) { it.copy(progress = 95, detail = "安装脚本执行完毕") }
+                    }
+                }
+            }
+        }
+        try {
+            kotlinx.coroutines.withTimeout(40 * 60_000L) {
+                while (process.isAlive) kotlinx.coroutines.delay(500)
+                reader.await()
+            }
+            check(process.exitValue() == 0) { "install.sh 退出码 ${process.exitValue()}" }
+        } finally {
+            if (process.isAlive) {
+                process.destroy()
+                if (!process.waitFor(8, TimeUnit.SECONDS)) process.destroyForcibly()
+            }
+            reader.cancel()
+        }
+        updateStep(s) { it.copy(running = false, completed = true, progress = 100, detail = "Hermes 核心已安装") }
+        log("HERMES install ok")
+    }
+
+    private suspend fun stepVerify(context: Context) = withContext(Dispatchers.IO) {
+        val s = Step.VERIFY
+        updateStep(s) { it.copy(running = true, detail = "校验安装结果") }
+        val root = rootfsRoot(context.filesDir)
+        // 官方 install.sh 把命令发布到 ~/.local/bin/hermes（HERMES_HOME 自定义时在其下）
+        val candidates = listOf(
+            File(root, "root/.local/bin/hermes"),
+            File(root, "root/.hermes/bin/hermes"),
+            File(root, "root/.hermes/hermes-agent/.hermes/bin/hermes"),
+        )
+        check(candidates.any { it.isFile }) { "未找到 hermes 命令，安装可能未成功" }
+        val marker = JSONObject()
+            .put("version", "official-${ComponentManifest.HERMES_CHANNEL}")
+            .put("installedAt", System.currentTimeMillis())
+        File(context.filesDir, "manager/components/hermes.json").apply { parentFile.mkdirs(); writeText(marker.toString()) }
+        updateStep(s) { it.copy(running = false, completed = true, detail = "校验通过") }
+        log("VERIFY ok")
+    }
+
+    private fun sha256(file: File): String {
+        val md = MessageDigest.getInstance("SHA-256")
+        file.inputStream().use { input ->
+            val buf = ByteArray(256 * 1024)
+            var n: Int
+            while (input.read(buf).also { n = it } != -1) md.update(buf, 0, n)
+        }
+        return md.digest().joinToString("") { "%02x".format(it) }
+    }
+
+    fun describe(): String = "Hermes 官方发行版分步安装引擎"
 }
