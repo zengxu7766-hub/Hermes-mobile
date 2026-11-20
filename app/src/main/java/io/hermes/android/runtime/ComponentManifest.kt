@@ -17,14 +17,15 @@ object ComponentManifest {
     const val DASHBOARD_PORT = 9119
 
     /**
-     * Ubuntu 26.04 LTS 最小根文件系统（官方 cdimage，arm64）。
-     * 与 Complete Linux Installer 在同类 Android 设备上验证通过的版本一致。
+     * Ubuntu 26.04.1 LTS 最小根文件系统（官方 cdimage，arm64）。
+     * 26.04.1 是 26.04 LTS 系列的最新维护版（2026-08 发布，含安全更新），跟随官方当前发行版。
+     * URL/SHA256/BYTES 均取自官方 cdimage 的 SHA256SUMS 与 Content-Length。
      */
     const val ROOTFS_URL =
-        "https://cdimage.ubuntu.com/ubuntu-base/releases/26.04/release/ubuntu-base-26.04-base-arm64.tar.gz"
-    const val ROOTFS_SHA256 = "b2b46a37324ea1954e93f293fe6d7c2241daf2fc298c4022e6e4caceeed74cab"
-    const val ROOTFS_NAME = "ubuntu-base-26.04-base-arm64.tar.gz"
-    const val ROOTFS_BYTES = 35_094_845L // 官方 Content-Length
+        "https://cdimage.ubuntu.com/ubuntu-base/releases/26.04/release/ubuntu-base-26.04.1-base-arm64.tar.gz"
+    const val ROOTFS_SHA256 = "5a1906794ced63a71a8119c3f211ef5f0bbe0a243001b4bbd41fdf80c5b219fd"
+    const val ROOTFS_NAME = "ubuntu-base-26.04.1-base-arm64.tar.gz"
+    const val ROOTFS_BYTES = 35_092_106L // 官方 Content-Length
 
     /** apt 源 codename（Ubuntu 26.04 = resolute），ARM 用 ports 源。 */
     const val APT_CODENAME = "resolute"
