@@ -87,7 +87,7 @@ object HermesUpdater {
             val line = output.lineSequence().firstOrNull { it.startsWith("$key=") } ?: return null
             return line.removePrefix("$key=").trim().ifBlank { null }
         }
-        return EnvironmentVersions(
+        return@withContext EnvironmentVersions(
             ubuntu = extract("UBUNTU"),
             node = extract("NODE"),
             python = extract("PYTHON"),
