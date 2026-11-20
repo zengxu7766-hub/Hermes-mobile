@@ -67,6 +67,11 @@ object HermesGateway {
         state.value = HermesGatewayState(busy = true, running = true)
         try {
             check(isConfigured(context)) { AppText.get(R.string.hermes_not_configured) }
+            // 启动前先清理残留：App 重启或多次点启动会累积多个网关/dashboard 进程（pidfile 只记
+            // 最后一个），这里先全部清掉，保证每次从干净状态启动，避免重复进程导致停止失效。
+            killAllGatewayProcesses(context)
+            destroy(gatewayProcess); gatewayProcess = null
+            destroy(dashboardProcess); dashboardProcess = null
             // 启动纯后台网关（非交互式对话），普通管道进程即可，无需 PTY。
             // exec 前把 shell 的 PID 记下——exec 不 fork，该 PID 即 hermes 主进程，
             // 供停止按钮发送 Ctrl+C（SIGINT）精确定位。
@@ -97,58 +102,71 @@ object HermesGateway {
         }
     }
 
-    suspend fun stop(context: Context) = withContext(NonCancellable + Dispatchers.IO) {
-        state.update { it.copy(busy = true) }
-        monitor?.cancelAndJoin(); monitor = null
-
-        // 停止网关：对齐 Hermes 官方约定的完整闭环（见网关停止讨论）——
-        //  1. 优先读官方 $HERMES_HOME/gateway.pid（JSON，含 pid），后备读本 App 的 /tmp/hermes-gw.pid；
-        //  2. 校验 pid 对应的进程确实是 hermes gateway（读 /proc/<pid>/cmdline），防止 pid 复用误杀；
-        //  3. SIGTERM → 等 6 秒 → 未死则 SIGKILL → 复查进程是否真的消失；
-        //  4. 用退出码 0（已停）/1（失败）反馈，UI 不再"显示失败但其实已停"。
-        // 脚本 Base64 传入 guest 执行。用 § 作为 shell $ 的占位符，最后统一替换，
-        // 彻底规避 raw string 里 $ 被 Kotlin 当模板插值（raw string 里 \$ 不转义）。
+    /**
+     * 清理全部网关 + dashboard 进程（实测根因修复）。
+     * 旧逻辑只按 pidfile 里的单个 PID 停，但 proot 对 $$ 做了 PID 重映射（guest 视角 PID 与
+     * /proc 的宿主 PID 不在同一空间），且多次启动会累积多个网关/dashboard 进程——pidfile 只记
+     * 最后一个，其余漏网。改为遍历 /proc 按 cmdline 特征（gateway run / dashboard --host）
+     * 找出全部目标进程，先 TERM 全部（dashboard 先停，避免它自愈拉回网关），等 3 秒后存活的
+     * KILL 兜底，最后复查确实清空。只匹配这两个明确特征，终端里手动跑的交互式 hermes 不含它们，
+     * 不会被误杀。Base64 传脚本进 guest 执行；§ 作为 shell $ 占位符规避 raw string 插值。
+     * @return 是否确认全部清理干净。
+     */
+    private suspend fun killAllGatewayProcesses(context: Context): Boolean {
         val script = """
             export HOME=/root
             export HERMES_HOME=/root/.hermes
             export PATH=/root/.local/bin:/usr/local/bin:/usr/bin:/bin
-            PID=""
-            if [ -f "§HERMES_HOME/gateway.pid" ]; then
-              PID=§(python3 -c "import json;print(json.load(open('§HERMES_HOME/gateway.pid')).get('pid',''))" 2>/dev/null)
-            fi
-            if [ -z "§PID" ] && [ -f /tmp/hermes-gw.pid ]; then
-              PID=§(head -n1 /tmp/hermes-gw.pid | tr -dc '0-9')
-            fi
-            case "§PID" in ''|*[!0-9]*) echo "STOP_BAD_PID:§PID"; exit 1;; esac
-            CMDLINE=§(tr '\0' ' ' < /proc/§PID/cmdline 2>/dev/null)
-            case "§CMDLINE" in *hermes*gateway*) ;; *) echo "STOP_NOT_GATEWAY:§PID:§CMDLINE"; exit 1;; esac
-            kill -TERM "§PID" 2>/dev/null
-            i=0
-            while [ §i -lt 6 ]; do
-              kill -0 "§PID" 2>/dev/null || { echo "STOPPED_TERM:§PID"; rm -f /tmp/hermes-gw.pid; exit 0; }
-              i=§((i+1)); sleep 1
+            collect_pids() {
+              GW=""; DASH=""
+              for p in /proc/[0-9]*; do
+                pid=§{p##*/}
+                cmd=§(tr '\0' ' ' < "§p/cmdline" 2>/dev/null) || continue
+                case "§cmd" in
+                  *"gateway run"*) GW="§GW §pid";;
+                  *"dashboard --host"*) DASH="§DASH §pid";;
+                esac
+              done
+            }
+            collect_pids
+            for p in §DASH; do kill -TERM "§p" 2>/dev/null; done
+            for p in §GW; do kill -TERM "§p" 2>/dev/null; done
+            sleep 3
+            for p in §DASH §GW; do
+              if kill -0 "§p" 2>/dev/null; then kill -KILL "§p" 2>/dev/null; fi
             done
-            kill -KILL "§PID" 2>/dev/null
             sleep 1
-            if kill -0 "§PID" 2>/dev/null; then echo "STOP_FAILED:§PID"; exit 1; fi
-            echo "STOPPED_KILL:§PID"; rm -f /tmp/hermes-gw.pid; exit 0
+            collect_pids
+            if [ -n "§GW" ] || [ -n "§DASH" ]; then
+              echo "STOP_FAILED remaining GW=§GW DASH=§DASH"; exit 1
+            fi
+            rm -f /tmp/hermes-gw.pid "§HERMES_HOME/gateway.pid" 2>/dev/null
+            echo "STOPPED_ALL"
+            exit 0
         """.trimIndent().replace('§', '$')
         val b64 = android.util.Base64.encodeToString(script.toByteArray(Charsets.UTF_8), android.util.Base64.NO_WRAP)
-        var stopped = false
+        var cleaned = false
         runCatching {
             val proc = BootstrapRuntime(context).processBuilder("/bin/bash", "-lc",
                 "echo $b64 | base64 -d > /tmp/_hermes_stop.sh && bash /tmp/_hermes_stop.sh").start()
             val out = runCatching { proc.inputStream.bufferedReader().use { it.readText() } }.getOrDefault("")
             if (!proc.waitFor(15, TimeUnit.SECONDS)) proc.destroyForcibly()
-            stopped = proc.exitValue() == 0
+            cleaned = proc.exitValue() == 0
             RuntimeStore.log(context, LogCategory.RUNTIME).append("[gateway stop] ${out.trim()} exit=${proc.exitValue()}\n")
         }
+        return cleaned
+    }
+
+    suspend fun stop(context: Context) = withContext(NonCancellable + Dispatchers.IO) {
+        state.update { it.copy(busy = true) }
+        monitor?.cancelAndJoin(); monitor = null
+        val cleaned = killAllGatewayProcesses(context)
         // 兜底：清掉本 App 的进程句柄与 dashboard（它们不是网关主进程，独立处理）
         destroy(gatewayProcess); gatewayProcess = null
         destroy(dashboardProcess); dashboardProcess = null
         setDesired(context, false)
         state.update { it.copy(busy = false, active = false, running = false,
-            error = if (stopped) null else "网关停止可能未完全成功，请查看运行日志") }
+            error = if (cleaned) null else "网关停止可能未完全成功，请查看运行日志") }
         RuntimeStore.log(context, LogCategory.RUNTIME).append("Hermes gateway stop requested\n")
     }
 
@@ -162,9 +180,12 @@ object HermesGateway {
             RuntimeStore.log(context, LogCategory.RUNTIME)
                 .append("[gateway restart] exit=${runCatching { proc.exitValue() }.getOrDefault(-1)}\n")
         }
-        // 旧 run 进程若还活着，销毁后重新拉起，保持 App 的进程句柄与 desired 状态一致
+        // 清掉所有残留（含上面 restart 命令刚起的），再由 App 统一拉起唯一一个受控进程，
+        // 避免多次重启累积重复进程导致停止失效。
         monitor?.cancelAndJoin(); monitor = null
+        killAllGatewayProcesses(context)
         destroy(gatewayProcess); gatewayProcess = null
+        destroy(dashboardProcess); dashboardProcess = null
         setDesired(context, true)
         try {
             // 与 start() 一致：exec 前写 pidfile，保证重启后 Ctrl+C 仍能定位新进程
@@ -178,6 +199,12 @@ object HermesGateway {
                     lines.forEach { line -> log.append("[gateway] $line\n") }
                 }
                 if (gatewayProcess === owned) state.update { it.copy(active = false) }
+            }
+            // 与 start() 一致：重启后异步重新拉起 dashboard，保证网页端仍可用。
+            scope.launch(Dispatchers.IO) {
+                runCatching { ensureDashboard(context) }
+                    .onFailure { e -> RuntimeStore.log(context, LogCategory.RUNTIME)
+                        .append("[dashboard] 重启后拉起失败: " + (e.message ?: "未知错误") + "\n") }
             }
         } catch (e: Exception) {
             state.value = HermesGatewayState(error = e.message ?: "重启失败")
