@@ -17,6 +17,8 @@ import io.hermes.android.runtime.HermesGateway
 /** 简洁的 Hermes Web 管理后台（dashboard:9119）WebView 容器。 */
 class HermesWebActivity : LocalizedActivity() {
     private lateinit var webView: WebView
+    // 网页端固定深色背景，状态栏用浅色图标；覆盖基类默认的深色图标。
+    override val lightStatusIcons: Boolean get() = false
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
