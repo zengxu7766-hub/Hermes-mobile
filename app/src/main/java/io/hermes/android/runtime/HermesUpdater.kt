@@ -77,6 +77,11 @@ object HermesUpdater {
             for d in /manager/extensions/harness/program/node/bin /root/.local/bin /usr/local/bin; do
                 if [ -x "${'$'}d/node" ]; then NODE_BIN="${'$'}d"; break; fi
             done
+            # 兜底：常见安装目录浅层搜索（限深度，避免扫描整个 rootfs 拖慢探测）。
+            if [ -z "${'$'}NODE_BIN" ]; then
+                FOUND=${'$'}(find /manager /opt /usr/local /root/.nvm -maxdepth 6 -type f -name node -perm -u+x 2>/dev/null | head -1)
+                if [ -n "${'$'}FOUND" ]; then NODE_BIN=${'$'}(dirname "${'$'}FOUND"); fi
+            fi
             if [ -n "${'$'}NODE_BIN" ]; then export PATH="${'$'}NODE_BIN:${'$'}PATH"; fi
             echo '__HM_BEGIN__'
             echo "HERMES=${'$'}(hermes --version 2>/dev/null | head -1 || true)"
