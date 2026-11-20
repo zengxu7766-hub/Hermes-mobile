@@ -184,7 +184,10 @@ object HermesGateway {
         if (state.value.busy) return@withContext
         markBusy()
         try {
-            monitor?.cancelAndJoin(); monitor = null
+            // 关键：不能 cancelAndJoin 等待 monitor——它阻塞在读网关 stdout 上（网关活着流就不结束），
+            // join 会永远等下去，导致 stop 卡死、kill 脚本根本执行不到。
+            // 只发 cancel 信号不等待；先杀进程，stdout 关闭后 monitor 的 useLines 自然结束退出。
+            monitor?.cancel(); monitor = null
             val cleaned = killAllGatewayProcesses(context)
             destroy(gatewayProcess); gatewayProcess = null
             destroy(dashboardProcess); dashboardProcess = null
@@ -211,7 +214,8 @@ object HermesGateway {
                     .append("[gateway restart] exit=${runCatching { proc.exitValue() }.getOrDefault(-1)}\n")
             }
             // 清掉残留，再由 App 统一拉起唯一受控进程（保留信号 kill，官方 stop 在管道里失效）。
-            monitor?.cancelAndJoin(); monitor = null
+            // 同 stop：monitor 阻塞读 stdout，不能 join 等待，只 cancel 后先杀进程让它自然退出。
+            monitor?.cancel(); monitor = null
             killAllGatewayProcesses(context)
             destroy(gatewayProcess); gatewayProcess = null
             destroy(dashboardProcess); dashboardProcess = null
@@ -301,8 +305,9 @@ object HermesGateway {
 
     suspend fun close() {
         withContext(NonCancellable + Dispatchers.IO) {
-            monitor?.cancelAndJoin(); monitor = null
+            // 先停进程让 monitor 的 stdout 读取自然结束，只 cancel 不 join，避免阻塞退出。
             destroy(gatewayProcess); destroy(dashboardProcess)
+            monitor?.cancel(); monitor = null
             gatewayProcess = null; dashboardProcess = null
         }
         scope.cancel()
