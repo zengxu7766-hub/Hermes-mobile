@@ -94,6 +94,7 @@
     <string name="hermes_not_configured">Hermes is not configured yet. Run hermes setup in the terminal first.</string>
     <string name="hermes_dashboard_starting">Starting web UI, please wait…</string>
     <string name="hermes_dashboard_failed">Web UI start timed out. Check the runtime log.</string>
+    <string name="hermes_dashboard_not_running">Web UI is not running yet. Tap "Start gateway" first.</string>
     <string name="home_models">Models</string>
     <string name="home_plugins">Plugins</string>
     <string name="home_logs">Logs</string>

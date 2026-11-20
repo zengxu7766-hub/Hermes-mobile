@@ -240,16 +240,13 @@ class MainActivity : LocalizedActivity() {
             }
         }
         fun openDashboard() {
-            lifecycleScope.launch {
-                try {
-                    val ok = withContext(Dispatchers.IO) { HermesGateway.ensureDashboard(this@MainActivity) }
-                    if (ok) startActivity(Intent(this@MainActivity, HermesWebActivity::class.java)
-                        .putExtra("url", HermesGateway.DASHBOARD_URL))
-                    else showNotice("Hermes", AppText.get(R.string.hermes_dashboard_failed))
-                } catch (e: Exception) {
-                    showNotice("Hermes", e.message ?: AppText.get(R.string.hermes_not_configured))
-                }
+            // 只负责打开网页控制台；dashboard 服务由「启动网关」按钮负责拉起。
+            if (!HermesGateway.dashboardRunning()) {
+                showNotice("Hermes", AppText.get(R.string.hermes_dashboard_not_running))
+                return
             }
+            startActivity(Intent(this@MainActivity, HermesWebActivity::class.java)
+                .putExtra("url", HermesGateway.DASHBOARD_URL))
         }
         fun openLogs(category: LogCategory) {
             logService = category

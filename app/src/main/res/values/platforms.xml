@@ -94,6 +94,7 @@
     <string name="hermes_not_configured">Hermes 尚未完成初始化配置，请先在终端运行 hermes setup。</string>
     <string name="hermes_dashboard_starting">正在启动网页端，请稍候…</string>
     <string name="hermes_dashboard_failed">网页端启动超时，请查看运行日志。</string>
+    <string name="hermes_dashboard_not_running">网页端尚未启动，请先点「启动网关」。</string>
     <string name="home_models">模型配置</string>
     <string name="home_plugins">插件管理</string>
     <string name="home_logs">运行日志</string>

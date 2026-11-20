@@ -82,6 +82,14 @@ object HermesGateway {
                 }
                 if (gatewayProcess === owned) state.update { it.copy(active = false) }
             }
+            // 启动按钮同时拉起 dashboard（网页端 9119）：它与网关是两个独立进程。
+            // 异步启动，避免等待端口就绪（最多 20 秒）阻塞网关启动；ensureDashboard 内部
+            // 负责记录日志与端口探测，且会跳过已在运行的 dashboard，不会重复拉起。
+            scope.launch(Dispatchers.IO) {
+                runCatching { ensureDashboard(context) }
+                    .onFailure { e -> RuntimeStore.log(context, LogCategory.RUNTIME)
+                        .append("[dashboard] 启动失败: " + (e.message ?: "未知错误") + "\n") }
+            }
         } catch (e: Exception) {
             setDesired(context, false)
             state.value = HermesGatewayState(error = e.message ?: "启动失败")
@@ -175,6 +183,12 @@ object HermesGateway {
             state.value = HermesGatewayState(error = e.message ?: "重启失败")
             throw e
         }
+    }
+
+    /** 检测 dashboard（9119）是否已在运行：本 App 持有的进程存活，或端口可连接。不拉起服务。 */
+    fun dashboardRunning(): Boolean {
+        if (dashboardProcess?.isAlive == true) return true
+        return runCatching { java.net.Socket("127.0.0.1", 9119).use { true } }.getOrDefault(false)
     }
 
     /** 打开网页端时按需拉起 dashboard（若未运行）。返回是否可访问。 */
