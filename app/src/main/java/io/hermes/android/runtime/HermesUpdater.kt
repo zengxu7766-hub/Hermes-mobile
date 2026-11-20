@@ -72,17 +72,13 @@ object HermesUpdater {
         val script = """
             export HOME=/root
             export HERMES_HOME=/root/.hermes
-            # Node/npm/pnpm 装在 Harness 环境里，不在基础 PATH 中；先动态定位其 bin 目录。
-            NODE_BIN=""
-            for d in /manager/extensions/harness/program/node/bin /root/.local/bin /usr/local/bin; do
-                if [ -x "${'$'}d/node" ]; then NODE_BIN="${'$'}d"; break; fi
+            # Hermes 会把 node/npm/pnpm 下载到 /root/.hermes/tools/<name>-<ver>-linux-arm64/，
+            # 不在基础 PATH 中。用 glob 匹配这些目录（版本可变，不能写死），只加 Node 系工具，
+            # 不动 python（系统 python3 已可探测），避免把 python 版本改成 tools 版。
+            for d in /root/.hermes/tools/node-*/bin /root/.hermes/tools/npm-*/bin /root/.hermes/tools/pnpm-*; do
+                if [ -d "${'$'}d" ]; then PATH="${'$'}d:${'$'}PATH"; fi
             done
-            # 兜底：常见安装目录浅层搜索（限深度，避免扫描整个 rootfs 拖慢探测）。
-            if [ -z "${'$'}NODE_BIN" ]; then
-                FOUND=${'$'}(find /manager /opt /usr/local /root/.nvm -maxdepth 6 -type f -name node -perm -u+x 2>/dev/null | head -1)
-                if [ -n "${'$'}FOUND" ]; then NODE_BIN=${'$'}(dirname "${'$'}FOUND"); fi
-            fi
-            if [ -n "${'$'}NODE_BIN" ]; then export PATH="${'$'}NODE_BIN:${'$'}PATH"; fi
+            export PATH
             echo '__HM_BEGIN__'
             echo "HERMES=${'$'}(hermes --version 2>/dev/null | head -1 || true)"
             echo "UBUNTU=${'$'}(grep -E '^(PRETTY_NAME|VERSION_ID)=' /etc/os-release 2>/dev/null | sed 's/^[^=]*=//' | tr '\n' ' ' | xargs)"
