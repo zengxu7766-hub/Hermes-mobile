@@ -92,33 +92,56 @@ object HermesGateway {
     suspend fun stop(context: Context) = withContext(NonCancellable + Dispatchers.IO) {
         state.update { it.copy(busy = true) }
         monitor?.cancelAndJoin(); monitor = null
-        // "Ctrl+C"：向网关主进程发送 SIGINT（kill -INT），等价于终端里按 Ctrl+C。
-        // PID 由启动时写入的 /tmp/hermes-gw.pid 指定（guest /tmp 映射为宿主 rootfs/tmp）。
-        // 在 Kotlin 侧读 pidfile 再拼命令，避免 shell 的 $ 与 Kotlin 字符串模板冲突。
+
+        // 停止网关：对齐 Hermes 官方约定的完整闭环（见网关停止讨论）——
+        //  1. 优先读官方 $HERMES_HOME/gateway.pid（JSON，含 pid），后备读本 App 的 /tmp/hermes-gw.pid；
+        //  2. 校验 pid 对应的进程确实是 hermes gateway（读 /proc/<pid>/cmdline），防止 pid 复用误杀；
+        //  3. SIGTERM → 等 6 秒 → 未死则 SIGKILL → 复查进程是否真的消失；
+        //  4. 用退出码 0（已停）/1（失败）反馈，UI 不再"显示失败但其实已停"。
+        // 脚本 Base64 传入 guest 执行。用 § 作为 shell $ 的占位符，最后统一替换，
+        // 彻底规避 raw string 里 $ 被 Kotlin 当模板插值（raw string 里 \$ 不转义）。
+        val script = """
+            export HOME=/root
+            export HERMES_HOME=/root/.hermes
+            export PATH=/root/.local/bin:/usr/local/bin:/usr/bin:/bin
+            PID=""
+            if [ -f "§HERMES_HOME/gateway.pid" ]; then
+              PID=§(python3 -c "import json;print(json.load(open('§HERMES_HOME/gateway.pid')).get('pid',''))" 2>/dev/null)
+            fi
+            if [ -z "§PID" ] && [ -f /tmp/hermes-gw.pid ]; then
+              PID=§(head -n1 /tmp/hermes-gw.pid | tr -dc '0-9')
+            fi
+            case "§PID" in ''|*[!0-9]*) echo "STOP_BAD_PID:§PID"; exit 1;; esac
+            CMDLINE=§(tr '\0' ' ' < /proc/§PID/cmdline 2>/dev/null)
+            case "§CMDLINE" in *hermes*gateway*) ;; *) echo "STOP_NOT_GATEWAY:§PID:§CMDLINE"; exit 1;; esac
+            kill -TERM "§PID" 2>/dev/null
+            i=0
+            while [ §i -lt 6 ]; do
+              kill -0 "§PID" 2>/dev/null || { echo "STOPPED_TERM:§PID"; rm -f /tmp/hermes-gw.pid; exit 0; }
+              i=§((i+1)); sleep 1
+            done
+            kill -KILL "§PID" 2>/dev/null
+            sleep 1
+            if kill -0 "§PID" 2>/dev/null; then echo "STOP_FAILED:§PID"; exit 1; fi
+            echo "STOPPED_KILL:§PID"; rm -f /tmp/hermes-gw.pid; exit 0
+        """.trimIndent().replace('§', '$')
+        val b64 = android.util.Base64.encodeToString(script.toByteArray(Charsets.UTF_8), android.util.Base64.NO_WRAP)
+        var stopped = false
         runCatching {
-            val pidFile = File(BootstrapRuntime(context).rootfs, "tmp/hermes-gw.pid")
-            val pid = runCatching { pidFile.readText().trim() }.getOrNull()?.takeIf { it.all(Char::isDigit) }
-            if (!pid.isNullOrEmpty()) {
-                // $pid 在此是 Kotlin 字符串插值（引用上面的 Kotlin 变量），展开成纯数字
-                val command = "kill -INT $pid 2>/dev/null; echo SIGINT=$pid; rm -f /tmp/hermes-gw.pid"
-                val proc = BootstrapRuntime(context).processBuilder("/bin/bash", "-lc",
-                    "${hermesEnv()}\n$command").start()
-                if (!proc.waitFor(10, TimeUnit.SECONDS)) proc.destroyForcibly()
-                RuntimeStore.log(context, LogCategory.RUNTIME)
-                    .append("[gateway Ctrl+C] exit=${runCatching { proc.exitValue() }.getOrDefault(-1)}\n")
-            } else {
-                RuntimeStore.log(context, LogCategory.RUNTIME).append("[gateway Ctrl+C] pidfile missing\n")
-            }
+            val proc = BootstrapRuntime(context).processBuilder("/bin/bash", "-lc",
+                "echo $b64 | base64 -d > /tmp/_hermes_stop.sh && bash /tmp/_hermes_stop.sh").start()
+            val out = runCatching { proc.inputStream.bufferedReader().use { it.readText() } }.getOrDefault("")
+            if (!proc.waitFor(15, TimeUnit.SECONDS)) proc.destroyForcibly()
+            stopped = proc.exitValue() == 0
+            RuntimeStore.log(context, LogCategory.RUNTIME).append("[gateway stop] ${out.trim()} exit=${proc.exitValue()}\n")
         }
-        // 兜底：SIGINT 后仍未退出则强杀本 App 的进程句柄
-        if (gatewayProcess?.isAlive == true) {
-            if (!gatewayProcess!!.waitFor(5, TimeUnit.SECONDS)) destroy(gatewayProcess)
-        }
-        gatewayProcess = null
+        // 兜底：清掉本 App 的进程句柄与 dashboard（它们不是网关主进程，独立处理）
+        destroy(gatewayProcess); gatewayProcess = null
         destroy(dashboardProcess); dashboardProcess = null
         setDesired(context, false)
-        state.update { it.copy(busy = false, active = false, running = false) }
-        RuntimeStore.log(context, LogCategory.RUNTIME).append("Hermes gateway stopped\n")
+        state.update { it.copy(busy = false, active = false, running = false,
+            error = if (stopped) null else "网关停止可能未完全成功，请查看运行日志") }
+        RuntimeStore.log(context, LogCategory.RUNTIME).append("Hermes gateway stop requested\n")
     }
 
     /** 重启网关：官方 `hermes gateway restart`，并重建本 App 持有的 run 进程。 */

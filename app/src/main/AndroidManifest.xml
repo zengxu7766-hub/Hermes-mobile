@@ -45,6 +45,7 @@
         <activity android:name=".WebUiActivity" android:exported="false" android:windowSoftInputMode="adjustResize" />
         <activity android:name=".HermesWebActivity" android:exported="false" android:windowSoftInputMode="adjustResize" />
         <activity android:name=".MessagingConfigActivity" android:exported="false" android:windowSoftInputMode="adjustResize" />
+        <activity android:name=".FileEditorActivity" android:exported="false" android:windowSoftInputMode="adjustResize" />
         <activity android:name=".CpolarWebUiActivity" android:exported="false" android:windowSoftInputMode="adjustResize" />
         <activity android:name=".DesktopWebUiActivity" android:exported="false" android:windowSoftInputMode="adjustResize" />
         <activity android:name=".DesktopActivity" android:exported="false" />

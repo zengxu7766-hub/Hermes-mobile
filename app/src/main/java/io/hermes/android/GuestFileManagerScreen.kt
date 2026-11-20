@@ -9,15 +9,10 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.hermes.android.runtime.GuestFileManager
-import io.hermes.android.runtime.HermesGateway
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.GlobalScope
-import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 /** 沙箱文件管理器：浏览 guest Ubuntu 内文件，点击文本文件查看/编辑。 */
@@ -29,11 +24,6 @@ import kotlinx.coroutines.withContext
     var loading by remember { mutableStateOf(true) }
     var error by remember { mutableStateOf<String?>(null) }
     var attempt by remember { mutableIntStateOf(0) }
-    // 编辑器状态
-    var editing by remember { mutableStateOf<GuestFileManager.Entry?>(null) }
-    var text by remember { mutableStateOf("") }
-    var saving by remember { mutableStateOf(false) }
-    var editError by remember { mutableStateOf<String?>(null) }
 
     LaunchedEffect(dir, attempt) {
         loading = true; error = null
@@ -41,48 +31,6 @@ import kotlinx.coroutines.withContext
         entries = GuestFileManager.parseListing(r.output, dir)
         error = if (r.ok) null else r.output.ifEmpty { AppText.get(R.string.filemgr_error) }
         loading = false
-    }
-
-    if (editing != null) {
-        val entry = editing!!
-        // 全屏编辑器：顶部文件名 + 保存/返回，TextField 占满剩余空间
-        Scaffold(
-            topBar = {
-                TopAppBar(
-                    title = { Text(entry.name, maxLines = 1, overflow = TextOverflow.Ellipsis) },
-                    navigationIcon = {
-                        IconButton(onClick = { editing = null }) {
-                            Icon(painterResource(R.drawable.ic_back), AppText.get(R.string.ui_go_back))
-                        }
-                    },
-                    actions = {
-                        TextButton(onClick = {
-                            saving = true; editError = null
-                            kotlinx.coroutines.GlobalScope.launch(Dispatchers.IO) {
-                                val r = GuestFileManager.write(context, entry.path, text)
-                                withContext(Dispatchers.Main) {
-                                    saving = false
-                                    if (r.ok) { editing = null; attempt++ }
-                                    else editError = r.output.ifEmpty { AppText.get(R.string.filemgr_save_failed) }
-                                }
-                            }
-                        }, enabled = !saving) {
-                            Text(AppText.get(if (saving) R.string.filemgr_saving else R.string.filemgr_save))
-                        }
-                    },
-                )
-            }
-        ) { pad ->
-            Column(Modifier.fillMaxSize().padding(pad).padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                TextField(
-                    text, { text = it }, modifier = Modifier.fillMaxSize().weight(1f),
-                    textStyle = androidx.compose.ui.text.TextStyle(fontFamily = FontFamily.Monospace),
-                    label = { Text(AppText.get(R.string.filemgr_content)) },
-                )
-                editError?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall) }
-            }
-        }
-        return
     }
 
     Column(modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -106,16 +54,7 @@ import kotlinx.coroutines.withContext
             items(entries, key = { it.path }) { e ->
                 Row(Modifier.fillMaxWidth().clickable {
                     if (e.isDir) dir = e.path
-                    else {
-                        kotlinx.coroutines.GlobalScope.launch(Dispatchers.IO) {
-                            val r = GuestFileManager.read(context, e.path)
-                            withContext(Dispatchers.Main) {
-                                text = r.output
-                                editError = if (r.ok) null else AppText.get(R.string.filemgr_read_failed)
-                                editing = e
-                            }
-                        }
-                    }
+                    else FileEditorActivity.open(context, e.path, e.name)
                 }.padding(horizontal = 10.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     Icon(painterResource(if (e.isDir) R.drawable.ic_document else R.drawable.ic_terminal), null,

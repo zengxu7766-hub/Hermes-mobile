@@ -33,4 +33,5 @@
     <string name="filemgr_error">无法读取目录</string>
     <string name="filemgr_read_failed">读取文件失败</string>
     <string name="filemgr_save_failed">保存失败</string>
+    <string name="filemgr_saved">保存成功</string>
 </resources>

@@ -96,4 +96,34 @@ object HermesUpdater {
 
     /** 重置状态（对话框关闭时调用）。 */
     fun reset() { state.value = UpdateState() }
+
+    data class CheckResult(val available: Boolean, val message: String, val raw: String)
+
+    /**
+     * 检查 Hermes 是否有新版本——对齐官方 WebUI 的实现：执行 `hermes update --check`，
+     * 它在 guest 内用本地 git 仓库比对远端 release/分支，输出 "Update available" 或
+     * "Up to date"，不依赖 GitHub Release 打包资产（官方源没有这些资产）。
+     */
+    suspend fun checkUpdate(context: Context): CheckResult = withContext(Dispatchers.IO) {
+        val runtime = BootstrapRuntime(context)
+        val script = """
+            export HOME=/root
+            export HERMES_HOME=/root/.hermes
+            export PATH=/root/.local/bin:/usr/local/bin:/usr/bin:/bin
+            hermes update --check 2>&1
+            echo __CHECK_EXIT=$?
+        """.trimIndent()
+        val proc = runtime.processBuilder("/bin/bash", "-lc", script).start()
+        val output = runCatching { proc.inputStream.bufferedReader().use { it.readText() } }.getOrDefault("")
+        if (!proc.waitFor(90, java.util.concurrent.TimeUnit.SECONDS)) proc.destroyForcibly()
+        val available = Regex("Update available|Selected release available", RegexOption.IGNORE_CASE).containsMatchIn(output)
+        val upToDate = Regex("Up to date|No newer release|Already up to date", RegexOption.IGNORE_CASE).containsMatchIn(output)
+        val message = when {
+            available -> "Hermes 有新版本可用，请到「关于 → 应用内更新」执行更新"
+            upToDate -> "Hermes 已是最新版本"
+            output.isBlank() -> "无法获取更新信息，请检查网络后重试"
+            else -> output.lines().filter { it.isNotBlank() }.takeLast(3).joinToString(" ").take(200)
+        }
+        CheckResult(available, message, output.take(4000))
+    }
 }

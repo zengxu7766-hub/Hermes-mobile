@@ -35,15 +35,13 @@ internal class MessagePlatformStatusReader(private val context: Context) {
             val qqConfigured = hasKey("QQ_APP_ID") && hasKey("QQ_CLIENT_SECRET")
             val wxConfigured = hasKey("WEIXIN_ACCOUNT_ID") || hasKey("WEIXIN_TOKEN")
             val fsConfigured = hasKey("FEISHU_APP_ID") && hasKey("FEISHU_APP_SECRET")
-            fun status(configured: Boolean) = if (configured)
-                (if (serviceRunning) AdapterState.RUNNING else AdapterState.STOPPED) else AdapterState.UNCONFIGURED
+            // 只检测"是否绑定"：有凭证即视为已绑定（用 RUNNING 复用绿色状态显示），
+            // 不再根据网关是否运行显示"运行中/已停止"。
+            fun status(configured: Boolean) = if (configured) AdapterState.RUNNING else AdapterState.UNCONFIGURED
             return listOf(
-                MessagePlatformStatus(MessagePlatform.QQ, status(qqConfigured), if (qqConfigured) 1 else 0,
-                    if (qqConfigured && serviceRunning) 1 else 0),
-                MessagePlatformStatus(MessagePlatform.WECHAT, status(wxConfigured), if (wxConfigured) 1 else 0,
-                    if (wxConfigured && serviceRunning) 1 else 0),
-                MessagePlatformStatus(MessagePlatform.FEISHU, status(fsConfigured), if (fsConfigured) 1 else 0,
-                    if (fsConfigured && serviceRunning) 1 else 0),
+                MessagePlatformStatus(MessagePlatform.QQ, status(qqConfigured), if (qqConfigured) 1 else 0, 0),
+                MessagePlatformStatus(MessagePlatform.WECHAT, status(wxConfigured), if (wxConfigured) 1 else 0, 0),
+                MessagePlatformStatus(MessagePlatform.FEISHU, status(fsConfigured), if (fsConfigured) 1 else 0, 0),
             )
         }
         val file = File(context.filesDir, "persistent/hermes/data/cmd_config.json")

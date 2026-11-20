@@ -65,7 +65,21 @@ class RuntimeService : Service() {
                 .collectLatest { (state, network, ssh) ->
                 val detail = if (state.busy) state.phase else state.services.values
                     .filter { it.id == ServiceId.HERMES || it.desiredRunning }
-                    .joinToString(" · ") { "${it.id.label} ${it.localizedSummary()}" }
+                    .joinToString(" · ") {
+                        // 状态栏通知的 Hermes 状态反映网关实际运行状态，而非旧服务进程状态
+                        val label = if (it.id == ServiceId.HERMES) AppText.get(R.string.home_gateway_center)
+                                    else it.id.label
+                        val status = if (it.id == ServiceId.HERMES) {
+                            val gw = HermesGateway.state.value
+                            when {
+                                gw.busy -> AppText.get(R.string.gateway_state_busy)
+                                gw.active -> AppText.get(R.string.gateway_state_running)
+                                gw.error != null -> AppText.get(R.string.gateway_state_error)
+                                else -> AppText.get(R.string.gateway_state_stopped)
+                            }
+                        } else it.localizedSummary()
+                        "$label $status"
+                    }
                 getSystemService(NotificationManager::class.java).notify(NOTIFICATION_ID, notification("${network.title} · $detail" +
                     (if (ssh.running) AppText.get(R.string.ui_ssh_running) else "") +
                     (if (CpolarStore.state.value.running) " · cpolar" else "") +

@@ -633,10 +633,21 @@ class RuntimeController(private val context: Context, private val scope: Corouti
                     updateState { it.copy(previewUpdates = onlineUpdates.includePreviews, availableUpdate = null, latestUpdate = null) }
                 }
                 "check-update" -> {
-                    val result = onlineUpdates.check { phase -> updateState { it.copy(phase = phase) } }
-                    runCatching { AutomaticUpdateSettings(context).succeeded(onlineUpdates.sourceScope, System.currentTimeMillis()) }
-                    updateState { it.copy(availableUpdate = result.candidate, latestUpdate = result.latest, notice = result.message,
-                        componentCheckSerial = it.componentCheckSerial + 1) }
+                    // Hermes 官方源：用官方自带的 `hermes update --check`（本地 git 比对远端），
+                    // 与官方 WebUI 一致；不依赖 GitHub Release 打包资产（官方源没有这些资产）。
+                    // 自定义签名 catalog 仍走原 OnlineUpdateRepository 机制。
+                    val useOfficial = onlineUpdates.official
+                    if (useOfficial) {
+                        updateState { it.copy(phase = "正在检查 Hermes 官方更新…") }
+                        val result = HermesUpdater.checkUpdate(context)
+                        updateState { it.copy(availableUpdate = null, latestUpdate = null, notice = result.message,
+                            componentCheckSerial = it.componentCheckSerial + 1) }
+                    } else {
+                        val result = onlineUpdates.check { phase -> updateState { it.copy(phase = phase) } }
+                        runCatching { AutomaticUpdateSettings(context).succeeded(onlineUpdates.sourceScope, System.currentTimeMillis()) }
+                        updateState { it.copy(availableUpdate = result.candidate, latestUpdate = result.latest, notice = result.message,
+                            componentCheckSerial = it.componentCheckSerial + 1) }
+                    }
                 }
                 "download-update", "update-online" -> {
                     onlineUpdates.download(requireNotNullLocalized(updateId) { AppText.get(R.string.ui_check_for_updates_first) }, updates) { phase -> updateState { it.copy(phase = phase) } }

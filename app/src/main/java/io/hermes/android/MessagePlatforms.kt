@@ -41,14 +41,19 @@ import kotlinx.coroutines.*
     return values
 }
 
-internal val MessagePlatform.title: String get() = AppText.get(if (this == MessagePlatform.QQ) R.string.platform_qq else R.string.platform_wechat)
+internal val MessagePlatform.title: String get() = when (this) {
+    MessagePlatform.QQ -> "QQ"
+    MessagePlatform.WECHAT -> "微信"
+    MessagePlatform.FEISHU -> "飞书"
+}
 internal fun MessagePlatformStatus.summary(): String {
     val status = when (state) {
     AdapterState.UNCONFIGURED -> AppText.get(R.string.platform_not_bound)
     AdapterState.DISABLED -> AppText.get(R.string.platform_disabled)
     AdapterState.STOPPED -> AppText.get(R.string.ui_stopped)
     AdapterState.STARTING -> AppText.get(R.string.platform_connecting)
-    AdapterState.RUNNING -> if (total > 1) AppText.get(R.string.platform_running_count, running, total) else AppText.get(R.string.platform_adapter_running)
+    // 只检测绑定：已绑定统一显示"已绑定"，不再显示网关运行状态
+    AdapterState.RUNNING -> AppText.get(R.string.platform_adapter_running)
     AdapterState.ERROR -> AppText.get(R.string.platform_error)
     AdapterState.UNKNOWN -> AppText.get(R.string.platform_unknown)
     AdapterState.UNSUPPORTED -> AppText.get(R.string.platform_update_needed)
