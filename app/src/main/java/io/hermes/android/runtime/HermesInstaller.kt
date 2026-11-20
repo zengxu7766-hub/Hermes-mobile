@@ -316,6 +316,7 @@ object HermesInstaller {
           coroutineScope {
             val runtime = BootstrapRuntime(context)
             val repo = ComponentManifest.APT_REPO_ARM // ARM64 only device
+            val mirror = ComponentManifest.APT_REPO_MIRROR // 备用镜像（不同 CDN）
             val codename = ComponentManifest.APT_CODENAME
             val script = """
                 set -e
@@ -343,19 +344,41 @@ object HermesInstaller {
                 echo force-confold >> /etc/dpkg/dpkg.cfg.d/00-hermes
                 echo force-confdef >> /etc/dpkg/dpkg.cfg.d/00-hermes
                 echo force-depends >> /etc/dpkg/dpkg.cfg.d/00-hermes
-                # apt 源（Ubuntu 26.04 = resolute，ARM ports）
-                echo 'deb $repo $codename main restricted universe multiverse' > /etc/apt/sources.list
-                echo 'deb $repo $codename-updates main restricted universe multiverse' >> /etc/apt/sources.list
-                echo 'deb $repo $codename-security main restricted universe multiverse' >> /etc/apt/sources.list
+                # apt 源（Ubuntu 26.04 = resolute，ARM ports）。
+                # 关键：Ubuntu 基础镜像自带 deb822 源 /etc/apt/sources.list.d/ubuntu.sources（用
+                # archive/security.ubuntu.com），VPN 出口节点被 DNS 劫持时这些地址会返回 400 且
+                # InRelease 未签名，导致 apt update 整体失败。先彻底清掉自带源，只保留 ports 源。
+                rm -f /etc/apt/sources.list.d/* /etc/apt/sources.list.save 2>/dev/null || true
+                # ports 官方源为主、阿里云镜像为辅（不同 CDN，规避单一出口节点被劫持）。
+                cat > /etc/apt/sources.list <<'EOF_SRC'
+                deb $repo $codename main restricted universe multiverse
+                deb $repo $codename-updates main restricted universe multiverse
+                deb $repo $codename-security main restricted universe multiverse
+                deb $mirror $codename main restricted universe multiverse
+                deb $mirror $codename-updates main restricted universe multiverse
+                deb $mirror $codename-security main restricted universe multiverse
+                EOF_SRC
                 echo 'APT::Sandbox::User "root";' > /etc/apt/apt.conf.d/99hermes
                 echo 'Acquire::http::Pipeline-Depth "0";' >> /etc/apt/apt.conf.d/99hermes
                 echo 'Acquire::http::No-Cache "true";' >> /etc/apt/apt.conf.d/99hermes
                 echo 'Acquire::PDiffs "false";' >> /etc/apt/apt.conf.d/99hermes
                 echo 'Acquire::ForceIPv4 "true";' >> /etc/apt/apt.conf.d/99hermes
+                echo 'Acquire::Retries "3";' >> /etc/apt/apt.conf.d/99hermes
+                echo 'Acquire::http::Timeout "30";' >> /etc/apt/apt.conf.d/99hermes
                 dpkg --configure -a 2>/dev/null || true
-                apt-get update -o APT::Sandbox::User=root -o Acquire::http::Pipeline-Depth=0 -o Acquire::PDiffs=false
+                # apt update 加重试：网络抖动/坏 CDN 节点常见于首次握手，清列表重来 3 次。
+                APT_OK=0
+                for try in 1 2 3; do
+                    if apt-get update -o APT::Sandbox::User=root -o Acquire::http::Pipeline-Depth=0 -o Acquire::PDiffs=false; then
+                        APT_OK=1; break
+                    fi
+                    echo "apt-get update 第 ${'$'}{try} 次失败，重试..."
+                    rm -rf /var/lib/apt/lists/* 2>/dev/null || true
+                    sleep 2 2>/dev/null || true
+                done
+                [ "${'$'}APT_OK" = "1" ] || { echo "apt-get update 三次均失败"; exit 1; }
                 apt-get install -y --no-install-recommends -o APT::Sandbox::User=root \
-                  -o Dpkg::Options::="--force-all" -o Dpkg::Options::="--force-unsafe-io" \
+                  -o Acquire::Retries=3 -o Dpkg::Options::="--force-all" -o Dpkg::Options::="--force-unsafe-io" \
                   -o Dpkg::Options::="--force-overwrite" -o Dpkg::Options::="--force-confdef" \
                   -o Dpkg::Options::="--force-confold" -o Dpkg::Use-Pty=0 \
                   coreutils ca-certificates curl wget git python3 python3-venv xz-utils unzip procps net-tools
@@ -397,7 +420,11 @@ object HermesInstaller {
             export HOME=/root
             export HERMES_HOME=/root/.hermes
             mkdir -p /root/.hermes
-            curl -fsSL ${ComponentManifest.HERMES_INSTALL_URL} -o /tmp/hermes-install.sh
+            curl -fsSL --http1.1 --retry 4 --retry-all-errors --retry-delay 2 --max-time 120 \
+              ${ComponentManifest.HERMES_INSTALL_URL} -o /tmp/hermes-install.sh || \
+            curl -fsSL --http1.1 --retry 4 --retry-all-errors --retry-delay 2 --max-time 120 \
+              ${ComponentManifest.HERMES_INSTALL_URL_FALLBACK} -o /tmp/hermes-install.sh
+            [ -s /tmp/hermes-install.sh ] || { echo "install.sh 下载失败"; exit 1; }
             # 官方 install.sh 使用 bash 专有语法（for ((...)) / [[ ]]），
             # 必须用 bash 执行；用 sh(dash) 会报 "Bad for loop variable"。
             bash /tmp/hermes-install.sh --channel ${ComponentManifest.HERMES_CHANNEL} \

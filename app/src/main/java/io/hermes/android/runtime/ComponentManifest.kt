@@ -30,9 +30,13 @@ object ComponentManifest {
     const val APT_CODENAME = "resolute"
     const val APT_REPO_ARM = "http://ports.ubuntu.com/ubuntu-ports"
     const val APT_REPO_X86 = "http://archive.ubuntu.com/ubuntu"
+    /** apt 备用镜像（不同 CDN，规避单一出口节点被劫持/返回 400）。用 http 以免空 rootfs 缺 CA 证书。 */
+    const val APT_REPO_MIRROR = "http://mirrors.aliyun.com/ubuntu-ports"
 
     /** Hermes 官方安装器（通用 Linux / glibc 版）。 */
     val HERMES_INSTALL_URL: String = BuildConfig.HERMES_INSTALL_URL
+    /** 官方安装脚本备用地址（与 HERMES_INSTALL_URL 内容一致，SHA256 校验相同），主源失败时轮换。 */
+    const val HERMES_INSTALL_URL_FALLBACK = "https://raw.githubusercontent.com/NousResearch/hermes-agent/main/scripts/install.sh"
     val HERMES_CHANNEL: String = BuildConfig.HERMES_INSTALL_CHANNEL
 
     enum class Component(val id: String) {
