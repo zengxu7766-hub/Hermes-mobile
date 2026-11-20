@@ -412,6 +412,7 @@
     <string name="ui_project_license">"Project license: %1$s"</string>
     <string name="ui_author_s_github_profile" formatted="false">"Author\'s GitHub profile"</string>
     <string name="ui_installed_components" formatted="false">"Installed components"</string>
+    <string name="ui_hermes_core" formatted="false">"Hermes core"</string>
     <string name="ui_runtime_ubuntu" formatted="false">"Runtime (Ubuntu)"</string>
     <string name="ui_node_js" formatted="false">"Node.js version"</string>
     <string name="ui_python" formatted="false">"Python version"</string>

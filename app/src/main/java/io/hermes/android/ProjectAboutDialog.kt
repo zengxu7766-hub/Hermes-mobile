@@ -62,6 +62,7 @@ import io.hermes.android.runtime.ManagerState
                 Text(AppText.get(R.string.ui_detecting_versions), style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant)
             } else {
+                EnvironmentVersionRow(AppText.get(R.string.ui_hermes_core), versions?.hermes, unavailable)
                 EnvironmentVersionRow(AppText.get(R.string.ui_runtime_ubuntu), versions?.ubuntu, unavailable)
                 EnvironmentVersionRow(AppText.get(R.string.ui_node_js), versions?.node, unavailable)
                 EnvironmentVersionRow(AppText.get(R.string.ui_python), versions?.python, unavailable)

@@ -412,6 +412,7 @@
     <string name="ui_project_license">"项目许可：%1$s"</string>
     <string name="ui_author_s_github_profile" formatted="false">"作者 GitHub 主页"</string>
     <string name="ui_installed_components" formatted="false">"已安装组件"</string>
+    <string name="ui_hermes_core" formatted="false">"Hermes 核心"</string>
     <string name="ui_runtime_ubuntu" formatted="false">"运行环境（Ubuntu）"</string>
     <string name="ui_node_js" formatted="false">"Node.js 版本"</string>
     <string name="ui_python" formatted="false">"Python 版本"</string>

@@ -50,6 +50,7 @@ object HermesUpdater {
 
     /** 已安装环境版本，供关于页逐项展示。全部为容器环境内自动探测所得。 */
     data class EnvironmentVersions(
+        val hermes: String? = null,
         val ubuntu: String? = null,
         val node: String? = null,
         val python: String? = null,
@@ -58,7 +59,7 @@ object HermesUpdater {
     )
 
     /**
-     * 在 PRoot guest 内并行探测 Ubuntu / Node / Python / npm / pnpm 版本。
+     * 在 PRoot guest 内并行探测 Hermes / Ubuntu / Node / Python / npm / pnpm 版本。
      * 单项探测失败返回 null，由 UI 显示友好提示；整体失败返回全 null。
      * 用一条脚本一次启动进程，避免多次进程启动开销；每条结果以 `KEY=value` 标记，
      * 用罕见分隔符包裹以便稳健解析，失败输出 `KEY=`（空值）。
@@ -69,12 +70,21 @@ object HermesUpdater {
             File(root(context), ".hermes-bootstrap.json").isFile
         if (!runtimeReady) return@withContext EnvironmentVersions()
         val script = """
+            export HOME=/root
+            export HERMES_HOME=/root/.hermes
+            # Node/npm/pnpm 装在 Harness 环境里，不在基础 PATH 中；先动态定位其 bin 目录。
+            NODE_BIN=""
+            for d in /manager/extensions/harness/program/node/bin /root/.local/bin /usr/local/bin; do
+                if [ -x "${'$'}d/node" ]; then NODE_BIN="${'$'}d"; break; fi
+            done
+            if [ -n "${'$'}NODE_BIN" ]; then export PATH="${'$'}NODE_BIN:${'$'}PATH"; fi
             echo '__HM_BEGIN__'
+            echo "HERMES=${'$'}(hermes --version 2>/dev/null | head -1 || true)"
             echo "UBUNTU=${'$'}(grep -E '^(PRETTY_NAME|VERSION_ID)=' /etc/os-release 2>/dev/null | sed 's/^[^=]*=//' | tr '\n' ' ' | xargs)"
-            echo "NODE=${'$'}(node --version 2>/dev/null || true)"
+            echo "NODE=${'$'}(node --version 2>/dev/null | head -1 || true)"
             echo "PYTHON=${'$'}(python3 --version 2>/dev/null || true)"
-            echo "NPM=${'$'}(npm --version 2>/dev/null || true)"
-            echo "PNPM=${'$'}(pnpm --version 2>/dev/null || true)"
+            echo "NPM=${'$'}(npm --version 2>/dev/null | head -1 || true)"
+            echo "PNPM=${'$'}(pnpm --version 2>/dev/null | head -1 || true)"
             echo '__HM_END__'
         """.trimIndent()
         val output = runCatching {
@@ -88,6 +98,7 @@ object HermesUpdater {
             return line.removePrefix("$key=").trim().ifBlank { null }
         }
         return@withContext EnvironmentVersions(
+            hermes = extract("HERMES"),
             ubuntu = extract("UBUNTU"),
             node = extract("NODE"),
             python = extract("PYTHON"),
