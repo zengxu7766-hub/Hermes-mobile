@@ -99,6 +99,7 @@ class MainActivity : LocalizedActivity() {
     @Composable private fun ManagerScreen() {
         val state by RuntimeStore.state.collectAsStateWithLifecycle()
         val gatewayState by HermesGateway.state.collectAsStateWithLifecycle()
+        val hermesUpdate by HermesUpdater.state.collectAsStateWithLifecycle()
         val networkFlow = remember { NetworkConnectivity.observe(applicationContext) }
         val network by networkFlow.collectAsStateWithLifecycle(NetworkSnapshot())
         val requestedLog = LogCategory.entries.firstOrNull { it.name == intent.getStringExtra("openLogService") }
@@ -135,10 +136,6 @@ class MainActivity : LocalizedActivity() {
         var restoreBackup by remember { mutableStateOf<BackupInfo?>(null) }
         var deleteBackup by remember { mutableStateOf<BackupInfo?>(null) }
         var confirmUpdate by remember { mutableStateOf(false) }
-        var showUpdateImport by rememberSaveable { mutableStateOf(false) }
-        var importRequest by rememberSaveable { mutableStateOf<String?>(null) }
-        var importReady by rememberSaveable { mutableStateOf(false) }
-        var importMessage by rememberSaveable { mutableStateOf<String?>(null) }
         var confirmRollback by remember { mutableStateOf(false) }
         var confirmRuntime by remember { mutableStateOf<String?>(null) }
         var confirmPortableExport by remember { mutableStateOf(false) }
@@ -162,24 +159,6 @@ class MainActivity : LocalizedActivity() {
         fun openHermes(route: String = "") {
             startActivity(Intent(this@MainActivity, WebUiActivity::class.java).putExtra("serviceId", ServiceId.HERMES.name)
                 .apply { if (route in HermesWebRoutes.allowed) putExtra(HermesWebRoutes.EXTRA, route) })
-        }
-        val importUpdate = rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { uris ->
-            if (uris.isNotEmpty()) {
-                if (uris.size > 2) importMessage = AppText.get(R.string.upstream_import_pair)
-                else {
-                    importMessage = null
-                    importReady = false
-                    importRequest = RuntimeService.command(this@MainActivity, "prepare-update",
-                        sourceUri = org.json.JSONArray(uris.map { it.toString() }).toString())
-                }
-            }
-        }
-        LaunchedEffect(importRequest, state.completedOperation, state.busy) {
-            if (importRequest != null && state.completedOperation == importRequest && !state.busy) {
-                importReady = state.error == null && state.pendingUpdateArchive == null && state.preparedUpdate != null
-                importMessage = state.error
-                importRequest = null
-            }
         }
         val exportPortable = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/zip")) { uri ->
             if (uri != null) RuntimeService.command(this@MainActivity, "export-backup", sourceUri = uri.toString(), backupSelectionMask = portableExportMask)
@@ -298,18 +277,12 @@ class MainActivity : LocalizedActivity() {
                 SettingAction.STORAGE_USAGE -> startActivity(Intent(this@MainActivity, StorageUsageActivity::class.java))
                 SettingAction.AUTOMATIC_UPDATES -> showAutomaticUpdates = true
                 SettingAction.LANGUAGE -> showLanguage = true
-                SettingAction.IMPORT_UPDATE -> {
-                    viewOnlineUpdate = false
-                    importReady = false
-                    importMessage = null
-                    showUpdateImport = true
-                }
                 SettingAction.ONLINE_UPDATE -> {
                     requestedComponentCheck = if (state.latestUpdate == null) state.componentCheckSerial else -1
                     if (state.latestUpdate == null) command("check-update")
                     viewOnlineUpdate = true
                 }
-                SettingAction.APPLY_UPDATE -> { confirmUpdate = true }
+                SettingAction.APPLY_UPDATE -> { HermesUpdater.reset(); confirmUpdate = true }
                 SettingAction.ROLLBACK -> { confirmRollback = true }
                 SettingAction.APPLY_RUNTIME -> confirmRuntime = "apply-runtime"
                 SettingAction.ROLLBACK_RUNTIME -> confirmRuntime = "rollback-runtime"
@@ -426,8 +399,7 @@ class MainActivity : LocalizedActivity() {
                 }
                 ManagerPage.TERMINAL -> terminal.Screen(Modifier.fillMaxSize().padding(insets).consumeWindowInsets(insets))
                 ManagerPage.TASKS -> HermesCronScreen(Modifier.fillMaxSize().padding(insets).consumeWindowInsets(insets)
-                    .padding(horizontal = 16.dp).padding(bottom = 12.dp),
-                    onManageInTerminal = { page = ManagerPage.TERMINAL })
+                    .padding(horizontal = 16.dp).padding(bottom = 12.dp))
                 ManagerPage.WEBSITES -> GuestFileManagerScreen(
                     modifier = Modifier.fillMaxSize().padding(insets).consumeWindowInsets(insets)
                         .padding(horizontal = 16.dp).padding(bottom = 12.dp))
@@ -583,30 +555,46 @@ class MainActivity : LocalizedActivity() {
                         }, Modifier.fillMaxWidth(), if (preview == state.previewUpdates) ActionTone.PRIMARY else ActionTone.NEUTRAL, !state.busy)
                 }
             }, confirmButton = { TextButton(onClick = { showUpdateChannel = false }) { Text(AppText.get(R.string.ui_close)) } })
-        val stagedUpdate = state.preparedUpdate
         val onlineVersion = state.latestUpdate
-        if (showUpdateImport) LocalUpdateImportDialog(
-            pending = state.pendingUpdateArchive,
-            ready = stagedUpdate.takeIf { importReady },
-            progress = state.phase.takeIf { importRequest != null && state.busy },
-            error = importMessage,
-            busy = state.busy,
-            onChoose = { importUpdate.launch(arrayOf("application/zip", "application/x-zip-compressed", "application/octet-stream")) },
-            onClear = {
-                importMessage = null
-                command("clear-update-import")
-            },
-            onInstall = { showUpdateImport = false; command("apply-update") },
-            onDismiss = { showUpdateImport = false })
-        if (confirmUpdate) stagedUpdate?.let { update ->
-            AlertDialog(onDismissRequest = { confirmUpdate = false }, title = { Text(AppText.get(R.string.ui_update_to, updateLabel, update.version)) },
-                text = { Column(Modifier.heightIn(max = 420.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Text(update.channel)
-                    ReleaseNotes(update.notes, baseUrl = "https://github.com/NousResearch/hermes-agent/")
-                    Text(AppText.get(R.string.upstream_flow_hint) + AppText.get(R.string.ui_hermes_starts_to_check_its_local_dashboard), style = MaterialTheme.typography.bodySmall)
-                } },
-                confirmButton = { TextButton(onClick = { confirmUpdate = false; command("apply-update") }) { Text(AppText.get(R.string.ui_back_up_and_update)) } },
-                dismissButton = { TextButton(onClick = { confirmUpdate = false }) { Text(AppText.get(R.string.ui_cancel)) } })
+        if (confirmUpdate) {
+            val check = remember(confirmUpdate, hermesUpdate.success) { HermesUpdater.loadCheckResult(this@MainActivity) }
+            AlertDialog(
+                onDismissRequest = { if (!hermesUpdate.busy) confirmUpdate = false },
+                title = { Text(AppText.get(R.string.ui_view_prepared_update)) },
+                text = {
+                    Column(Modifier.fillMaxWidth().heightIn(max = 400.dp).verticalScroll(rememberScrollState()),
+                        verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                        when {
+                            hermesUpdate.error != null -> Text(hermesUpdate.error!!, color = MaterialTheme.colorScheme.error)
+                            hermesUpdate.success -> Text(AppText.get(R.string.ui_hermes_update_done))
+                            hermesUpdate.busy -> {
+                                Text(hermesUpdate.detail.ifBlank { AppText.get(R.string.ui_hermes_update_now) })
+                                LinearProgressIndicator(Modifier.fillMaxWidth())
+                                if (hermesUpdate.log.isNotBlank()) Text(hermesUpdate.log.takeLast(600), style = MaterialTheme.typography.bodySmall)
+                            }
+                            check.at == 0L -> Text(AppText.get(R.string.ui_hermes_update_not_checked))
+                            check.available && check.version != null -> {
+                                Text(AppText.get(R.string.ui_hermes_update_available, check.version), style = MaterialTheme.typography.titleMedium)
+                                Text(AppText.get(R.string.ui_hermes_update_flow), style = MaterialTheme.typography.bodySmall)
+                            }
+                            check.version != null -> Text(AppText.get(R.string.ui_hermes_update_up_to_date, check.version))
+                            else -> Text(check.message ?: AppText.get(R.string.ui_hermes_update_not_checked))
+                        }
+                    }
+                },
+                confirmButton = {
+                    if (!hermesUpdate.busy && !hermesUpdate.success && check.available && check.version != null) {
+                        TextButton(onClick = {
+                            lifecycleScope.launch {
+                                HermesUpdater.reset()
+                                runCatching { HermesUpdater.updateHermes(this@MainActivity) }
+                                    .onSuccess { command("check-update") }
+                            }
+                        }) { Text(AppText.get(R.string.ui_hermes_update_now)) }
+                    }
+                },
+                dismissButton = { TextButton(enabled = !hermesUpdate.busy, onClick = { confirmUpdate = false }) { Text(AppText.get(R.string.ui_close)) } }
+            )
         }
         LaunchedEffect(viewOnlineUpdate, state.busy, state.error) {
             if (viewOnlineUpdate && !state.busy && state.error != null) viewOnlineUpdate = false

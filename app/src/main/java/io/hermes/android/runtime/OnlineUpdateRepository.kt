@@ -267,8 +267,14 @@ internal class OnlineUpdateRepository(
     fun close() { upstream?.close(); if (providedClient == null && clientDelegate.isInitialized()) { client.connectionPool.evictAll(); client.dispatcher.executorService.shutdown() } }
 
     companion object {
-        internal fun scopeFor(context: Context, source: String): String =
-            UpdateTrust.sha256((source + "\u0000" + UpdateTrust(context).identity).toByteArray())
+        internal fun scopeFor(context: Context, source: String): String {
+            // 更新作用域仅用于缓存文件名与检查冷却键，不参与签名验证。
+            // release 版可能没有内置更新公钥（UPDATE_PUBLIC_KEY 为空），UpdateTrust 构造会抛异常；
+            // 官方源更新走 HTTPS + GitHub，不依赖该公钥，此时降级为只用 source 计算稳定作用域，
+            // 避免 configured=false 导致「自动检查更新」开关被永久禁用。
+            val identity = runCatching { UpdateTrust(context).identity }.getOrDefault("")
+            return UpdateTrust.sha256((source + "\u0000" + identity).toByteArray())
+        }
         private const val MAX_CATALOG = 256 * 1024
         private const val MAX_PACKAGE = 256L * 1024 * 1024
         private fun requireHttps(value: String): HttpUrl = value.toHttpUrl().also {

@@ -157,7 +157,30 @@ object HermesUpdater {
     /** 重置状态（对话框关闭时调用）。 */
     fun reset() { state.value = UpdateState() }
 
-    data class CheckResult(val available: Boolean, val message: String, val raw: String)
+    data class CheckResult(val available: Boolean, val message: String, val raw: String, val version: String? = null)
+
+    /** 保存最近一次 Hermes 更新检查结果（供「查看待安装更新」弹窗读取，主动/自动检查都会写）。 */
+    fun saveCheckResult(context: Context, available: Boolean, version: String?, message: String?) {
+        context.getSharedPreferences("hermes_update_check", Context.MODE_PRIVATE).edit()
+            .putBoolean("available", available)
+            .putString("version", version)
+            .putString("message", message)
+            .putLong("at", System.currentTimeMillis())
+            .apply()
+    }
+
+    data class SavedCheck(val available: Boolean, val version: String?, val message: String?, val at: Long)
+
+    /** 读取最近一次检查结果；at=0 表示从未检查过。 */
+    fun loadCheckResult(context: Context): SavedCheck {
+        val p = context.getSharedPreferences("hermes_update_check", Context.MODE_PRIVATE)
+        return SavedCheck(
+            available = p.getBoolean("available", false),
+            version = p.getString("version", null),
+            message = p.getString("message", null),
+            at = p.getLong("at", 0L),
+        )
+    }
 
     /**
      * 检查 Hermes 是否有新版本——对齐官方 WebUI 的实现：执行 `hermes update --check`，
@@ -178,12 +201,16 @@ object HermesUpdater {
         if (!proc.waitFor(90, java.util.concurrent.TimeUnit.SECONDS)) proc.destroyForcibly()
         val available = Regex("Update available|Selected release available", RegexOption.IGNORE_CASE).containsMatchIn(output)
         val upToDate = Regex("Up to date|No newer release|Already up to date", RegexOption.IGNORE_CASE).containsMatchIn(output)
+        // 从检查输出里解析版本号：优先「Selected release available: vX.Y.Z」/「latest release (vX.Y.Z)」，
+        // 兜底抓任意 vX.Y.Z。target.label 由 Hermes 生成，形如 v0.24.0。
+        val version = Regex("""v(\d{1,5}\.\d{1,5}\.\d{1,5})""")
+            .find(output)?.groupValues?.get(1)
         val message = when {
-            available -> "Hermes 有新版本可用，请到「关于 → 应用内更新」执行更新"
-            upToDate -> "Hermes 已是最新版本"
+            available -> if (version != null) "Hermes 有新版本 v$version 可用" else "Hermes 有新版本可用"
+            upToDate -> if (version != null) "Hermes 已是最新版本（v$version）" else "Hermes 已是最新版本"
             output.isBlank() -> "无法获取更新信息，请检查网络后重试"
             else -> output.lines().filter { it.isNotBlank() }.takeLast(3).joinToString(" ").take(200)
         }
-        CheckResult(available, message, output.take(4000))
+        CheckResult(available, message, output.take(4000), version)
     }
 }

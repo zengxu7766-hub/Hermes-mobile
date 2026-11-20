@@ -1190,5 +1190,11 @@
 
 
     <string name="onebot_ipv4_compat_corrected">"已将原始默认 OneBot 连接切换为 ws://127.0.0.1:6199/ws，避免 localhost 解析到 IPv6 后无法连接。原配置保留在 persistent/manager/onebot-ipv4-backup/。"</string>
+    <string name="ui_hermes_update_available">"发现新版本：Hermes v%1$s"</string>
+    <string name="ui_hermes_update_not_checked">"尚未检查更新，请先点「检查 Hermes 更新」。"</string>
+    <string name="ui_hermes_update_up_to_date">"Hermes 已是最新版本（v%1$s）"</string>
+    <string name="ui_hermes_update_now">"立即更新"</string>
+    <string name="ui_hermes_update_flow">"更新通过 Hermes 官方方式进行：自动备份当前数据、安装新版本并验证。若新版启动失败会自动回滚到原版本和数据。"</string>
+    <string name="ui_hermes_update_done">"Hermes 更新完成"</string>
 
 </resources>

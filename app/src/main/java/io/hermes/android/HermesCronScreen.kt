@@ -18,9 +18,9 @@ import kotlinx.coroutines.withContext
 
 /**
  * TASKS 页：只读预览 Hermes 定时任务（~/.hermes/cron/jobs.json）。
- * 创建/修改仍由终端的 hermes cron 命令完成，点"在终端管理"跳到终端页。
+ * 创建/修改仍由终端的 hermes cron 命令完成。
  */
-@Composable internal fun HermesCronScreen(modifier: Modifier = Modifier, onManageInTerminal: () -> Unit) {
+@Composable internal fun HermesCronScreen(modifier: Modifier = Modifier) {
     val context = androidx.compose.ui.platform.LocalContext.current
     val gateway by HermesGateway.state.collectAsStateWithLifecycle()
     var jobs by remember { mutableStateOf<List<HermesCron.Job>>(emptyList()) }
@@ -50,12 +50,6 @@ import kotlinx.coroutines.withContext
                 IconButton(onClick = { attempt++ }, enabled = !loading) {
                     Icon(painterResource(R.drawable.ic_restart), AppText.get(R.string.cron_refresh))
                 }
-            }
-        }
-        item {
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                ManagerActionButton(AppText.get(R.string.cron_manage), onManageInTerminal,
-                    Modifier.weight(1f), tone = ActionTone.NEUTRAL)
             }
         }
         if (!configured) item {

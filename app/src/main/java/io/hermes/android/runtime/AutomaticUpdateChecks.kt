@@ -47,6 +47,8 @@ internal class AutomaticUpdateChecks(
     private val now: () -> Long = System::currentTimeMillis,
     private val gate: Mutex = RuntimeStore.operationLock,
     private val publish: (OnlineUpdateCheck) -> Unit = { result ->
+        // 持久化最近一次检查结果，供「查看待安装更新」弹窗读取。
+        result.latest?.let { HermesUpdater.saveCheckResult(context, result.candidate != null, it.version, result.message) }
         RuntimeStore.state.update { it.copy(availableUpdate = result.candidate, latestUpdate = result.latest,
             notice = if (result.candidate != null) result.message else it.notice) }
     },

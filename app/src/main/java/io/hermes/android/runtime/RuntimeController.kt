@@ -640,6 +640,7 @@ class RuntimeController(private val context: Context, private val scope: Corouti
                     if (useOfficial) {
                         updateState { it.copy(phase = "正在检查 Hermes 官方更新…") }
                         val result = HermesUpdater.checkUpdate(context)
+                        HermesUpdater.saveCheckResult(context, result.available, result.version, result.message)
                         updateState { it.copy(availableUpdate = null, latestUpdate = null, notice = result.message,
                             componentCheckSerial = it.componentCheckSerial + 1) }
                     } else {

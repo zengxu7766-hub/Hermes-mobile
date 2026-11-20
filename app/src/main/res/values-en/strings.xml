@@ -1188,5 +1188,11 @@
 
 
     <string name="onebot_ipv4_compat_corrected">"Switched the original default OneBot connection to ws://127.0.0.1:6199/ws to avoid IPv6 localhost resolution failures. Original files are kept in persistent/manager/onebot-ipv4-backup/."</string>
+    <string name="ui_hermes_update_available">"New version available: Hermes v%1$s"</string>
+    <string name="ui_hermes_update_not_checked">"No update check yet. Tap \"Check Hermes updates\" first."</string>
+    <string name="ui_hermes_update_up_to_date">"Hermes is up to date (v%1$s)"</string>
+    <string name="ui_hermes_update_now">"Update now"</string>
+    <string name="ui_hermes_update_flow">"Updating uses Hermes' official method: it backs up your data, installs the new version and verifies it. If the new version fails to start, it automatically rolls back to the previous version and data."</string>
+    <string name="ui_hermes_update_done">"Hermes update completed"</string>
 
 </resources>
