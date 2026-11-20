@@ -48,6 +48,54 @@ object HermesUpdater {
         return result
     }
 
+    /** 已安装环境版本，供关于页逐项展示。全部为容器环境内自动探测所得。 */
+    data class EnvironmentVersions(
+        val ubuntu: String? = null,
+        val node: String? = null,
+        val python: String? = null,
+        val npm: String? = null,
+        val pnpm: String? = null,
+    )
+
+    /**
+     * 在 PRoot guest 内并行探测 Ubuntu / Node / Python / npm / pnpm 版本。
+     * 单项探测失败返回 null，由 UI 显示友好提示；整体失败返回全 null。
+     * 用一条脚本一次启动进程，避免多次进程启动开销；每条结果以 `KEY=value` 标记，
+     * 用罕见分隔符包裹以便稳健解析，失败输出 `KEY=`（空值）。
+     */
+    suspend fun detectEnvironmentVersions(context: Context): EnvironmentVersions = withContext(Dispatchers.IO) {
+        // 未初始化环境时不要启动 PRoot（会失败或卡住），直接返回空值由 UI 友好提示。
+        val runtimeReady = File(root(context), ".hermes-rootfs.json").isFile ||
+            File(root(context), ".hermes-bootstrap.json").isFile
+        if (!runtimeReady) return@withContext EnvironmentVersions()
+        val script = """
+            echo '__HM_BEGIN__'
+            echo "UBUNTU=${'$'}(grep -E '^(PRETTY_NAME|VERSION_ID)=' /etc/os-release 2>/dev/null | sed 's/^[^=]*=//' | tr '\n' ' ' | xargs)"
+            echo "NODE=${'$'}(node --version 2>/dev/null || true)"
+            echo "PYTHON=${'$'}(python3 --version 2>/dev/null || true)"
+            echo "NPM=${'$'}(npm --version 2>/dev/null || true)"
+            echo "PNPM=${'$'}(pnpm --version 2>/dev/null || true)"
+            echo '__HM_END__'
+        """.trimIndent()
+        val output = runCatching {
+            val proc = BootstrapRuntime(context).processBuilder("/bin/sh", "-lc", script).start()
+            val text = proc.inputStream.bufferedReader().use { it.readText() }
+            if (!proc.waitFor(20, TimeUnit.SECONDS)) proc.destroyForcibly()
+            text
+        }.getOrDefault("")
+        fun extract(key: String): String? {
+            val line = output.lineSequence().firstOrNull { it.startsWith("$key=") } ?: return null
+            return line.removePrefix("$key=").trim().ifBlank { null }
+        }
+        return EnvironmentVersions(
+            ubuntu = extract("UBUNTU"),
+            node = extract("NODE"),
+            python = extract("PYTHON"),
+            npm = extract("NPM"),
+            pnpm = extract("PNPM"),
+        )
+    }
+
     /** 更新 Hermes 核心：在 PRoot 内执行官方 `hermes update`。 */
     suspend fun updateHermes(context: Context) = withContext(Dispatchers.IO) {
         if (state.value.busy) return@withContext

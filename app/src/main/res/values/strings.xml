@@ -411,6 +411,14 @@
     <string name="ui_developed_and_maintained_by">"开发与维护：%1$s"</string>
     <string name="ui_project_license">"项目许可：%1$s"</string>
     <string name="ui_author_s_github_profile" formatted="false">"作者 GitHub 主页"</string>
+    <string name="ui_installed_components" formatted="false">"已安装组件"</string>
+    <string name="ui_runtime_ubuntu" formatted="false">"运行环境（Ubuntu）"</string>
+    <string name="ui_node_js" formatted="false">"Node.js 版本"</string>
+    <string name="ui_python" formatted="false">"Python 版本"</string>
+    <string name="ui_npm" formatted="false">"npm 版本"</string>
+    <string name="ui_pnpm" formatted="false">"pnpm 版本"</string>
+    <string name="ui_version_unavailable" formatted="false">"暂未获取到该版本信息"</string>
+    <string name="ui_detecting_versions" formatted="false">"正在检测环境版本…"</string>
 
     <string name="ui_third_party_projects_retain_their_authorship_licenses_and_trademarks" formatted="false">"第三方项目保留各自作者、许可与商标，完整声明见“第三方许可”。"</string>
     <string name="ui_reading_storage_information" formatted="false">"正在读取存储信息"</string>

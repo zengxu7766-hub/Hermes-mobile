@@ -411,6 +411,14 @@
     <string name="ui_developed_and_maintained_by">"Developed and maintained by %1$s"</string>
     <string name="ui_project_license">"Project license: %1$s"</string>
     <string name="ui_author_s_github_profile" formatted="false">"Author\'s GitHub profile"</string>
+    <string name="ui_installed_components" formatted="false">"Installed components"</string>
+    <string name="ui_runtime_ubuntu" formatted="false">"Runtime (Ubuntu)"</string>
+    <string name="ui_node_js" formatted="false">"Node.js version"</string>
+    <string name="ui_python" formatted="false">"Python version"</string>
+    <string name="ui_npm" formatted="false">"npm version"</string>
+    <string name="ui_pnpm" formatted="false">"pnpm version"</string>
+    <string name="ui_version_unavailable" formatted="false">"Version information unavailable"</string>
+    <string name="ui_detecting_versions" formatted="false">"Detecting environment versions…"</string>
 
     <string name="ui_third_party_projects_retain_their_authorship_licenses_and_trademarks" formatted="false">"Third-party projects retain their authorship, licenses and trademarks. See Third-party licenses for complete notices."</string>
     <string name="ui_reading_storage_information" formatted="false">"Reading storage information"</string>

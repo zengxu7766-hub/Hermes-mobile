@@ -7,21 +7,37 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import io.hermes.android.runtime.HermesUpdater
 import io.hermes.android.runtime.ManagerState
-import kotlinx.coroutines.launch
+
+@Composable private fun EnvironmentVersionRow(label: String, value: String?, unavailable: String) {
+    Row(Modifier.fillMaxWidth().padding(vertical = 2.dp)) {
+        Text(label, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.width(104.dp))
+        Text(
+            value?.takeIf { it.isNotBlank() } ?: unavailable,
+            style = MaterialTheme.typography.bodySmall,
+            color = if (value.isNullOrBlank()) MaterialTheme.colorScheme.onSurfaceVariant
+                    else MaterialTheme.colorScheme.onSurface,
+            modifier = Modifier.weight(1f),
+        )
+    }
+}
 
 @Composable internal fun ProjectAboutDialog(state: ManagerState, onDismiss: () -> Unit, onAuthor: () -> Unit) {
     val context = LocalContext.current
-    val scope = rememberCoroutineScope()
-    val updateState by HermesUpdater.state.collectAsState()
-    val installed = HermesUpdater.installedVersions(context)
+    var versions by remember { mutableStateOf<HermesUpdater.EnvironmentVersions?>(null) }
+    LaunchedEffect(Unit) {
+        versions = HermesUpdater.detectEnvironmentVersions(context)
+    }
+    val unavailable = AppText.get(R.string.ui_version_unavailable)
 
     AlertDialog(onDismissRequest = {
         HermesUpdater.reset()
@@ -41,41 +57,19 @@ import kotlinx.coroutines.launch
             TextButton(onClick = onAuthor) { Text(AppText.get(R.string.ui_author_s_github_profile)) }
             HorizontalDivider()
 
-            Text("已安装组件", style = MaterialTheme.typography.labelLarge)
-            installed.forEach { (component, version) ->
-                Text("$component: $version", style = MaterialTheme.typography.bodySmall)
+            Text(AppText.get(R.string.ui_installed_components), style = MaterialTheme.typography.labelLarge)
+            if (versions == null) {
+                Text(AppText.get(R.string.ui_detecting_versions), style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant)
+            } else {
+                EnvironmentVersionRow(AppText.get(R.string.ui_runtime_ubuntu), versions?.ubuntu, unavailable)
+                EnvironmentVersionRow(AppText.get(R.string.ui_node_js), versions?.node, unavailable)
+                EnvironmentVersionRow(AppText.get(R.string.ui_python), versions?.python, unavailable)
+                EnvironmentVersionRow(AppText.get(R.string.ui_npm), versions?.npm, unavailable)
+                EnvironmentVersionRow(AppText.get(R.string.ui_pnpm), versions?.pnpm, unavailable)
             }
 
             HorizontalDivider()
-            Text("应用内更新", style = MaterialTheme.typography.labelLarge)
-            Text("更新 Hermes 核心会保留配置、技能与记忆；运行环境更新需重新下载镜像。",
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant)
-
-            Button(
-                onClick = { scope.launch { runCatching { HermesUpdater.updateHermes(context) } } },
-                enabled = !updateState.busy,
-                modifier = Modifier.fillMaxWidth(),
-            ) {
-                Text(if (updateState.busy && updateState.kind == "hermes") "正在更新 Hermes…" else "更新 Hermes 核心")
-            }
-
-            if (updateState.detail.isNotBlank() || updateState.error != null) {
-                Text(
-                    updateState.error?.let { "错误：$it" } ?: updateState.detail,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = if (updateState.error != null) MaterialTheme.colorScheme.error
-                            else if (updateState.success) MaterialTheme.colorScheme.primary
-                            else MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
-            if (updateState.log.isNotBlank()) {
-                Box(Modifier.fillMaxWidth().height(240.dp)
-                    .verticalScroll(rememberScrollState())) {
-                    Text(updateState.log, style = MaterialTheme.typography.bodySmall)
-                }
-            }
-
             Text(AppText.get(R.string.ui_third_party_projects_retain_their_authorship_licenses_and_trademarks), style = MaterialTheme.typography.bodySmall)
         }
     }, confirmButton = { TextButton(onClick = {
