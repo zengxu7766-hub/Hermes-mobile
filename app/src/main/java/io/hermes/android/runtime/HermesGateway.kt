@@ -11,10 +11,15 @@ import java.util.concurrent.TimeUnit
 
 data class HermesGatewayState(
     val running: Boolean = false,   // 用户期望网关运行
-    val active: Boolean = false,    // 本 App 启动的网关进程存活
+    val active: Boolean = false,    // 网关进程实际存活（由 probeState 探测，不再只信内存句柄）
     val busy: Boolean = false,
+    val busySince: Long = 0L,       // busy 开始时间（SystemClock.elapsedRealtime），用于超时强制复位
     val error: String? = null,
-)
+) {
+    /** busy 是否超过给定毫秒数——用于识别卡死的"切换中"。 */
+    fun busyOlderThan(ms: Long): Boolean = busy && busySince > 0L &&
+        android.os.SystemClock.elapsedRealtime() - busySince > ms
+}
 
 /**
  * Hermes 网关引擎（首页"启动/停止 hermes 网关"按钮）。
@@ -44,6 +49,25 @@ object HermesGateway {
 
     fun refresh(context: Context) { state.update { it.copy(running = desired(context)) } }
 
+    /** 忙碌超时后强制复位，杜绝"切换中"永久卡死。start/stop/restart 入口与 UI 读取时都调用。 */
+    fun releaseStuckBusy() {
+        if (state.value.busyOlderThan(BUSY_TIMEOUT_MS)) {
+            state.update { it.copy(busy = false, busySince = 0L, error = "操作超时，已自动复位，请重试") }
+        }
+    }
+
+    /** 记录 busy 开始；由各操作在置 busy=true 时调用。 */
+    private fun markBusy() {
+        state.update { it.copy(busy = true, busySince = android.os.SystemClock.elapsedRealtime(), error = null) }
+    }
+
+    /** 清除 busy（finally 中无条件调用，异常路径也不卡住）。 */
+    private fun clearBusy() {
+        state.update { it.copy(busy = false, busySince = 0L) }
+    }
+
+    private const val BUSY_TIMEOUT_MS = 30_000L
+
     private fun hermesEnv(): String = """
         export HOME=/root
         export HERMES_HOME=/root/.hermes
@@ -62,24 +86,22 @@ object HermesGateway {
     }
 
     suspend fun start(context: Context) = withContext(Dispatchers.IO) {
+        releaseStuckBusy()
         if (state.value.busy) return@withContext
         if (gatewayProcess?.isAlive == true) return@withContext
-        state.value = HermesGatewayState(busy = true, running = true)
+        markBusy()
         try {
             check(isConfigured(context)) { AppText.get(R.string.hermes_not_configured) }
-            // 启动前先清理残留：App 重启或多次点启动会累积多个网关/dashboard 进程（pidfile 只记
-            // 最后一个），这里先全部清掉，保证每次从干净状态启动，避免重复进程导致停止失效。
+            // 启动前先清理残留（信号 kill，绕开官方 stop 在 proot PID 重映射下失效的 ownership 检查）。
             killAllGatewayProcesses(context)
             destroy(gatewayProcess); gatewayProcess = null
             destroy(dashboardProcess); dashboardProcess = null
             // 启动纯后台网关（非交互式对话），普通管道进程即可，无需 PTY。
-            // exec 前把 shell 的 PID 记下——exec 不 fork，该 PID 即 hermes 主进程，
-            // 供停止按钮发送 Ctrl+C（SIGINT）精确定位。
             val owned = BootstrapRuntime(context).processBuilder("/bin/bash", "-lc",
                 "${hermesEnv()}\necho \$\$ > /tmp/hermes-gw.pid\nexec hermes gateway run").start()
             gatewayProcess = owned
             setDesired(context, true)
-            state.update { it.copy(busy = false, active = true, running = true, error = null) }
+            state.update { it.copy(active = true, running = true, error = null) }
             monitor = scope.launch(Dispatchers.IO) {
                 val log = RuntimeStore.log(context, LogCategory.RUNTIME)
                 runCatching { owned.inputStream.bufferedReader() }.getOrNull()?.useLines { lines ->
@@ -87,9 +109,7 @@ object HermesGateway {
                 }
                 if (gatewayProcess === owned) state.update { it.copy(active = false) }
             }
-            // 启动按钮同时拉起 dashboard（网页端 9119）：它与网关是两个独立进程。
-            // 异步启动，避免等待端口就绪（最多 20 秒）阻塞网关启动；ensureDashboard 内部
-            // 负责记录日志与端口探测，且会跳过已在运行的 dashboard，不会重复拉起。
+            // 启动按钮同时拉起 dashboard（网页端 9119），异步避免阻塞。
             scope.launch(Dispatchers.IO) {
                 runCatching { ensureDashboard(context) }
                     .onFailure { e -> RuntimeStore.log(context, LogCategory.RUNTIME)
@@ -97,8 +117,10 @@ object HermesGateway {
             }
         } catch (e: Exception) {
             setDesired(context, false)
-            state.value = HermesGatewayState(error = e.message ?: "启动失败")
+            state.update { it.copy(error = e.message ?: "启动失败") }
             throw e
+        } finally {
+            clearBusy()
         }
     }
 
@@ -158,41 +180,46 @@ object HermesGateway {
     }
 
     suspend fun stop(context: Context) = withContext(NonCancellable + Dispatchers.IO) {
-        state.update { it.copy(busy = true) }
-        monitor?.cancelAndJoin(); monitor = null
-        val cleaned = killAllGatewayProcesses(context)
-        // 兜底：清掉本 App 的进程句柄与 dashboard（它们不是网关主进程，独立处理）
-        destroy(gatewayProcess); gatewayProcess = null
-        destroy(dashboardProcess); dashboardProcess = null
-        setDesired(context, false)
-        state.update { it.copy(busy = false, active = false, running = false,
-            error = if (cleaned) null else "网关停止可能未完全成功，请查看运行日志") }
-        RuntimeStore.log(context, LogCategory.RUNTIME).append("Hermes gateway stop requested\n")
+        releaseStuckBusy()
+        if (state.value.busy) return@withContext
+        markBusy()
+        try {
+            monitor?.cancelAndJoin(); monitor = null
+            val cleaned = killAllGatewayProcesses(context)
+            destroy(gatewayProcess); gatewayProcess = null
+            destroy(dashboardProcess); dashboardProcess = null
+            setDesired(context, false)
+            state.update { it.copy(active = false, running = false,
+                error = if (cleaned) null else "网关停止可能未完全成功，请查看运行日志") }
+            RuntimeStore.log(context, LogCategory.RUNTIME).append("Hermes gateway stop requested\n")
+        } finally {
+            clearBusy()
+        }
     }
 
     /** 重启网关：官方 `hermes gateway restart`，并重建本 App 持有的 run 进程。 */
     suspend fun restart(context: Context) = withContext(Dispatchers.IO) {
-        state.update { it.copy(busy = true) }
-        runCatching {
-            val proc = BootstrapRuntime(context).processBuilder("/bin/bash", "-lc",
-                "${hermesEnv()}\nhermes gateway restart").start()
-            if (!proc.waitFor(30, TimeUnit.SECONDS)) proc.destroyForcibly()
-            RuntimeStore.log(context, LogCategory.RUNTIME)
-                .append("[gateway restart] exit=${runCatching { proc.exitValue() }.getOrDefault(-1)}\n")
-        }
-        // 清掉所有残留（含上面 restart 命令刚起的），再由 App 统一拉起唯一一个受控进程，
-        // 避免多次重启累积重复进程导致停止失效。
-        monitor?.cancelAndJoin(); monitor = null
-        killAllGatewayProcesses(context)
-        destroy(gatewayProcess); gatewayProcess = null
-        destroy(dashboardProcess); dashboardProcess = null
-        setDesired(context, true)
+        releaseStuckBusy()
+        if (state.value.busy) return@withContext
+        markBusy()
         try {
-            // 与 start() 一致：exec 前写 pidfile，保证重启后 Ctrl+C 仍能定位新进程
+            runCatching {
+                val proc = BootstrapRuntime(context).processBuilder("/bin/bash", "-lc",
+                    "${hermesEnv()}\nhermes gateway restart").start()
+                if (!proc.waitFor(30, TimeUnit.SECONDS)) proc.destroyForcibly()
+                RuntimeStore.log(context, LogCategory.RUNTIME)
+                    .append("[gateway restart] exit=${runCatching { proc.exitValue() }.getOrDefault(-1)}\n")
+            }
+            // 清掉残留，再由 App 统一拉起唯一受控进程（保留信号 kill，官方 stop 在管道里失效）。
+            monitor?.cancelAndJoin(); monitor = null
+            killAllGatewayProcesses(context)
+            destroy(gatewayProcess); gatewayProcess = null
+            destroy(dashboardProcess); dashboardProcess = null
+            setDesired(context, true)
             val owned = BootstrapRuntime(context).processBuilder("/bin/bash", "-lc",
                 "${hermesEnv()}\necho \$\$ > /tmp/hermes-gw.pid\nexec hermes gateway run").start()
             gatewayProcess = owned
-            state.update { it.copy(busy = false, active = true, running = true, error = null) }
+            state.update { it.copy(active = true, running = true, error = null) }
             monitor = scope.launch(Dispatchers.IO) {
                 val log = RuntimeStore.log(context, LogCategory.RUNTIME)
                 runCatching { owned.inputStream.bufferedReader() }.getOrNull()?.useLines { lines ->
@@ -200,16 +227,38 @@ object HermesGateway {
                 }
                 if (gatewayProcess === owned) state.update { it.copy(active = false) }
             }
-            // 与 start() 一致：重启后异步重新拉起 dashboard，保证网页端仍可用。
+            // 重启后异步重新拉起 dashboard，保证网页端可用。
             scope.launch(Dispatchers.IO) {
                 runCatching { ensureDashboard(context) }
                     .onFailure { e -> RuntimeStore.log(context, LogCategory.RUNTIME)
                         .append("[dashboard] 重启后拉起失败: " + (e.message ?: "未知错误") + "\n") }
             }
         } catch (e: Exception) {
-            state.value = HermesGatewayState(error = e.message ?: "重启失败")
+            state.update { it.copy(error = e.message ?: "重启失败") }
             throw e
+        } finally {
+            clearBusy()
         }
+    }
+
+    /**
+     * 实际探测网关/dashboard 是否在运行，更新 state.active，使面板能反映网页面板等外部操作。
+     * 网关：遍历 /proc 按 cmdline 特征匹配（一个逻辑进程有 3 层 proot 包装，任一存在即算运行）；
+     * dashboard：端口 9119 可连即算运行。
+     * @return 探测到的网关是否运行。
+     */
+    suspend fun probeState(context: Context): Boolean = withContext(Dispatchers.IO) {
+        val procs = runCatching { File("/proc").listFiles { f -> f.name.all(Char::isDigit) } }.getOrNull()
+        if (procs == null) {
+            // 读不到 /proc（SELinux 限制）时保持原状态，避免一律误判为"已停止"。
+            return@withContext state.value.active
+        }
+        val gatewayUp = procs.any { p ->
+            val cmd = runCatching { File(p, "cmdline").readBytes().toString(Charsets.UTF_8) }.getOrDefault("")
+            cmd.contains("gateway run")
+        } || gatewayProcess?.isAlive == true
+        state.update { it.copy(active = gatewayUp) }
+        gatewayUp
     }
 
     /** 检测 dashboard（9119）是否已在运行：本 App 持有的进程存活，或端口可连接。不拉起服务。 */

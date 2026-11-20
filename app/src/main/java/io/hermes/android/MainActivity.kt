@@ -87,11 +87,14 @@ class MainActivity : LocalizedActivity() {
             val interrupted = withContext(Dispatchers.IO) { BackupRepository(filesDir).let { it.hasPendingRestore || it.hasPendingCleanup } || UpdateRepository(this@MainActivity).hasPendingUpdate || RuntimeImageRepository(this@MainActivity).hasPendingUpdate || EnvironmentRepairRepository(this@MainActivity).hasPendingRepair || PortableBackupRepository(this@MainActivity).hasInterruptedWork || PersonaRepository(this@MainActivity).hasPendingChange }
             val wanted = BackgroundRecovery.hasDesiredServices(this@MainActivity)
             if ((interrupted || wanted) && RuntimeStore.owner == null) RuntimeService.command(this@MainActivity, "reconcile")
-            // Hermes 网关：刷新状态；若用户期望运行但进程已被系统回收，则自动恢复。
-            HermesGateway.refresh(this@MainActivity)
-            if (HermesGateway.desired(this@MainActivity) && !HermesGateway.state.value.active && RuntimeStore.state.value.hermesConfigured) {
-                withContext(Dispatchers.IO) { runCatching { HermesGateway.start(this@MainActivity) } }
-            }
+            // Hermes 网关：实际探测进程（App 重启后内存句柄会丢失，不能只看 active）。
+            // 只有期望运行且确实没探测到网关进程时才自动恢复，避免重复拉起。
+            if (HermesGateway.desired(this@MainActivity) && RuntimeStore.state.value.hermesConfigured) {
+                val actuallyRunning = withContext(Dispatchers.IO) { HermesGateway.probeState(this@MainActivity) }
+                if (!actuallyRunning) {
+                    withContext(Dispatchers.IO) { runCatching { HermesGateway.start(this@MainActivity) } }
+                } else HermesGateway.refresh(this@MainActivity)
+            } else HermesGateway.refresh(this@MainActivity)
         }
     }
 
@@ -347,6 +350,10 @@ class MainActivity : LocalizedActivity() {
         LaunchedEffect(Unit) {
             while (isActive) {
                 lanAddresses = withContext(Dispatchers.IO) { LanAccess.addresses(this@MainActivity) }
+                // 网关状态探测：让面板跟随真实进程（含网页面板的启停操作）；
+                // 同时每次 tick 检查 busy 是否超时卡死，超时则强制复位。
+                HermesGateway.releaseStuckBusy()
+                withContext(Dispatchers.IO) { HermesGateway.probeState(this@MainActivity) }
                 delay(5000)
             }
         }
