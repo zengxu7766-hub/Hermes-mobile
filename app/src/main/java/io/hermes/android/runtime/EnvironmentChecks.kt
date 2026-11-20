@@ -4,7 +4,6 @@ import io.hermes.android.AppText
 import io.hermes.android.R
 
 import android.content.Context
-import io.hermes.android.core.ServiceId
 import kotlinx.coroutines.*
 import org.json.JSONObject
 import java.io.File
@@ -88,24 +87,6 @@ internal class EnvironmentChecks(private val context: Context,
         val identityReady = versions != null || (installed && hermesVersionRecord)
         item(AppText.get(R.string.ui_version_and_backup_identity), if (identityReady) EnvironmentCheckStatus.OK else EnvironmentCheckStatus.FAILED,
             if (identityReady) AppText.get(R.string.ui_component_combination_and_backup_compatibility_identity_are_readable) else AppText.get(R.string.ui_version_information_is_incomplete_so_a_repair_transaction_cannot))
-        var configurationFailed = false
-        for (id in ServiceId.entries) {
-            val file = File(context.filesDir, "persistent/hermes/data/cmd_config.json")
-            val connection = RuntimeConfiguration(context).read(id, recoverPendingWrite = false)
-            val status = when {
-                !file.exists() && !File(file.path + ".bak").exists() -> EnvironmentCheckStatus.ATTENTION
-                connection.endpoint == null && connection.enabled -> EnvironmentCheckStatus.FAILED
-                !connection.enabled -> EnvironmentCheckStatus.ATTENTION
-                else -> EnvironmentCheckStatus.OK
-            }
-            configurationFailed = configurationFailed || status == EnvironmentCheckStatus.FAILED
-            item(AppText.get(R.string.ui_webui_configuration, id.label), status, when {
-                !file.exists() && !File(file.path + ".bak").exists() -> AppText.get(R.string.ui_not_created_yet_first_start_prepares_default_configuration)
-                status == EnvironmentCheckStatus.FAILED -> AppText.get(R.string.ui_configuration_format_listen_address_or_port_is_unrecognized_repairing)
-                !connection.enabled -> AppText.get(R.string.ui_the_webui_is_disabled_in_project_configuration)
-                else -> AppText.get(R.string.ui_local_endpoint_configuration_is_recognized_login_models_qq_and)
-            })
-        }
         var dependenciesReady = false
         val pythonFilesReady = listOf("usr/bin/env", "usr/bin/dash", "root/.local/bin/hermes")
             .all { File(root, it).let { file -> file.isFile && file.canRead() } }
@@ -120,12 +101,18 @@ internal class EnvironmentChecks(private val context: Context,
             AppText.get(R.string.ui_installation_launch_files_and_maintenance_conditions_must_pass_first))
         val sameImage = installed && bundled?.optString("kind") == "complete" &&
             legacyMarker?.optString("sha256") == bundled.optString("sha256")
-        val required = bundled?.optLong("unpackedBytes", 0)?.takeIf { it in 1..12L * 1024 * 1024 * 1024 }
-            ?.let { it * 2 + 64L * 1024 * 1024 }
-        val enoughSpace = required != null && context.filesDir.usableSpace >= required
+        // 新版分步安装环境不再在 APK 内打包完整运行时（bundled manifest 不存在），
+        // 旧逻辑只从 bundled 的 unpackedBytes 取 required，导致永远显示"资源大小无法识别"。
+        // 改为按已安装 rootfs 的实际体积估算修复所需暂存空间：修复=重新下载+解压+数据快照，
+        // 约需 2×运行时体积 + 64MiB 余量；未安装时用官方 rootfs 包大小兜底。
+        val rootfsBytes = if (installed && root.isDirectory)
+            runCatching { root.walkTopDown().filter { it.isFile }.sumOf { it.length() } }.getOrDefault(0L) else 0L
+        val baselineBytes = rootfsBytes.takeIf { it > 0 } ?: ComponentManifest.ROOTFS_BYTES
+        val required = baselineBytes * 2 + 64L * 1024 * 1024
+        val enoughSpace = context.filesDir.usableSpace >= required
         item(AppText.get(R.string.ui_repair_staging_space), if (enoughSpace) EnvironmentCheckStatus.OK else EnvironmentCheckStatus.ATTENTION,
-            required?.let { AppText.get(R.string.ui_available_mib_runtime_preparation_requires_at_least_mib_snapshot, context.filesDir.usableSpace / 1024 / 1024, it / 1024 / 1024) }
-                ?: AppText.get(R.string.ui_cannot_determine_the_full_resource_size_in_this_apk))
+            AppText.get(R.string.ui_available_mib_runtime_preparation_requires_at_least_mib_snapshot,
+                context.filesDir.usableSpace / 1024 / 1024, required / 1024 / 1024))
         val identityProblem = bundled?.let { RuntimeRepairEligibility.inspect(root, it, versions) }
         val repairMatches = sameImage && identityProblem == null
         // 新版分步安装环境：dashboard 由官方按需提供（null 正常），versions 可能缺失。
@@ -140,11 +127,10 @@ internal class EnvironmentChecks(private val context: Context,
             newStyleEnv && !damaged -> AppText.get(R.string.ui_no_resource_damage_was_identified_by_this_check_manage)
             identityProblem != null -> identityProblem.summary
             versions == null || !repairMatches -> AppText.get(R.string.problem_repair_unknown_summary)
-            configurationFailed -> AppText.get(R.string.ui_resolve_dashboard_configuration_issues_first_redeploying_resources_does)
             !damaged -> AppText.get(R.string.ui_no_resource_damage_was_identified_by_this_check_manage)
             else -> AppText.get(R.string.ui_the_same_version_bundled_resources_can_be_redeployed_the)
         }
-        val canRepair = !pending && nativeReady && installed && versions != null && repairMatches && !configurationFailed && damaged
+        val canRepair = !pending && nativeReady && installed && versions != null && repairMatches && damaged
         val problem = if (canRepair) null else if (!pending && nativeReady && installed && identityProblem != null)
             identityProblem else RuntimeRepairEligibility.blocked(reason)
         val targets = if (!pending && nativeReady && installed) buildList {
