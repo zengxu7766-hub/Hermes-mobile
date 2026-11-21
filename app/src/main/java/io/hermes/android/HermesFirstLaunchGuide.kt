@@ -99,7 +99,8 @@ fun HermesFirstLaunchGuide(content: @Composable () -> Unit) {
                     // ===== 进度卡片 =====
                     val steps = installState.steps
                     val overall = overallProgress(steps)
-                    val currentIdx = steps.indexOfFirst { !it.completed && it.error == null }
+                    val currentIdx = if (installState.busy)
+                        steps.indexOfFirst { !it.completed && it.error == null } else -1
                     CardBox(card) {
                         Row(
                             Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 16.dp),
@@ -167,7 +168,7 @@ fun HermesFirstLaunchGuide(content: @Composable () -> Unit) {
                     }
 
                     Spacer(Modifier.height(18.dp))
-                    val stepNo = (if (currentIdx >= 0) currentIdx else steps.lastIndex) + 1
+                    val stepNo = if (currentIdx >= 0) currentIdx + 1 else steps.count { it.completed }
                     Text("步骤 $stepNo/${steps.size}", color = muted, fontSize = 12.sp)
                     Spacer(Modifier.height(12.dp))
 
@@ -228,7 +229,8 @@ private fun overallProgress(steps: List<HermesInstaller.StepState>): Int {
 
 @Composable
 private fun CardBox(color: Color, content: @Composable () -> Unit) {
-    Box(
+    // 必须用 Column：Box 的子元素是层叠的，会让标题行/进度条/步骤列表全挤在左上角互相覆盖。
+    Column(
         Modifier.fillMaxWidth()
             .clip(RoundedCornerShape(18.dp))
             .background(color)
