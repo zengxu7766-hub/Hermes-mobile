@@ -279,7 +279,7 @@ private fun FileEditorScreen(path: String, name: String, onClose: () -> Unit) {
     val muted = Color(0xFF9AA0AC)
     val lineHeight = 21.sp
 
-    Box(Modifier.fillMaxSize().background(bg).imePadding()) {
+    Box(Modifier.fillMaxSize().background(bg).statusBarsPadding().navigationBarsPadding().imePadding()) {
         if (loading) {
             Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
         } else {
