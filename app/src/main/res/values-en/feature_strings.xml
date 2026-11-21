@@ -65,18 +65,4 @@
     <string name="channel_discard_message">You have unsaved changes. Discard them?</string>
     <string name="channel_discard">Discard</string>
     <string name="channel_continue_edit">Keep editing</string>
-    <string name="memory_title">Memory</string>
-    <string name="memory_desc">The agent's long-term memory and user profile,</string>
-    <string name="memory_unsaved">Unsaved</string>
-    <string name="memory_saved">Saved</string>
-    <string name="memory_lines">%1$d lines total</string>
-    <string name="memory_lines_short">%1$d lines</string>
-    <string name="memory_chars_modified">"%1$d chars - %2$s"</string>
-    <string name="memory_just_now">just now</string>
-    <string name="memory_modified_at">modified %1$s</string>
-    <string name="memory_save">Save</string>
-    <string name="memory_saving">Saving…</string>
-    <string name="memory_load_failed">Read failed: %1$s</string>
-    <string name="memory_save_failed">Save failed: %1$s</string>
-    <string name="memory_not_found">File does not exist; it will be created on save</string>
 </resources>

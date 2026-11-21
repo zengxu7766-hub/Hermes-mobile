@@ -65,18 +65,4 @@
     <string name="channel_discard_message">当前有未保存的改动，确定放弃吗？</string>
     <string name="channel_discard">放弃修改</string>
     <string name="channel_continue_edit">继续编辑</string>
-    <string name="memory_title">记忆</string>
-    <string name="memory_desc">Agent 的长期记忆与用户画像，</string>
-    <string name="memory_unsaved">未保存</string>
-    <string name="memory_saved">已保存</string>
-    <string name="memory_lines">共 %1$d 行</string>
-    <string name="memory_lines_short">%1$d 行</string>
-    <string name="memory_chars_modified">"%1$d 字符 - %2$s"</string>
-    <string name="memory_just_now">刚刚修改</string>
-    <string name="memory_modified_at">修改于 %1$s</string>
-    <string name="memory_save">保存</string>
-    <string name="memory_saving">保存中…</string>
-    <string name="memory_load_failed">读取失败：%1$s</string>
-    <string name="memory_save_failed">保存失败：%1$s</string>
-    <string name="memory_not_found">文件不存在，保存后将创建</string>
 </resources>
