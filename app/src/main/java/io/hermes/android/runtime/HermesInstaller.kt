@@ -13,6 +13,9 @@ import org.json.JSONObject
 import java.io.File
 import java.io.RandomAccessFile
 import java.security.MessageDigest
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
 import java.util.concurrent.TimeUnit
 import java.util.zip.GZIPInputStream
 
@@ -44,10 +47,16 @@ object HermesInstaller {
         val error: String? = null,
     )
 
+    /** 一条结构化安装日志：时间、步骤、状态（ok / .. / fail）、详情。 */
+    data class LogEntry(val time: String, val step: String, val status: String, val detail: String) {
+        val line: String get() = "$time $step $status $detail"
+    }
+
     data class InstallState(
         val available: Boolean = false, // Hermes 是否已安装可用
         val steps: List<StepState> = Step.entries.map { StepState(step = it) },
         val log: String = "",
+        val logs: List<LogEntry> = emptyList(),
         val busy: Boolean = false,
     ) {
         val current: StepState get() = steps.firstOrNull { !it.completed && it.error == null } ?: steps.last()
@@ -87,15 +96,55 @@ object HermesInstaller {
         state.update { s -> s.copy(steps = s.steps.map { if (it.step == step) block(it) else it }) }
     }
 
+    private val logTimeFormat = SimpleDateFormat("HH:mm:ss", Locale.getDefault())
+
+    /**
+     * 写一条日志。行首若为已知步骤名（PREPARE/ROOTFS/…）或 ERROR[...]，自动拆出
+     * step/status/detail；否则归入当前步骤、状态用 ".."。原始文本仍写入 [InstallState.log]，
+     * 结构化条目写入 [InstallState.logs]，供向导表格与一键复制使用。
+     */
     private fun log(line: String) {
-        state.update { s -> s.copy(log = (s.log + line + "\n").takeLast(8000)) }
+        val time = logTimeFormat.format(Date())
+        val known = Step.entries.map { it.name }.toSet() + "ERROR"
+        val trimmed = line.trim()
+        val first = trimmed.substringBefore(' ').trimEnd(':')
+        val (step, status, detail) = when {
+            first == "ERROR" || first.startsWith("ERROR[") -> {
+                val stepName = if (first.startsWith("ERROR[")) first.substringAfter('[').substringBefore(']') else state.value.current.step.name
+                val body = trimmed.substringAfter(']').trim().removePrefix(":").trim()
+                Triple(stepName.ifBlank { "ERROR" }, "fail", body.ifBlank { trimmed })
+            }
+            first in known -> {
+                val rest = trimmed.substringAfter(' ').let { if (it == trimmed) "" else it }
+                val okWord = Regex("""\bok\b""").containsMatchIn(rest)
+                val st = when {
+                    okWord || rest.startsWith("ok") -> "ok"
+                    rest.startsWith("fail") -> "fail"
+                    else -> ".."
+                }
+                // 去掉详情里与 status 重复的词与前缀（如 "ok: abi=arm64" -> "abi=arm64"）
+                val body = if (st != "..") rest.replace(Regex("""\bok\b"""), "").trim()
+                    .removePrefix(":").trim().removePrefix(",").trim() else rest
+                Triple(first, st, body)
+            }
+            else -> Triple(state.value.current.step.name, "..", trimmed)
+        }
+        state.update { s ->
+            s.copy(
+                log = (s.log + line + "\n").takeLast(8000),
+                logs = (s.logs + LogEntry(time, step, status, detail)).takeLast(500),
+            )
+        }
     }
+
+    /** 导出全部日志为纯文本（一键复制用）。 */
+    fun logsText(): String = state.value.logs.joinToString("\n") { it.line } + "\n"
 
     /** 完整安装流程；每步失败抛异常，UI 可重试（下载进度保留）。 */
     suspend fun install(context: Context) = withContext(Dispatchers.IO) {
         if (state.value.busy) return@withContext
         state.update {
-            it.copy(busy = true, log = "", steps = Step.entries.map { st -> StepState(step = st) })
+            it.copy(busy = true, log = "", logs = emptyList(), steps = Step.entries.map { st -> StepState(step = st) })
         }
         try {
             stepPrepare(context)
