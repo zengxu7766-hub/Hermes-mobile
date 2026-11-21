@@ -51,8 +51,8 @@ class PortableBackupRepository(private val context: Context) {
 
     suspend fun beginRestore(beforeSnapshot: BackupInfo, versions: RuntimeVersions) {
         val metadata = withContext(Dispatchers.IO) { requireNotNullLocalized(DurableFiles.read(manifest)) { AppText.get(R.string.ui_portable_backup_manifest_is_missing) } }
-        BackupRepository(files).beginPortableRestore(beforeSnapshot.id, versions, data, archive.scopes(metadata)) { candidate, external ->
-            archive.verify(candidate, metadata, versions, exclusive = candidate == data, externalRoots = external)
+        BackupRepository(files).beginPortableRestore(beforeSnapshot.id, versions, data, archive.scopes(metadata)) { candidate ->
+            archive.verify(candidate, metadata, versions, exclusive = candidate == data)
         }
     }
 
@@ -61,9 +61,7 @@ class PortableBackupRepository(private val context: Context) {
         checkLocalized(export.mkdirs()) { AppText.get(R.string.ui_cannot_create_portable_backup_export_directory) }
         progress(AppText.get(R.string.ui_creating_a_portable_backup_without_qq_login_sessions))
         try {
-            if (selection.qq) DesktopQqData.roots(DesktopQqData.home(files)).values.forEach { DesktopQqData.checkParents(files, it) }
-            archive.write(File(files, "persistent"), File(export, "backup.zip"), versions, selection,
-                DesktopQqData.roots(DesktopQqData.home(files)))
+            archive.write(File(files, "persistent"), File(export, "backup.zip"), versions, selection)
         }
         catch (failure: Throwable) { discardExport(); throw failure }
     }

@@ -36,7 +36,4 @@
     <string name="upstream_import_add_web">Add dashboard ZIP</string>
     <string name="upstream_import_install">Back up and install</string>
     <string name="upstream_import_install_notice">Installation pauses Hermes, backs up your data, then starts the new version to verify it. If verification fails, the previous program and data are restored.</string>
-    <string name="qq_profile_invalid">Could not read your QQ startup profile. Configure it again, or run guest-compat clear-profile in Terminal and reopen QQ.</string>
-    <string name="qq_profile_library_missing">The library specified in your QQ startup profile no longer exists. Restore it, or run guest-compat clear-profile in Terminal and reopen QQ.</string>
-    <string name="qq_profile_restarting">QQ startup settings changed. Restarting QQ while keeping the desktop and sign-in data.</string>
 </resources>

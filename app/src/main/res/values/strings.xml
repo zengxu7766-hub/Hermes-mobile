@@ -236,7 +236,6 @@
     <string name="ui_view_restore_and_delete_local_backups" formatted="false">"查看、恢复与删除本机备份"</string>
     <string name="ui_automatic_snapshot_limits" formatted="false">"自动快照上限"</string>
     <string name="ui_keep_remove_oldest_snapshots_automatically">"%1$s 份 · 自动清理最旧快照"</string>
-    <string name="ui_transfer_between_devices_excludes_qq_sessions" formatted="false">"跨设备导入导出 · 不含 QQ 会话"</string>
     <string name="ui_save_backups_outside_the_app_before_uninstalling" formatted="false">"卸载前先将备份保存到应用外"</string>
     <string name="ui_export_portable_backup" formatted="false">"导出便携备份"</string>
     <string name="ui_save_configuration_and_data_to_a_file" formatted="false">"保存配置与数据到文件"</string>
@@ -536,7 +535,6 @@
     <string name="ui_not_created_yet_first_start_prepares_default_configuration" formatted="false">"尚未创建，首次启动会准备默认配置"</string>
     <string name="ui_configuration_format_listen_address_or_port_is_unrecognized_repairing" formatted="false">"配置格式、监听地址或端口无法识别；修复运行资源不会重置此配置"</string>
     <string name="ui_the_webui_is_disabled_in_project_configuration" formatted="false">"用户已在项目配置中关闭后台，属于配置状态"</string>
-    <string name="ui_local_endpoint_configuration_is_recognized_login_models_qq_and" formatted="false">"本机入口配置可识别；本项不验证登录、模型或消息平台连通性"</string>
     <string name="ui_runtime_version_record_is_missing_complete_initialization_first" formatted="false">"运行版本记录缺失，请先完成初始化"</string>
     <string name="ui_runtime" formatted="false">"运行环境"</string>
     <string name="ui_unknown_unsupported_by_this_build" formatted="false">"未知（当前代码未适配）"</string>
@@ -670,7 +668,6 @@
     <string name="ui_only_the_selected_backup_file_is_deleted_data_currently" formatted="false">"仅删除选中的备份文件，服务当前使用的数据不受影响。此操作无法撤销。"</string>
     <string name="ui_update_to">"更新 %1$s 至 %2$s？"</string>
     <string name="ui_n_n_nboth_services_will_stop_briefly_data_is">"%1$s\n%2$s\n\n将暂时停止 Hermes，先备份数据，再切换程序。配置与已有会话会保留，失败会恢复原程序及对应数据。"</string>
-    <string name="ui_qq_remains_stopped_if_it_was_stopped_otherwise_it" formatted="false">"QQ 原本停止时保持停止；原本运行时会重启检查后台接口。"</string>
     <string name="ui_hermes_starts_to_check_its_local_dashboard" formatted="false">"Hermes 会启动检查本机后台。"</string>
     <string name="ui_back_up_and_update" formatted="false">"备份并更新"</string>
     <string name="ui_this_version_is_already_installed_you_can_download_or" formatted="false">"当前已是此版本，可重新下载或安装。\n"</string>
@@ -714,8 +711,6 @@
     <string name="ui_configuration_plugins_databases_trace_data_and_upstream_logs" formatted="false">"配置、插件、数据库、追踪数据及上游日志"</string>
 
     <string name="ui_dashboard_configuration_and_upstream_logs" formatted="false">"后台配置及上游日志"</string>
-    <string name="ui_qq_and_user_directory" formatted="false">"QQ 与用户目录"</string>
-    <string name="ui_qq_sessions_cache_attachments_and_the_ubuntu_user_directory" formatted="false">"QQ 会话、缓存、附件及 Ubuntu 用户目录"</string>
     <string name="ui_manual_backups_and_automatic_snapshots_including_protected_snapshots" formatted="false">"手动备份和自动快照；受保护快照也计入"</string>
     <string name="ui_update_and_import_staging" formatted="false">"更新与导入暂存"</string>
     <string name="ui_downloaded_apks_programs_and_backups_awaiting_import" formatted="false">"下载的 APK、程序及待导入备份"</string>
@@ -757,8 +752,6 @@
     <string name="ui_no_backup_destination_selected" formatted="false">"未选择备份保存位置"</string>
     <string name="ui_stopping_services_to_prepare_a_consistent">"正在停止服务，准备一致性%1$s"</string>
     <string name="ui_preserving_this_phone_s_qq_session_and_preparing_imported" formatted="false">"正在准备备份中包含的数据，其他内容保留"</string>
-    <string name="ui_portable_backup_exported_without_the_qq_login_session_it" formatted="false">"便携备份已导出，不包含 QQ 登录会话；包含业务配置及密钥，请妥善保管"</string>
-    <string name="ui_portable_backup_restored_this_phone_s_qq_session_and" formatted="false">"便携备份已恢复，已保留本机 QQ 会话及恢复前快照；请使用备份中的后台凭据核对业务配置"</string>
     <string name="ui_stopping_both_services_and_creating_a_snapshot_before_switching" formatted="false">"正在暂停相关运行任务并创建环境切换前快照"</string>
     <string name="ui_switching_runtime_and_components" formatted="false">"正在切换运行环境及组件"</string>
 

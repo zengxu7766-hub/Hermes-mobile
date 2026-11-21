@@ -23,7 +23,7 @@ internal class UpstreamLogRetention(
     @Synchronized fun enforce(active: Set<io.hermes.android.core.ServiceId>, now: Long = System.currentTimeMillis(), clearHistory: Boolean = false): LogRetentionResult {
         val openFiles = openFiles() ?: return LogRetentionResult(0, 0, 2)
         val groups = linkedMapOf(
-            "hermes" to mutableListOf<Candidate>(), "qq" to mutableListOf(),
+            "hermes" to mutableListOf<Candidate>(),
         )
         var incomplete = 0
         fun collect(group: String, relative: String, accepts: (String) -> Boolean) {
@@ -70,10 +70,6 @@ internal class UpstreamLogRetention(
                     }
             }
         }
-        val qq = File(persistent, "home/.config/QQ")
-        if (safe(qq.toPath())) qq.listFiles().orEmpty().filter { it.name == "global" || it.name.matches(Regex("[0-9]{5,20}")) }
-            .forEach { account -> collect("qq", "home/.config/QQ/${account.name}/nt_data/Log/log") { it.endsWith(".qqxlog") } }
-
         var removed = 0
         var bytes = 0L
         var deferred = incomplete
@@ -81,13 +77,11 @@ internal class UpstreamLogRetention(
             val files = candidates.distinctBy { it.path.toString() }.sortedBy { it.modified }
             var total = files.sumOf { it.bytes }
             var count = files.size
-            val running = if (group == "hermes") io.hermes.android.core.ServiceId.HERMES in active
-                else DesktopStore.state.value.qqRunning
+            val running = io.hermes.android.core.ServiceId.HERMES in active
             for (file in files) {
                 if (!clearHistory && total <= maxBytes && count <= maxFiles) break
-                // QQ writes encrypted hourly archives separately from mmap caches. A two-hour grace
-                // period also protects files whose descriptors are opened only for short writes.
-                if (running && now - file.modified < if (group == "qq") 2 * 60 * 60_000L else 10 * 60_000L) continue
+                // Protect files whose descriptors are opened only for short writes.
+                if (running && now - file.modified < 10 * 60_000L) continue
                 if ((file.dev to file.ino) in openFiles) continue
                 if (runCatching {
                     val current = candidate(file.path)

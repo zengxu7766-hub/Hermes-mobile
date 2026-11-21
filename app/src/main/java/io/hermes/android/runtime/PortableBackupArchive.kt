@@ -20,7 +20,7 @@ import java.util.zip.ZipEntry
 import java.util.zip.ZipOutputStream
 
 data class PortableBackupInfo(val id: String, val createdAt: Long, val bytes: Long, val count: Int, val versions: Map<String, String>,
-    val scopes: List<String> = PortableBackupArchive.SCOPES, val qqSessionsIncluded: Boolean = false)
+    val scopes: List<String> = PortableBackupArchive.SCOPES)
 
 /** Portable user data, compatible across devices. Version metadata is informational. */
 internal class PortableBackupArchive {
@@ -30,16 +30,13 @@ internal class PortableBackupArchive {
             .put("executable", executable).put("target", target)
     }
 
-    suspend fun write(source: File, destination: File, versions: RuntimeVersions, selection: BackupSelection = BackupSelection(),
-                      externalRoots: Map<String, File> = emptyMap()): PortableBackupInfo {
-        // An absent optional QQ directory is not an instruction to erase another phone's session.
-        val scopes = selection.scopes.filter { it !in BackupSelection.QQ_SCOPES || Files.exists(resolve(source, it, externalRoots).toPath(), LinkOption.NOFOLLOW_LINKS) }
+    suspend fun write(source: File, destination: File, versions: RuntimeVersions, selection: BackupSelection = BackupSelection()): PortableBackupInfo {
+        val scopes = selection.scopes
         requireLocalized(scopes.isNotEmpty()) { AppText.get(R.string.backup_no_selected_data) }
-        require(externalRoots.keys.all { it.startsWith(DesktopQqData.PREFIX) && it in BackupSelection.QQ_SCOPES })
-        val entries = scan(source, scopes, externalRoots)
+        val entries = scan(source, scopes)
         val manifest = JSONObject().put("schema", if (scopes == SCOPES) 1 else 2).put("format", FORMAT).put("id", UUID.randomUUID().toString())
             .put("createdAt", System.currentTimeMillis()).put("versions", versions.json())
-            .put("scopes", JSONArray(scopes)).put("qqSessionsIncluded", scopes.any { it in BackupSelection.QQ_SCOPES })
+            .put("scopes", JSONArray(scopes))
             .put("entries", JSONArray(entries.map { it.json() }))
         val bytes = manifest.toString().toByteArray(Charsets.UTF_8)
         requireLocalized(bytes.size <= MAX_MANIFEST) { AppText.get(R.string.ui_portable_backup_manifest_is_too_large) }
@@ -67,7 +64,7 @@ internal class PortableBackupArchive {
                     entries.filter { it.kind == "file" }.forEach { entry ->
                         coroutine.ensureActive()
                         zip.putNextEntry(ZipEntry("data/${entry.name}"))
-                        resolve(source, entry.name, externalRoots).inputStream().use { input ->
+                        File(source, entry.name).inputStream().use { input ->
                             checkLocalized(copy(input, zip, entry.bytes) == entry.sha256) { AppText.get(R.string.ui_data_changed_during_portable_backup_no_backup_was_created) }
                         }
                         zip.closeEntry()
@@ -77,7 +74,7 @@ internal class PortableBackupArchive {
                     zip.finish(); zip.flush(); raw.fd.sync()
                 }
             }
-            checkLocalized(scan(source, scopes, externalRoots) == entries) { AppText.get(R.string.ui_data_changed_during_portable_backup_no_backup_was_created) }
+            checkLocalized(scan(source, scopes) == entries) { AppText.get(R.string.ui_data_changed_during_portable_backup_no_backup_was_created) }
             return info(manifest)
         } catch (failure: Throwable) { destination.delete(); throw failure }
     }
@@ -129,8 +126,7 @@ internal class PortableBackupArchive {
         } catch (failure: Throwable) { DurableFiles.delete(destination); throw failure }
     }
 
-    suspend fun verify(tree: File, manifest: JSONObject, versions: RuntimeVersions, exclusive: Boolean = false,
-                       externalRoots: Map<String, File> = emptyMap()): PortableBackupInfo {
+    suspend fun verify(tree: File, manifest: JSONObject, versions: RuntimeVersions, exclusive: Boolean = false): PortableBackupInfo {
         val expected = parse(manifest, versions)
         val scopes = scopes(manifest)
         if (exclusive) {
@@ -146,7 +142,7 @@ internal class PortableBackupArchive {
                 }
             })
         }
-        requireLocalized(scan(tree, scopes, externalRoots) == expected) { AppText.get(R.string.ui_portable_backup_staged_files_have_changed_import_it_again) }
+        requireLocalized(scan(tree, scopes) == expected) { AppText.get(R.string.ui_portable_backup_staged_files_have_changed_import_it_again) }
         return info(manifest)
     }
 
@@ -196,24 +192,17 @@ internal class PortableBackupArchive {
         requireLocalized(bytes <= MAX_UNPACKED) { AppText.get(R.string.ui_extracted_portable_backup_exceeds_the_8_gib_limit) }
     }
 
-    private fun resolve(root: File, name: String, externalRoots: Map<String, File>): File {
-        val scope = externalRoots.keys.firstOrNull { name == it || name.startsWith("$it/") }
-        return if (scope == null) File(root, name) else if (name == scope) externalRoots.getValue(scope)
-            else File(externalRoots.getValue(scope), name.removePrefix("$scope/"))
-    }
-
-    private suspend fun scan(root: File, scopes: List<String>, externalRoots: Map<String, File> = emptyMap()): List<Entry> {
+    private suspend fun scan(root: File, scopes: List<String>): List<Entry> {
         requireLocalized(!Files.isSymbolicLink(root.toPath())) { AppText.get(R.string.ui_portable_backup_root_cannot_be_a_link) }
         val coroutine = currentCoroutineContext()
         val entries = parents(scopes).map { Entry(it, "directory") }.toMutableList()
         var totalBytes = 0L
-        parents(scopes).filter { parent -> externalRoots.keys.none { it.startsWith("$parent/") } }
-            .forEach { parent ->
+        parents(scopes).forEach { parent ->
                 val file = File(root, parent)
                 require(!Files.isSymbolicLink(file.toPath()) && (!file.exists() || file.isDirectory))
             }
         scopes.forEach { scope ->
-            val path = resolve(root, scope, externalRoots).toPath()
+            val path = File(root, scope).toPath()
             if (!Files.exists(path, LinkOption.NOFOLLOW_LINKS)) entries += Entry(scope, "directory")
             else {
                 requireLocalized(Files.isDirectory(path, LinkOption.NOFOLLOW_LINKS)) { AppText.get(R.string.ui_portable_backup_scope_roots_must_be_real_directories) }
@@ -223,8 +212,6 @@ internal class PortableBackupArchive {
                     }
                     override fun visitFile(file: Path, attrs: BasicFileAttributes): FileVisitResult {
                         val name = "$scope/${path.relativize(file)}"
-                        if (scopes.any { scope -> scope in BackupSelection.QQ_SCOPES && name.startsWith("$scope/") } &&
-                            (DesktopQqData.transient(file.fileName.toString()) || !attrs.isRegularFile && !attrs.isSymbolicLink)) return FileVisitResult.CONTINUE
                         when {
                             attrs.isRegularFile -> {
                                 requireLocalized(attrs.size() <= MAX_FILE) { AppText.get(R.string.ui_portable_backup_file_exceeds_the_2_gib_limit) }
@@ -250,8 +237,8 @@ internal class PortableBackupArchive {
         validate(sorted, scopes)
         // Links are validated lexically above and against the actual tree without reading targets.
         sorted.filter { it.kind == "symlink" }.forEach {
-            val resolved = resolve(root, it.name, externalRoots).canonicalFile.toPath()
-            requireLocalized(scopes.any { scope -> resolved.startsWith(resolve(root, scope, externalRoots).canonicalFile.toPath()) }) {
+            val resolved = File(root, it.name).canonicalFile.toPath()
+            requireLocalized(scopes.any { scope -> resolved.startsWith(File(root, scope).canonicalFile.toPath()) }) {
                 AppText.get(R.string.ui_portable_backup_link_target_is_outside_its_data_scope)
             }
         }
@@ -296,7 +283,7 @@ internal class PortableBackupArchive {
         return PortableBackupInfo(manifest.getString("id"), manifest.getLong("createdAt"),
             (0 until entries.length()).sumOf { entries.getJSONObject(it).getLong("bytes") }, entries.length(),
             versions.keys().asSequence().filter { it != "compatibilityKey" }.associateWith(versions::getString),
-            scopes(manifest), manifest.optBoolean("qqSessionsIncluded"))
+            scopes(manifest))
     }
 
     private fun digest(bytes: ByteArray) = MessageDigest.getInstance("SHA-256").digest(bytes).joinToString("") { "%02x".format(it) }
@@ -305,9 +292,6 @@ internal class PortableBackupArchive {
         val array = manifest.getJSONArray("scopes")
         val scopes = (0 until array.length()).map(array::getString)
         requireLocalized(scopes.isNotEmpty() && scopes.distinct().size == scopes.size && scopes.all { it in BackupSelection.ALL_SCOPES }) {
-            AppText.get(R.string.ui_unsupported_portable_backup_data_scope)
-        }
-        requireLocalized(manifest.getBoolean("qqSessionsIncluded") == scopes.any { it in BackupSelection.QQ_SCOPES }) {
             AppText.get(R.string.ui_unsupported_portable_backup_data_scope)
         }
         return scopes

@@ -5,8 +5,6 @@
     <string name="backup_scope_hermes_hint">Settings, databases, plugins, personas and other data</string>
 
 
-    <string name="backup_scope_qq">QQ sessions</string>
-    <string name="backup_scope_qq_hint">Contains login credentials. Keep private; another phone may still require QR login.</string>
     <string name="backup_export_complete">Selected data exported as ZIP. Save it outside the app directory.</string>
     <string name="backup_import_complete">Backup restored; excluded data was kept.</string>
     <string name="backup_cross_version_hint">Restoring across phones and versions is supported. Programs and runtime are kept. Services are checked after restore and failures roll back.</string>

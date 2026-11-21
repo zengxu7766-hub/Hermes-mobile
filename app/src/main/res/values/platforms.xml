@@ -1,6 +1,5 @@
 <resources>
     <string name="platform_title">消息平台</string>
-    <string name="platform_qq">QQ 官方机器人</string>
     <string name="platform_wechat">微信官方机器人</string>
     <string name="platform_intro">通过 Hermes 接入消息平台，接入配置与账号信息由 Hermes 统一管理。</string>
     <string name="platform_qq_subtitle">使用 QQ 开放平台的官方机器人接口</string>

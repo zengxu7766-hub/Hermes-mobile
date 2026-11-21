@@ -36,7 +36,4 @@
     <string name="upstream_import_add_web">添加网页 ZIP</string>
     <string name="upstream_import_install">备份并安装</string>
     <string name="upstream_import_install_notice">安装时会暂时停止 Hermes、备份现有数据，再启动新版本进行验证。若验证失败，会自动恢复原版本和数据。</string>
-    <string name="qq_profile_invalid">无法读取你保存的 QQ 兼容启动配置。请重新运行配置命令；不再使用时，可在终端执行 guest-compat clear-profile 后重新打开 QQ。</string>
-    <string name="qq_profile_library_missing">QQ 兼容配置指定的动态库文件已不存在。请恢复该文件；不再使用时，可在终端执行 guest-compat clear-profile 后重新打开 QQ。</string>
-    <string name="qq_profile_restarting">QQ 启动配置已变化，正在重新启动 QQ，保留桌面和登录数据。</string>
 </resources>

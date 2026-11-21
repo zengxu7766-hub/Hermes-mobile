@@ -26,7 +26,6 @@ internal object BackgroundRecovery {
     fun hasDesiredServices(context: Context): Boolean = context.getSharedPreferences("manager", Context.MODE_PRIVATE).let { saved ->
         ServiceId.entries.any { saved.getBoolean("desired_${it.name}", false) } ||
             saved.getBoolean("desired_cpolar", false) || saved.getBoolean("desired_harness", false) ||
-            saved.getBoolean("desired_desktop", false) ||
             saved.getBoolean(SshRepository.DESIRED, false) && saved.getBoolean(SshRepository.INSTALLED, true)
     }
 

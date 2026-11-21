@@ -116,7 +116,7 @@ internal object DeviceBridge {
             "app-status" -> return JSONObject().put("version", BuildConfig.VERSION_NAME)
                 .put("services", JSONArray(RuntimeStore.state.value.services.values.map {
                     JSONObject().put("name", it.id.name).put("state", it.process.name).put("desired", it.desiredRunning)
-                })).put("desktop", DesktopStore.state.value.running).put("harness", HarnessStore.state.value.ready)
+                })).put("harness", HarnessStore.state.value.ready)
                 .put("terminalSessions", TerminalStore.state.value.runningCount).put("ssh", SshStore.state.value.running)
                 .put("screenAllowed", state.value.screen).put("controlAllowed", state.value.control)
             // 位置权限桥接：宿主用 LocationManager 读取最后已知位置返回给 guest。

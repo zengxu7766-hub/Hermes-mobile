@@ -30,7 +30,7 @@ class RuntimeService : Service() {
             "start", "restart", "stop" -> (service ?: ServiceId.HERMES) == target
             "initialize", "reconcile", "backup", "backup-apk", "restore", "export-backup", "share-backup", "apply-backup",
             "apply-update", "rollback", "apply-runtime", "rollback-runtime", "repair-runtime", "repair-environment",
-            "update-online", "desktop-install" -> true
+            "update-online" -> true
             else -> false
         }
     }
@@ -59,7 +59,6 @@ class RuntimeService : Service() {
                 .combine(CpolarStore.state) { current, _ -> current }
                 .combine(TerminalStore.state) { current, _ -> current }
                 .combine(UserTaskStore.state) { current, _ -> current }
-                .combine(DesktopStore.state) { current, _ -> current }
                 .combine(HarnessStore.state) { current, _ -> current }
                 .combine(AppText.languageChanged) { current, _ -> current }
                 .collectLatest { (state, network, ssh) ->
@@ -86,7 +85,6 @@ class RuntimeService : Service() {
                     (if (HarnessStore.state.value.active) " · External Agent" else "") +
                     (if (TerminalStore.state.value.running) " · ${AppText.get(R.string.terminal_running_count, TerminalStore.state.value.runningCount)}" else "") +
                     (if (UserTaskStore.state.value.active) " · ${AppText.get(R.string.tasks_notification, UserTaskStore.state.value.runningCount)}" else "") +
-                    (if (DesktopStore.state.value.running) " · ${AppText.get(R.string.desktop_name)}" else "") +
                     (state.storageSpace.warning?.let { " · ${state.storageSpace.pressure.title}" } ?: "")))
             }
         }
@@ -134,7 +132,6 @@ class RuntimeService : Service() {
                 intent?.getIntExtra("backupLimitCount", 0) ?: 0, intent?.getIntExtra("backupLimitMiB", 0) ?: 0,
                 intent?.getIntExtra("sshPort", 8022) ?: 8022, intent?.getBooleanExtra("sshLan", false) ?: false, intent?.getStringExtra("sshPassword"),
                 intent?.takeIf { it.hasExtra("terminalSessionId") }?.getLongExtra("terminalSessionId", -1),
-                intent?.getBooleanExtra("desktopLan", false) ?: false, intent?.getIntExtra("desktopLanPort", 6082) ?: 6082,
                 intent?.getIntExtra("backupSelectionMask", 1) ?: 1, intent?.getStringExtra("logCategory"),
                 intent?.getStringExtra("taskId"), intent?.getStringExtra("taskName"), intent?.getStringExtra("taskDirectory"), intent?.getStringExtra("taskCommand"))
             intent?.removeExtra("sshPassword")
@@ -157,7 +154,7 @@ class RuntimeService : Service() {
 
     private fun idle() = RuntimeStore.state.value.services.values.none { it.desiredRunning } &&
         !SshStore.state.value.running && !CpolarStore.state.value.running && !TerminalStore.state.value.running &&
-        !DesktopStore.state.value.running && !HarnessStore.state.value.active && !UserTaskStore.state.value.active
+        !HarnessStore.state.value.active && !UserTaskStore.state.value.active
 
     override fun onDestroy() {
         lifecycleEvent("destroyed")
@@ -188,8 +185,6 @@ class RuntimeService : Service() {
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
         val stopTerminal = PendingIntent.getService(this, 4, Intent(this, RuntimeService::class.java).putExtra("operation", "terminal-stop-all"),
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
-        val stopDesktop = PendingIntent.getService(this, 5, Intent(this, RuntimeService::class.java).putExtra("operation", "desktop-stop"),
-            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
         val stopTasks = PendingIntent.getService(this, 6, Intent(this, RuntimeService::class.java).putExtra("operation", "task-stop-all"),
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
         return Notification.Builder(this, CHANNEL).setSmallIcon(R.drawable.ic_notification)
@@ -200,7 +195,6 @@ class RuntimeService : Service() {
             .apply {
                 if (RuntimeStore.state.value.services.getValue(ServiceId.HERMES).desiredRunning)
                     addAction(Notification.Action.Builder(null, AppText.get(R.string.platform_stop_hermes), stop).build())
-                if (DesktopStore.state.value.running) addAction(Notification.Action.Builder(null, AppText.get(R.string.desktop_stop), stopDesktop).build())
                 if (TerminalStore.state.value.running) addAction(Notification.Action.Builder(null, AppText.get(R.string.terminal_end_all), stopTerminal).build())
                 if (UserTaskStore.state.value.active) addAction(Notification.Action.Builder(null, AppText.get(R.string.tasks_stop_all), stopTasks).build())
                 if (SshStore.state.value.running) addAction(Notification.Action.Builder(null, AppText.get(R.string.ui_stop_ssh), stopSsh).build())
@@ -213,7 +207,7 @@ class RuntimeService : Service() {
         private const val NOTIFICATION_ID = 2001
         fun command(context: Context, operation: String, id: ServiceId? = null, backupId: String? = null, sourceUri: String? = null, updateId: String? = null,
                     backupLimitCount: Int = 0, backupLimitMiB: Int = 0, sshPort: Int = 8022, sshLan: Boolean = false, sshPassword: String? = null,
-                    terminalSessionId: Long? = null, desktopLan: Boolean = false, desktopLanPort: Int = 6082, backupSelectionMask: Int = 1, logCategory: String? = null,
+                    terminalSessionId: Long? = null, backupSelectionMask: Int = 1, logCategory: String? = null,
                     taskId: String? = null, taskName: String? = null, taskDirectory: String? = null, taskCommand: String? = null): String {
             val requestId = RuntimeStore.beginRequest()
             try { context.startForegroundService(Intent(context, RuntimeService::class.java)
@@ -221,7 +215,6 @@ class RuntimeService : Service() {
                 .putExtra("backupLimitCount", backupLimitCount).putExtra("backupLimitMiB", backupLimitMiB)
                 .putExtra("sshPort", sshPort).putExtra("sshLan", sshLan).putExtra("sshPassword", sshPassword)
                 .putExtra("backupSelectionMask", backupSelectionMask).putExtra("logCategory", logCategory)
-                .putExtra("desktopLan", desktopLan).putExtra("desktopLanPort", desktopLanPort)
                 .putExtra("taskId", taskId).putExtra("taskName", taskName).putExtra("taskDirectory", taskDirectory).putExtra("taskCommand", taskCommand)
                 .apply { if (terminalSessionId != null) putExtra("terminalSessionId", terminalSessionId) }) }
             catch (failure: Exception) { RuntimeStore.endRequest(requestId); throw failure }

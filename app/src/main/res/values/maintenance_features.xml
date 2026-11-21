@@ -6,8 +6,6 @@
     <string name="backup_scope_hermes_hint">配置、数据库、插件、人设及其他数据</string>
 
 
-    <string name="backup_scope_qq">QQ 会话</string>
-    <string name="backup_scope_qq_hint">包含登录凭据，请妥善保管；换手机后仍可能需要重新扫码</string>
     <string name="backup_export_complete">所选内容已导出为 ZIP。请妥善保存到 App 目录之外。</string>
     <string name="backup_import_complete">备份内容已恢复；未包含的内容保留。</string>
     <string name="backup_cross_version_hint">允许跨手机、跨版本恢复；程序和运行环境不会被替换。版本不同时会在恢复后检查服务，失败时回退。</string>

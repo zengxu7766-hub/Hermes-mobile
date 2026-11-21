@@ -98,7 +98,6 @@ class BootstrapRuntime(private val context: Context) {
             try {
                 progress(AppText.get(R.string.ui_extracting_ubuntu_runtime))
                 extract(assetBase, staging, manifest.getLong("unpackedBytes"), progress)
-                prepareDesktopSnapshot(staging, manifest, progress)
                 listOf("root", "tmp", "proc", "sys", "dev", "run", "var/tmp", "var/log", "var/cache", "persistent").forEach { File(staging, it).mkdirs() }
                 Os.chmod(File(staging, "tmp").path, 1023)
                 Os.chmod(File(staging, "var/tmp").path, 1023)
@@ -126,53 +125,7 @@ class BootstrapRuntime(private val context: Context) {
             }
     }
 
-    private suspend fun prepareDesktopSnapshot(staging: File, base: JSONObject, progress: (String) -> Unit) {
-        if (base.optString("kind") != "complete" || abi != "arm64-v8a") return
-        val asset = "desktop-snapshot/$abi"
-        val snapshot = try {
-            context.assets.open("$asset/manifest.json").bufferedReader().use { JSONObject(it.readText()) }
-        } catch (_: java.io.FileNotFoundException) { return } // Older/custom complete images retain offline preparation.
-        checkLocalized(snapshot.getInt("schemaVersion") == 1 && snapshot.getString("baseRuntimeSHA256") == base.getString("sha256")) {
-            AppText.get(R.string.qq_bundle_missing)
-        }
-        val bundle = context.assets.open("desktop-packages/$abi/manifest.json").use { it.readBytes() }
-        fun sha(bytes: ByteArray) = MessageDigest.getInstance("SHA-256").digest(bytes).joinToString("") { "%02x".format(it) }
-        checkLocalized(snapshot.getString("bundleSHA256") == sha(bundle)) { AppText.get(R.string.qq_bundle_missing) }
-        progress(AppText.get(R.string.qq_snapshot_verify))
-        val digest = MessageDigest.getInstance("SHA-256")
-        var size = 0L
-        context.assets.open("$asset/desktop.tar.bin").use { input ->
-            val buffer = ByteArray(128 * 1024)
-            while (true) {
-                currentCoroutineContext().ensureActive()
-                val count = input.read(buffer)
-                if (count < 0) break
-                digest.update(buffer, 0, count); size += count
-            }
-        }
-        checkLocalized(size == snapshot.getLong("bytes") &&
-            digest.digest().joinToString("") { "%02x".format(it) } == snapshot.getString("sha256")) { AppText.get(R.string.qq_bundle_missing) }
-        // This overlay contains dpkg state. Apply it only before committing a new
-        // bootstrap, never to an existing guest with user-installed packages.
-        check(!File(staging, ".hermes-bootstrap.json").exists())
-        val unpacked = snapshot.getLong("unpackedBytes")
-        checkLocalized(unpacked in 1..(2L * 1024 * 1024 * 1024)) { AppText.get(R.string.qq_bundle_missing) }
-        checkLocalized(staging.usableSpace >= maxOf(1024L * 1024 * 1024, unpacked + 128L * 1024 * 1024)) {
-            AppText.get(R.string.desktop_space)
-        }
-        val root = staging.canonicalFile.toPath()
-        val removed = snapshot.getJSONArray("removed")
-        for (index in 0 until removed.length()) {
-            val path = ArchivePaths.entry(root, removed.getString(index), allowUnixEscapes = true)
-            check(path.parent.toFile().canonicalFile.toPath().startsWith(root))
-            java.nio.file.Files.deleteIfExists(path)
-        }
-        extract(asset, staging, unpacked, progress, image = "desktop.tar.bin", replace = true,
-            entriesText = R.string.qq_snapshot_extract)
-        val marker = JSONObject(File(staging, "var/lib/hermes-manager/desktop-packages.json").readText())
-        checkLocalized(marker.getString("bundleSHA256") == snapshot.getString("bundleSHA256") &&
-            marker.getString("baseRuntimeSHA256") == base.getString("sha256")) { AppText.get(R.string.qq_bundle_missing) }
-    }
+
 
     private suspend fun extract(assetBase: String, staging: File, expectedBytes: Long, progress: (String) -> Unit,
                                 image: String = "ubuntu.tar.bin", replace: Boolean = false,

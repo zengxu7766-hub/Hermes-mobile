@@ -1,21 +1,16 @@
 package io.hermes.android.runtime
 
 /** Portable scopes contain user data only, never installed programs or Android permissions. */
-data class BackupSelection(val hermes: Boolean = true, val qq: Boolean = false) {
+data class BackupSelection(val hermes: Boolean = true) {
     val scopes: List<String> get() = buildList {
         if (hermes) add("hermes")
-        if (qq) addAll(CURRENT_QQ_SCOPES)
     }
-    // Bit 2 belonged to a retired component; keep bit 4 stable for saved selections.
-    val mask get() = (if (hermes) 1 else 0) or (if (qq) 4 else 0)
+    val mask get() = if (hermes) 1 else 0
     companion object {
-        val QQ_SCOPES = listOf("home/.config/QQ", "napcat/data", "desktop/qq-home/.config/QQ", "desktop/qq-home/.local/share/QQ")
-        val CURRENT_QQ_SCOPES = listOf("desktop/qq-home/.config/QQ", "desktop/qq-home/.local/share/QQ")
-        // Recognize historical data scopes when importing an old backup. No programs are restored.
-        val ALL_SCOPES = listOf("hermes", "napcat/config") + QQ_SCOPES
+        val ALL_SCOPES = listOf("hermes")
         fun fromMask(mask: Int): BackupSelection {
-            require(mask in 1..7 && mask and 5 != 0)
-            return BackupSelection(hermes = mask and 1 != 0, qq = mask and 4 != 0)
+            require(mask and 1 != 0)
+            return BackupSelection(hermes = true)
         }
     }
 }

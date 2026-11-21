@@ -6,7 +6,6 @@ import io.hermes.android.LocalizedStateException
 import io.hermes.android.userFacingMessage
 
 import io.hermes.android.AppText
-import io.hermes.android.BuildConfig
 import io.hermes.android.R
 
 import android.content.Context
@@ -66,7 +65,7 @@ data class ManagerState(
 }
 
 enum class LogCategory(private val labelResource: Int) {
-    MANAGER(R.string.ui_manager_7ad33), RUNTIME(R.string.ui_runtime), HERMES(R.string.component_hermes), CPOLAR(R.string.cpolar_name), DESKTOP(R.string.desktop_name), HARNESS(R.string.harness_name)
+    MANAGER(R.string.ui_manager_7ad33), RUNTIME(R.string.ui_runtime), HERMES(R.string.component_hermes), CPOLAR(R.string.cpolar_name), HARNESS(R.string.harness_name)
 ;
     val label: String get() = AppText.get(labelResource)
 }
@@ -139,11 +138,6 @@ object RuntimeStore {
             ssh.ensureDefault()
             SshStore.state.update { state -> state.copy(configuration = ssh.configuration(), desired = ssh.desired()) }
         }.onFailure { SshStore.state.update { it.copy(error = AppText.get(R.string.ui_ssh_extension_settings_are_unavailable_configure_ssh_again_or)) } }
-        runCatching {
-            val desktop = DesktopRepository(context)
-            DesktopStore.state.update { it.copy(configuration = desktop.configuration(), desired = desktop.desired(),
-                lanEnabled = desktop.lanEnabled(), lanPort = desktop.lanPort()) }
-        }.onFailure { DesktopStore.state.update { it.copy(error = AppText.get(R.string.desktop_operation_failed)) } }
         runCatching { HarnessRepository(context).refresh() }.onFailure { HarnessStore.state.update { it.copy(error = AppText.get(R.string.harness_failed)) } }
         state.update { it.copy(environmentInstalled = installed, componentsReady = ready, hermesConfigured = hermesConfigured,
             services = it.services.mapValues { (id, status) -> if (owner == null) status.copy(history = histories.getValue(id)) else status },
@@ -179,8 +173,6 @@ class RuntimeController(private val context: Context, private val scope: Corouti
     private val cpolarRepository = CpolarRepository(context)
     private val harness = HarnessEngine(context,scope)
     private val harnessRepository = HarnessRepository(context)
-    private val desktop = DesktopEngine(context, scope)
-    private val desktopRepository = DesktopRepository(context)
     private val configuration = RuntimeConfiguration(context)
     private val activeConnections = ConcurrentHashMap<ServiceId, WebUiConnection>()
     private val commands get() = RuntimeStore.operationLock
@@ -326,20 +318,16 @@ class RuntimeController(private val context: Context, private val scope: Corouti
     suspend fun execute(action: String, id: ServiceId?, backupId: String? = null, sourceUri: String? = null, updateId: String? = null,
                         backupLimitCount: Int = 0, backupLimitMiB: Int = 0,
                         sshPort: Int = 8022, sshLan: Boolean = false, sshPassword: String? = null,
-                        terminalSessionId: Long? = null, desktopLan: Boolean = false, desktopLanPort: Int = 6082, backupSelectionMask: Int = 1, logCategory: String? = null,
+                        terminalSessionId: Long? = null, backupSelectionMask: Int = 1, logCategory: String? = null,
                         taskId: String? = null, taskName: String? = null, taskDirectory: String? = null, taskCommand: String? = null) = commands.withLock {
         val diagnosticSnapshot = RuntimeStore.state.value
         var resumeSsh = false
-        var resumeBots = emptyList<ServiceId>()
         val readOnlyCheck = action in setOf("export-diagnostics", "share-diagnostics", "check-environment")
-        val prepareDesktop = action == "desktop-install" || action in setOf("initialize", "desktop-start", "desktop-open", "desktop-qq-start", "desktop-qq-open", "desktop-qq-install", "desktop-lan-save") &&
-            !desktopRepository.configuration().installed
         updateState { it.copy(executing = true, error = if (readOnlyCheck) diagnosticSnapshot.error else null,
             problem = if (readOnlyCheck) diagnosticSnapshot.currentProblem() else null, notice = null) }
         if (action.startsWith("ssh-")) SshStore.state.update { it.copy(busy = true, error = null) }
         if (action.startsWith("cpolar-")) CpolarStore.state.update { it.copy(busy = true, error = null) }
         if (action.startsWith("harness-")) HarnessStore.state.update { it.copy(busy = true,error = null,downloaded = 0,total = 0, installation = null) }
-        if (action.startsWith("desktop-")) DesktopStore.state.update { it.copy(busy = true, error = null) }
         if (action.startsWith("task-")) UserTaskStore.state.update { it.copy(busy = true, error = null) }
         event(AppText.get(R.string.ui_start_1ae95, action, id?.label.orEmpty()))
         try {
@@ -366,14 +354,10 @@ class RuntimeController(private val context: Context, private val scope: Corouti
                 updateState { it.copy(environmentCheck = report) }
                 report.requireRepairable()
             }
-            resumeSsh = prepareDesktop || action in setOf("backup", "backup-apk", "restore", "export-backup", "share-backup", "apply-backup", "apply-update", "rollback", "apply-runtime", "rollback-runtime", "repair-runtime") ||
+            resumeSsh = action in setOf("backup", "backup-apk", "restore", "export-backup", "share-backup", "apply-backup", "apply-update", "rollback", "apply-runtime", "rollback-runtime", "repair-runtime") ||
                 backups.hasPendingRestore || updates.hasPendingUpdate || images.hasPendingUpdate || environmentRepairs.hasPendingRepair
             if (resumeSsh) {
                 pauseExternalServices()
-            }
-            if (prepareDesktop) {
-                resumeBots = ServiceId.entries.filter { supervisors.getValue(it).state.value.desiredRunning }
-                supervisors.values.toList().reversed().forEach { it.stop() }
             }
             if (backups.hasPendingRestore || updates.hasPendingUpdate || images.hasPendingUpdate || environmentRepairs.hasPendingRepair) supervisors.values.toList().reversed().forEach { it.stop() }
             withContext(Dispatchers.IO) { if (environmentRepairs.recover()) event(AppText.get(R.string.repair_recovered)) }
@@ -385,13 +369,6 @@ class RuntimeController(private val context: Context, private val scope: Corouti
                 supervisors.getValue(ServiceId.HERMES).stop()
                 withContext(Dispatchers.IO) { personas.recover() }
                 updateState { it.copy(notice = AppText.get(R.string.ui_restored_persona_settings_from_before_the_interruption)) }
-            }
-            if (prepareDesktop && action != "initialize") {
-                install()
-                if (action == "desktop-install" || !desktopRepository.configuration().installed) DesktopInstallStore.install(context, "desktop") {
-                    desktopRepository.install { phase -> updateState { it.copy(phase = phase) } }
-                }
-                desktop.refresh()
             }
             when (action) {
                 "reconcile" -> {
@@ -461,33 +438,7 @@ class RuntimeController(private val context: Context, private val scope: Corouti
                     cpolarRepository.uninstall()
                     cpolar.refresh()
                 }
-                "desktop-install" -> Unit // Prepared above while other services are paused.
-                "desktop-start", "desktop-open" -> { desktop.start(); desktopRepository.setDesired(true); desktop.refresh() }
-                "desktop-lan-save" -> desktop.saveLan(desktopLan, desktopLanPort)
-                "desktop-stop" -> {
-                    desktopRepository.setDesired(false); desktopRepository.setQqDesired(false)
-
-                    desktop.stop(); desktop.refresh()
-                }
-                "desktop-qq-install" -> {
-
-                    desktop.stopQq()
-                    desktopRepository.setQqDesired(false)
-                    DesktopInstallStore.install(context,"qq") {
-                        desktopRepository.installQq { phase -> updateState { it.copy(phase = phase) } }
-                    }
-                    desktop.refresh()
-                }
-                "desktop-qq-start", "desktop-qq-open" -> {
-                    updateState { it.copy(phase = AppText.get(R.string.qq_starting)) }
-                    checkLocalized(desktopRepository.configuration().qqInstalled) { AppText.get(R.string.desktop_qq_install_first) }
-                    desktop.startQq()
-                    desktopRepository.setDesired(true); desktopRepository.setQqDesired(true); desktop.refresh()
-                }
-                "desktop-qq-stop" -> { desktopRepository.setQqDesired(false); desktop.stopQq() }
-                "desktop-qq-uninstall" -> { desktop.stopQq(); desktopRepository.uninstallQq(); desktop.refresh() }
                 "reset-webui-password" -> resetWebUiPassword(requireNotNull(id))
-                "desktop-uninstall" -> { desktop.stop(); desktopRepository.uninstall(); desktop.refresh() }
                 "task-save" -> tasks.save(taskId, taskName.orEmpty(), taskDirectory.orEmpty(), taskCommand.orEmpty())
                 "task-start" -> tasks.start(requireNotNull(taskId))
                 "task-stop" -> tasks.stop(requireNotNull(taskId))
@@ -528,10 +479,6 @@ class RuntimeController(private val context: Context, private val scope: Corouti
                 }
                 "initialize" -> {
                     install()
-                    if (BuildConfig.BUNDLED_RUNTIME && !desktopRepository.configuration().installed && runtime.abi == "arm64-v8a") {
-                        desktopRepository.install { phase -> updateState { it.copy(phase = phase) } }
-                        desktop.refresh()
-                    }
                 }
                 "start", "restart" -> {
                     install()
@@ -669,7 +616,6 @@ class RuntimeController(private val context: Context, private val scope: Corouti
                 else -> error(AppText.get(R.string.ui_unknown_runtime_operation))
             }
         } catch (_: TimeoutCancellationException) {
-            if (action.startsWith("desktop-")) DesktopStore.state.update { it.copy(error = AppText.get(R.string.desktop_operation_failed)) }
             val message = if (action == "apply-backup")
                 AppText.get(R.string.ui_services_did_not_become_ready_after_import_recovery_of)
                 else if (action == "repair-environment") AppText.get(R.string.repair_timeout)
@@ -680,14 +626,11 @@ class RuntimeController(private val context: Context, private val scope: Corouti
             val problem = OperationProblem.failed(action, RuntimeStore.state.value.phase, message, timeout = true)
             event(problem.json().toString())
             updateState { it.copy(error = problem.summary, problem = problem) }
-        } catch (failure: DesktopInstallStopped) {
-            updateState { it.copy(notice = AppText.get(R.string.desktop_transfer_stopped), phase = AppText.get(R.string.desktop_transfer_stopped)) }
         } catch (failure: CancellationException) { throw failure }
         catch (failure: Exception) {
             if (action in setOf("check-update", "download-update", "update-online"))
                 event(UpdateNetworkDiagnostics.record(action, failure))
-            val message = if (action.startsWith("desktop-")) failure.userFacingMessage() ?: AppText.get(R.string.desktop_operation_failed)
-            else if (action.startsWith("cpolar-")) failure.userFacingMessage() ?: AppText.get(R.string.cpolar_operation_error)
+            val message = if (action.startsWith("cpolar-")) failure.userFacingMessage() ?: AppText.get(R.string.cpolar_operation_error)
             else if (action.startsWith("harness-")) failure.userFacingMessage() ?: AppText.get(R.string.harness_failed)
             else if (action.startsWith("ssh-")) failure.userFacingMessage()
                 ?: AppText.get(R.string.ui_ssh_operation_failed_check_the_port_runtime_and_free)
@@ -714,7 +657,6 @@ class RuntimeController(private val context: Context, private val scope: Corouti
             if (action.startsWith("harness-")) HarnessStore.state.update { it.copy(error = message) }
             if (action.startsWith("terminal-")) TerminalStore.state.update { it.copy(error = message) }
             if (action.startsWith("task-")) UserTaskStore.state.update { it.copy(error = message) }
-            if (action.startsWith("desktop-")) DesktopStore.state.update { it.copy(error = SecretRedactor.redact(message)) }
             val problem = (failure as? OperationProblemException)?.problem
                 ?: OperationProblem.failed(action, RuntimeStore.state.value.phase, message)
             event("operation-problem " + SecretRedactor.redact(problem.json().toString()))
@@ -724,9 +666,6 @@ class RuntimeController(private val context: Context, private val scope: Corouti
             updateState { it.copy(error = problem.summary, problem = problem) }
         } finally {
             withContext(NonCancellable) {
-                for (serviceId in resumeBots.filter { preferences.getBoolean("desired_${it.name}", false) }) runCatching { supervisors.getValue(serviceId).start() }.onFailure {
-                    event(AppText.get(R.string.desktop_resume_failed, serviceId.label))
-                }
                 if (resumeSsh && !backups.hasPendingRestore && !updates.hasPendingUpdate && !images.hasPendingUpdate && !environmentRepairs.hasPendingRepair && sshRepository.desired()) {
                     runCatching { ssh.start() }.onFailure {
                         SshStore.state.update { state -> state.copy(paused = false, error = AppText.get(R.string.ui_maintenance_finished_but_ssh_could_not_restart_check_the)) }
@@ -743,13 +682,6 @@ class RuntimeController(private val context: Context, private val scope: Corouti
                     runCatching { harness.start() }.onFailure { HarnessStore.state.update { it.copy(error = AppText.get(R.string.harness_failed)) } }
                 }
                 if (action.startsWith("harness-")) { harnessRepository.refresh(); HarnessStore.state.update { it.copy(busy = false) } }
-                if ((resumeSsh || action == "reconcile") && !backups.hasPendingRestore && !updates.hasPendingUpdate && !images.hasPendingUpdate && !environmentRepairs.hasPendingRepair && desktopRepository.desired()) {
-                    runCatching {
-                        desktop.start()
-                        if (desktopRepository.qqDesired()) desktop.startQq()
-                    }.onFailure { DesktopStore.state.update { state -> state.copy(paused = false, error = AppText.get(R.string.desktop_operation_failed)) } }
-                }
-                if (action.startsWith("desktop-")) { desktop.refresh(); DesktopStore.state.update { it.copy(busy = false) } }
                 if (action.startsWith("task-")) UserTaskStore.state.update { it.copy(busy = false) }
                 if (!readOnlyCheck) {
                     if (!backups.hasPendingRestore && !updates.hasPendingUpdate && !images.hasPendingUpdate && !environmentRepairs.hasPendingRepair) retainLogs()
@@ -768,7 +700,6 @@ class RuntimeController(private val context: Context, private val scope: Corouti
         cpolar.stop(paused = cpolarRepository.desired())
         harness.stop()
 
-        desktop.stop(paused = desktopRepository.desired())
     }
 
     private suspend fun maintainPortable(action: String, sourceUri: String?, selection: BackupSelection) {
@@ -923,7 +854,6 @@ class RuntimeController(private val context: Context, private val scope: Corouti
                     runCatching { resumeAfterMaintenance(wanted) }.onFailure { event(AppText.get(R.string.repair_service_resume_failed)) }
                     if (sshRepository.desired()) runCatching { ssh.start() }
                     if (cpolarRepository.desired()) runCatching { cpolar.start() }
-                    if (desktopRepository.desired()) runCatching { desktop.start() }
                     if (HarnessStore.state.value.installed && harnessRepository.desired()) runCatching { harness.start() }
                 }
                 updateState { it.copy(maintenance = MaintenanceState.IDLE) }
@@ -1076,15 +1006,9 @@ class RuntimeController(private val context: Context, private val scope: Corouti
     }
 
     private suspend fun install() {
-        val fresh = !File(runtime.rootfs, ".hermes-bootstrap.json").isFile
         runtime.install { phase ->
             RuntimeStore.log(context, LogCategory.RUNTIME).append("${java.time.Instant.now()} $phase")
             updateState { it.copy(phase = phase) }
-        }
-        if (fresh && BuildConfig.BUNDLED_RUNTIME && runtime.abi == "arm64-v8a" &&
-            !desktopRepository.configuration().installed) {
-            desktopRepository.install { phase -> updateState { it.copy(phase = phase) } }
-            desktop.refresh()
         }
         RuntimeStore.refreshInstallation(context)
     }
@@ -1135,7 +1059,6 @@ class RuntimeController(private val context: Context, private val scope: Corouti
         cpolar.close()
         harness.close()
 
-        desktop.close()
         ssh.stop()
         supervisors.values.toList().reversed().forEach { it.close() }
         client.connectionPool.evictAll()

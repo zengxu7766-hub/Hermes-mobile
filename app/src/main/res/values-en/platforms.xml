@@ -1,6 +1,5 @@
 <resources>
     <string name="platform_title">Platforms</string>
-    <string name="platform_qq">QQ Official Bot</string>
     <string name="platform_wechat">WeChat Official Bot</string>
     <string name="platform_intro">Connect messaging platforms through Hermes, which manages the accounts and configuration.</string>
     <string name="platform_qq_subtitle">Connect through the official QQ Open Platform</string>
