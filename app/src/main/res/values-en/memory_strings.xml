@@ -1,6 +1,6 @@
 <resources>
     <string name="memory_title">Memory</string>
-    <string name="memory_desc">The agent's long-term memory and user profile,</string>
+    <string name="memory_desc">The agent\'s long-term memory and user profile,</string>
     <string name="memory_unsaved">Unsaved</string>
     <string name="memory_saved">Saved</string>
     <string name="memory_lines">%1$d lines total</string>
