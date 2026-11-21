@@ -13,4 +13,6 @@
     <string name="memory_load_failed">读取失败：%1$s</string>
     <string name="memory_save_failed">保存失败：%1$s</string>
     <string name="memory_not_found">文件不存在，保存后将创建</string>
+    <string name="persona_title">人设</string>
+    <string name="persona_desc">Agent 的人格设定与行为准则。</string>
 </resources>

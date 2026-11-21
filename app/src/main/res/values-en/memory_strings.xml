@@ -13,4 +13,6 @@
     <string name="memory_load_failed">Read failed: %1$s</string>
     <string name="memory_save_failed">Save failed: %1$s</string>
     <string name="memory_not_found">File does not exist; it will be created on save</string>
+    <string name="persona_title">Persona</string>
+    <string name="persona_desc">The agent\'s personality and behavior guidelines.</string>
 </resources>

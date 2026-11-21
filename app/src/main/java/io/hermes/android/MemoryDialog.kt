@@ -41,19 +41,23 @@ private data class MemoryDocState(
     var error: String? = null,
 )
 
-/** 记忆弹窗：MEMORY.md / USER.md 两个可编辑页签，各自独立缓存与脏检查。 */
-@Composable fun MemoryDialog(onDismiss: () -> Unit) {
+/** 记忆/人设弹窗：记忆模式为 MEMORY.md / USER.md 双页签；人设模式为单文件 SOUL.md，无页签。 */
+@Composable fun MemoryDialog(onDismiss: () -> Unit, personaMode: Boolean = false) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
-    val paths = listOf(
+    val paths = if (personaMode) listOf("/root/.hermes/SOUL.md") else listOf(
         "/root/.hermes/memories/MEMORY.md",
         "/root/.hermes/memories/USER.md",
     )
-    val tabNames = listOf("MEMORY.md", "USER.md")
+    val tabNames = if (personaMode) listOf("SOUL.md") else listOf("MEMORY.md", "USER.md")
+    val iconRes = if (personaMode) R.drawable.ic_entry_persona else R.drawable.ic_entry_memory
+    val iconBg = if (personaMode) Color(0xFFFFB74D) else Color(0xFF8E5FD6)
+    val title = AppText.get(if (personaMode) R.string.persona_title else R.string.memory_title)
+    val desc = AppText.get(if (personaMode) R.string.persona_desc else R.string.memory_desc)
     var selected by remember { mutableStateOf(0) }
     var saving by remember { mutableStateOf(false) }
     var docs by remember {
-        mutableStateOf(listOf(MemoryDocState(), MemoryDocState()))
+        mutableStateOf(List(paths.size) { MemoryDocState() })
     }
 
     LaunchedEffect(Unit) {
@@ -124,10 +128,10 @@ private data class MemoryDocState(
                 Box(Modifier.fillMaxWidth()) {
                     Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
                         Box(
-                            Modifier.size(46.dp).clip(RoundedCornerShape(14.dp)).background(Color(0xFF8E5FD6)),
+                            Modifier.size(46.dp).clip(RoundedCornerShape(14.dp)).background(iconBg),
                             contentAlignment = Alignment.Center,
                         ) {
-                            Icon(painterResource(R.drawable.ic_entry_memory), null,
+                            Icon(painterResource(iconRes), null,
                                 Modifier.size(30.dp), tint = Color.Unspecified)
                         }
                     }
@@ -141,10 +145,10 @@ private data class MemoryDocState(
                     }
                 }
                 Spacer(Modifier.height(10.dp))
-                Text(AppText.get(R.string.memory_title), Modifier.fillMaxWidth(), textAlign = TextAlign.Center,
+                Text(title, Modifier.fillMaxWidth(), textAlign = TextAlign.Center,
                     color = Color(0xFF1B2233), fontSize = 16.5.sp, style = MaterialTheme.typography.titleMedium)
                 Spacer(Modifier.height(6.dp))
-                Text(AppText.get(R.string.memory_desc), Modifier.fillMaxWidth(), textAlign = TextAlign.Center,
+                Text(desc, Modifier.fillMaxWidth(), textAlign = TextAlign.Center,
                     color = Color(0xFF8E94A4), fontSize = 10.5.sp, lineHeight = 16.sp)
 
                 Spacer(Modifier.height(16.dp))
@@ -153,34 +157,38 @@ private data class MemoryDocState(
                         CircularProgressIndicator(color = Color(0xFF4468EF))
                     }
                 } else {
-                    // 页签
-                    Row(
-                        Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(Color(0xFFF0F2F6))
-                            .padding(4.dp),
-                        horizontalArrangement = Arrangement.spacedBy(4.dp),
-                    ) {
-                        tabNames.forEachIndexed { i, name ->
-                            val active = i == selected
-                            Row(
-                                Modifier.weight(1f).clip(RoundedCornerShape(9.dp))
-                                    .background(if (active) Color.White else Color.Transparent)
-                                    .shadow(if (active) 2.dp else 0.dp, RoundedCornerShape(9.dp))
-                                    .clickable { selected = i }
-                                    .padding(vertical = 9.dp),
-                                horizontalArrangement = Arrangement.Center,
-                                verticalAlignment = Alignment.CenterVertically,
-                            ) {
-                                Text(name, color = if (active) Color(0xFF4468EF) else Color(0xFF8E94A4),
-                                    fontSize = 12.sp, style = MaterialTheme.typography.labelMedium)
-                                Spacer(Modifier.width(6.dp))
-                                Text(AppText.get(R.string.memory_lines_short, linesOf(docs[i].text)),
-                                    color = if (active) Color(0xFF8E94A4) else Color(0xFFB0B6C4), fontSize = 10.sp)
+                    // 页签（人设模式只有一个文件，不显示）
+                    if (!personaMode) {
+                        Row(
+                            Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(Color(0xFFF0F2F6))
+                                .padding(4.dp),
+                            horizontalArrangement = Arrangement.spacedBy(4.dp),
+                        ) {
+                            tabNames.forEachIndexed { i, name ->
+                                val active = i == selected
+                                Row(
+                                    Modifier.weight(1f).clip(RoundedCornerShape(9.dp))
+                                        .background(if (active) Color.White else Color.Transparent)
+                                        .shadow(if (active) 0.5.dp else 0.dp, RoundedCornerShape(9.dp),
+                                            ambientColor = Color(0x14000000), spotColor = Color(0x14000000))
+                                        .clickable { selected = i }
+                                        .padding(vertical = 9.dp),
+                                    horizontalArrangement = Arrangement.Center,
+                                    verticalAlignment = Alignment.CenterVertically,
+                                ) {
+                                    Text(name, color = if (active) Color(0xFF4468EF) else Color(0xFF8E94A4),
+                                        fontSize = 12.sp, style = MaterialTheme.typography.labelMedium)
+                                    Spacer(Modifier.width(6.dp))
+                                    Text(AppText.get(R.string.memory_lines_short, linesOf(docs[i].text)),
+                                        color = if (active) Color(0xFF8E94A4) else Color(0xFFB0B6C4), fontSize = 10.sp)
+                                }
                             }
                         }
+                        Spacer(Modifier.height(10.dp))
                     }
-                    Spacer(Modifier.height(10.dp))
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                        Text(paths[selected].replace("/root/.hermes/memories/", "~/.hermes/memories/"),
+                        Text(paths[selected].replace("/root/.hermes/memories/", "~/.hermes/memories/")
+                                .replace("/root/.hermes/", "~/.hermes/"),
                             color = Color(0xFF8E94A4), fontSize = 10.sp)
                         Text(AppText.get(R.string.memory_chars_modified, charCount, modifiedLabel(doc.mtime)),
                             color = Color(0xFF8E94A4), fontSize = 10.sp)
@@ -229,10 +237,10 @@ private data class MemoryDocState(
                                 contentColor = Color.White,
                                 disabledContentColor = Color(0xFFAAB0BE),
                             ),
-                            modifier = Modifier.height(38.dp),
+                            modifier = Modifier.height(46.dp),
                         ) {
                             Text(if (saving) AppText.get(R.string.memory_saving) else AppText.get(R.string.memory_save),
-                                fontSize = 13.sp)
+                                fontSize = 14.sp)
                         }
                     }
                 }

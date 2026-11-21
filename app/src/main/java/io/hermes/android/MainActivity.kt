@@ -172,6 +172,7 @@ class MainActivity : LocalizedActivity() {
         var configPlatform by remember { mutableStateOf<MessagePlatform?>(null) }
         // 记忆弹窗：首页「记忆」入口点击后在此浮起。
         var memoryDialog by remember { mutableStateOf(false) }
+        var personaDialog by remember { mutableStateOf(false) }
         fun openHermes(route: String = "") {
             startActivity(Intent(this@MainActivity, WebUiActivity::class.java).putExtra("serviceId", ServiceId.HERMES.name)
                 .apply { if (route in HermesWebRoutes.allowed) putExtra(HermesWebRoutes.EXTRA, route) })
@@ -398,6 +399,7 @@ class MainActivity : LocalizedActivity() {
                         onSetupHermes = { page = ManagerPage.TERMINAL },
                         onOpenDashboard = { openDashboard() },
                         onOpenMemory = { memoryDialog = true },
+                        onOpenPersona = { personaDialog = true },
                         gatewayState = gatewayState,
                         onStartGateway = { startGateway() },
                         onStopGateway = { stopGateway() },
@@ -417,6 +419,7 @@ class MainActivity : LocalizedActivity() {
                         )
                     }
                     if (memoryDialog) MemoryDialog(onDismiss = { memoryDialog = false })
+                    if (personaDialog) MemoryDialog(personaMode = true, onDismiss = { personaDialog = false })
                 }
                 ManagerPage.TERMINAL -> terminal.Screen(Modifier.fillMaxSize().padding(insets).consumeWindowInsets(insets))
                 ManagerPage.TASKS -> HermesCronScreen(Modifier.fillMaxSize().padding(insets).consumeWindowInsets(insets)
