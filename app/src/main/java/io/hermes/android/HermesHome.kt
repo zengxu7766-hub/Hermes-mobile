@@ -107,7 +107,7 @@ import io.hermes.android.runtime.*
                 Column(horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     Image(painterResource(icon), contentDescription = null,
-                        Modifier.size(56.dp), contentScale = androidx.compose.ui.layout.ContentScale.Fit)
+                        Modifier.size(52.dp), contentScale = androidx.compose.ui.layout.ContentScale.Fit)
                     Text(AppText.get(label), style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.onSurface)
                 }
