@@ -1,5 +1,6 @@
 package io.hermes.android
 
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
@@ -84,8 +85,33 @@ import io.hermes.android.runtime.*
             }
         }
         ManagerResources(resources, compact = true)
+        HomeEntryCards()
         PlatformSummaryCards(platforms, onPlatforms)
         if (network.state != InternetState.VALIDATED) Text(network.title + " · " + network.detail,
             style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    }
+}
+
+/** 首页四个快捷入口（记忆/人设/模型配置/MCP）：当前仅 UI 占位，不绑定跳转。 */
+@Composable private fun HomeEntryCards() {
+    val entries = listOf(
+        R.drawable.ic_entry_memory to R.string.home_entry_memory,
+        R.drawable.ic_entry_persona to R.string.home_entry_persona,
+        R.drawable.ic_entry_model to R.string.home_entry_model,
+        R.drawable.ic_entry_mcp to R.string.home_entry_mcp,
+    )
+    Surface(shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.surfaceContainerLow) {
+        Row(Modifier.fillMaxWidth().padding(vertical = 18.dp, horizontal = 8.dp),
+            horizontalArrangement = Arrangement.SpaceEvenly) {
+            entries.forEach { (icon, label) ->
+                Column(horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Image(painterResource(icon), contentDescription = null,
+                        Modifier.size(44.dp), contentScale = androidx.compose.ui.layout.ContentScale.Fit)
+                    Text(AppText.get(label), style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.onSurface)
+                }
+            }
+        }
     }
 }
