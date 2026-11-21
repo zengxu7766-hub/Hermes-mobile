@@ -30,7 +30,6 @@
     <string name="cfg_save">保存</string>
     <string name="cfg_saving">保存中…</string>
     <string name="cfg_saved">已保存，重启网关后生效</string>
-    <string name="cfg_save_failed">保存失败，请重试</string>
     <string name="cfg_save_env_failed">凭据写入失败，请检查存储权限</string>
     <string name="cfg_save_enabled_failed">通道开关保存失败，请重试</string>
     <string name="cfg_save_env_verify_failed">凭据已提交但校验未通过，请重新打开确认</string>

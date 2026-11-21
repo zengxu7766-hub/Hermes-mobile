@@ -8,9 +8,6 @@
     <string name="component_runtime" formatted="false">"Runtime"</string>
     <string name="component_architecture" formatted="false">"Architecture"</string>
     <string name="ui_cancel" formatted="false">"Cancel"</string>
-    <string name="ui_on" formatted="false">"On"</string>
-    <string name="ui_off" formatted="false">"Off"</string>
-    <string name="ui_done" formatted="false">"Done"</string>
     <string name="ui_service_notifications" formatted="false">"Service notifications"</string>
     <string name="ui_battery_optimization" formatted="false">"Battery optimization"</string>
     <string name="ui_background_battery_limits" formatted="false">"Background battery limits"</string>

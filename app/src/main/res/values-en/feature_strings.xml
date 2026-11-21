@@ -30,7 +30,6 @@
     <string name="cfg_save">Save</string>
     <string name="cfg_saving">Saving…</string>
     <string name="cfg_saved">Saved. Restart the gateway to apply.</string>
-    <string name="cfg_save_failed">Save failed. Please retry.</string>
     <string name="cfg_save_env_failed">Failed to write credentials. Check storage permission.</string>
     <string name="cfg_save_enabled_failed">Failed to save the channel switch. Please retry.</string>
     <string name="cfg_save_env_verify_failed">Credentials submitted but verification failed. Reopen to confirm.</string>

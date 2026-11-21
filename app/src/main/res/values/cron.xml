@@ -1,13 +1,40 @@
 <resources>
-    <string name="cron_title">Hermes 定时任务</string>
-    <string name="cron_intro">预览 Hermes 已设定的定时任务（由网关调度执行）</string>
+    <string name="cron_title">定时任务</string>
+    <string name="cron_intro">由网关后台调度，App 关闭后仍按计划执行</string>
     <string name="cron_refresh">刷新</string>
     <string name="cron_empty">还没有定时任务</string>
-    <string name="cron_empty_hint">在终端用 hermes cron create 创建定时任务，或在 Hermes 对话里用 /cron add。</string>
+    <string name="cron_empty_hint">创建任务后，这里会显示执行计划、\n下次运行时间与运行记录。</string>
     <string name="cron_not_configured">Hermes 尚未完成初始化配置，请先在首页完成初始化向导。</string>
     <string name="cron_error">读取定时任务失败</string>
-    <string name="cron_state_enabled">已启用</string>
-    <string name="cron_state_disabled">已暂停</string>
-    <string name="cron_next_run">下次运行：%1$s</string>
-    <string name="cron_pinned">已锁定模型</string>
+    <string name="cron_next_run">下次运行 %1$s</string>
+    <!-- 状态卡 / 筛选 -->
+    <string name="cron_scheduler_running">运行中</string>
+    <string name="cron_scheduler_stopped">未运行</string>
+    <string name="cron_scheduler_label">调度器</string>
+    <string name="cron_total_label">任务总数</string>
+    <string name="cron_timezone_label">时区</string>
+    <string name="cron_tab_all">全部 %1$d</string>
+    <string name="cron_tab_enabled">已启用 %1$d</string>
+    <string name="cron_tab_paused">已暂停 %1$d</string>
+    <!-- 任务卡片 -->
+    <string name="cron_task_kind">Cron 任务 · %1$s</string>
+    <string name="cron_run_now">立即运行</string>
+    <string name="cron_toggle_failed">切换任务状态失败，请稍后重试</string>
+    <string name="cron_run_failed">触发运行失败，请稍后重试</string>
+    <string name="cron_run_ok">已触发运行</string>
+    <string name="cron_days_later">还有 %1$d 天</string>
+    <string name="cron_unknown_version">暂未获取到该版本信息</string>
+    <!-- 即将执行 / 运行记录 -->
+    <string name="cron_upcoming">即将执行</string>
+    <string name="cron_by_cron">按 Cron 推算</string>
+    <string name="cron_run_history">运行记录</string>
+    <string name="cron_all">全部</string>
+    <string name="cron_last_run">上次运行</string>
+    <string name="cron_waiting_first">等待首次执行</string>
+    <string name="cron_waiting_hint">由网关自动调度，执行结果会显示在这里</string>
+    <string name="cron_schedule_daily">每天</string>
+    <string name="cron_schedule_weekdays">工作日</string>
+    <string name="cron_schedule_weekly">每周</string>
+    <string name="cron_schedule_monthly">每月</string>
+    <string name="cron_schedule_hourly">每小时</string>
 </resources>

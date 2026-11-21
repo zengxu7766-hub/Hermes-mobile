@@ -8,9 +8,6 @@
     <string name="component_runtime" formatted="false">"运行环境"</string>
     <string name="component_architecture" formatted="false">"架构"</string>
     <string name="ui_cancel" formatted="false">"取消"</string>
-    <string name="ui_on" formatted="false">"已开启"</string>
-    <string name="ui_off" formatted="false">"已关闭"</string>
-    <string name="ui_done" formatted="false">"完成"</string>
     <string name="ui_service_notifications" formatted="false">"运行通知"</string>
     <string name="ui_battery_optimization" formatted="false">"忽略电池优化"</string>
     <string name="ui_background_battery_limits" formatted="false">"后台耗电与无限制"</string>

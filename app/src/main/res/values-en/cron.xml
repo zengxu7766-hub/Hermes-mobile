@@ -1,13 +1,40 @@
 <resources>
-    <string name="cron_title">Hermes Scheduled Tasks</string>
-    <string name="cron_intro">Preview Hermes scheduled tasks (run by the gateway)</string>
+    <string name="cron_title">Scheduled Tasks</string>
+    <string name="cron_intro">Scheduled by the gateway in the background; runs even when the app is closed</string>
     <string name="cron_refresh">Refresh</string>
     <string name="cron_empty">No scheduled tasks yet</string>
-    <string name="cron_empty_hint">Create tasks with hermes cron create in the terminal, or /cron add in a Hermes chat.</string>
+    <string name="cron_empty_hint">Once created, execution plans,\nnext run times and history appear here.</string>
     <string name="cron_not_configured">Hermes is not configured yet. Complete the setup wizard on the home page first.</string>
     <string name="cron_error">Failed to read scheduled tasks</string>
-    <string name="cron_state_enabled">Enabled</string>
-    <string name="cron_state_disabled">Paused</string>
-    <string name="cron_next_run">Next run: %1$s</string>
-    <string name="cron_pinned">Model pinned</string>
+    <string name="cron_next_run">Next run %1$s</string>
+    <!-- Status card / filters -->
+    <string name="cron_scheduler_running">Running</string>
+    <string name="cron_scheduler_stopped">Stopped</string>
+    <string name="cron_scheduler_label">Scheduler</string>
+    <string name="cron_total_label">Total tasks</string>
+    <string name="cron_timezone_label">Timezone</string>
+    <string name="cron_tab_all">All %1$d</string>
+    <string name="cron_tab_enabled">Enabled %1$d</string>
+    <string name="cron_tab_paused">Paused %1$d</string>
+    <!-- Task card -->
+    <string name="cron_task_kind">Cron task · %1$s</string>
+    <string name="cron_run_now">Run now</string>
+    <string name="cron_toggle_failed">Failed to change task state, please retry</string>
+    <string name="cron_run_failed">Failed to trigger run, please retry</string>
+    <string name="cron_run_ok">Run triggered</string>
+    <string name="cron_days_later">in %1$d days</string>
+    <string name="cron_unknown_version">Version information unavailable</string>
+    <!-- Upcoming / history -->
+    <string name="cron_upcoming">Upcoming</string>
+    <string name="cron_by_cron">Estimated by cron</string>
+    <string name="cron_run_history">Run history</string>
+    <string name="cron_all">All</string>
+    <string name="cron_last_run">Last run</string>
+    <string name="cron_waiting_first">Awaiting first run</string>
+    <string name="cron_waiting_hint">Scheduled by the gateway; results appear here</string>
+    <string name="cron_schedule_daily">Daily</string>
+    <string name="cron_schedule_weekdays">Weekdays</string>
+    <string name="cron_schedule_weekly">Weekly</string>
+    <string name="cron_schedule_monthly">Monthly</string>
+    <string name="cron_schedule_hourly">Hourly</string>
 </resources>
