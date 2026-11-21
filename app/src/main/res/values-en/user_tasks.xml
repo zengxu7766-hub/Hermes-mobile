@@ -12,7 +12,6 @@
     <string name="tasks_command">Start command</string>
     <string name="tasks_command_hint">Environment variables and multiple lines are supported. Use the terminal for interactive input.</string>
     <string name="tasks_save_hint">Save, then start manually. Install the program and its dependencies in the terminal first.</string>
-    <string name="tasks_saved">Task saved</string>
     <string name="tasks_stopped">Stopped</string>
     <string name="tasks_starting">Starting</string>
     <string name="tasks_running">Process running</string>
@@ -51,5 +50,4 @@
     <string name="tasks_service_stopped">The runtime service ended. Start the task manually to run it again.</string>
     <string name="tasks_notification">%1$d tasks</string>
     <string name="tasks_stop_all">Stop all tasks</string>
-    <string name="home_personas">Personas</string>
 </resources>

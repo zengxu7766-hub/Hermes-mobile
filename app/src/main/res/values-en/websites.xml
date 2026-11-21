@@ -27,7 +27,6 @@
     <string name="filemgr_title">Sandbox File Manager</string>
     <string name="filemgr_up">Up</string>
     <string name="filemgr_refresh">Refresh</string>
-    <string name="filemgr_content">File content</string>
     <string name="filemgr_save">Save</string>
     <string name="filemgr_saving">Saving…</string>
     <string name="filemgr_error">Cannot open directory</string>

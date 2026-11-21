@@ -4,7 +4,6 @@
     <string name="group_data">Data and maintenance</string>
     <string name="group_general">General</string>
     <string name="group_remote">Remote connections</string>
-    <string name="group_ai">AI workspace</string>
     <string name="group_privilege">Privileged backend</string>
     <string name="group_background">Background operation</string>
     <string name="group_device_bridge">Terminal device access</string>

@@ -12,7 +12,6 @@
     <string name="tasks_command">启动命令</string>
     <string name="tasks_command_hint">可填写环境变量和多行命令；需要交互输入时请使用终端。</string>
     <string name="tasks_save_hint">保存后手动启动。请先在终端完成程序和依赖安装。</string>
-    <string name="tasks_saved">任务已保存</string>
     <string name="tasks_stopped">未运行</string>
     <string name="tasks_starting">正在启动</string>
     <string name="tasks_running">进程运行中</string>
@@ -51,5 +50,4 @@
     <string name="tasks_service_stopped">运行服务已结束，可手动重新启动任务。</string>
     <string name="tasks_notification">任务 %1$d 个</string>
     <string name="tasks_stop_all">停止全部任务</string>
-    <string name="home_personas">人设管理</string>
 </resources>

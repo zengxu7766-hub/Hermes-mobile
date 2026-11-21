@@ -27,7 +27,6 @@
     <string name="filemgr_title">沙箱文件管理</string>
     <string name="filemgr_up">返回上级</string>
     <string name="filemgr_refresh">刷新</string>
-    <string name="filemgr_content">文件内容</string>
     <string name="filemgr_save">保存</string>
     <string name="filemgr_saving">保存中…</string>
     <string name="filemgr_error">无法读取目录</string>

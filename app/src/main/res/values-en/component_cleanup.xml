@@ -1,4 +1,3 @@
 <resources>
     <string name="backup_invalid_parent">Invalid backup parent directory</string>
-    <string name="ui_hermes_updates_preserve_configuration">Hermes supports independent online updates with preserved configuration and rollback. Upgrade the matching runtime when Python or native dependencies change.</string>
 </resources>

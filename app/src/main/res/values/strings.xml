@@ -7,14 +7,6 @@
     <string name="action_cancel" formatted="false">"取消"</string>
     <string name="component_runtime" formatted="false">"运行环境"</string>
     <string name="component_architecture" formatted="false">"架构"</string>
-    <string name="ui_add_persona" formatted="false">"新增人设"</string>
-    <string name="ui_paste_a_prompt_from_the_persona_marketplace_save_it" formatted="false">"可以粘贴从人设市场找到的提示词，保存后再添加到 Hermes。"</string>
-    <string name="ui_description_optional" formatted="false">"简介（选填）"</string>
-    <string name="ui_up_to_120_characters" formatted="false">"最多 120 字"</string>
-    <string name="ui_greeting_example_optional" formatted="false">"开场示例（选填）"</string>
-    <string name="ui_up_to_1_000_characters" formatted="false">"最多 1000 字"</string>
-    <string name="ui_saving" formatted="false">"正在保存…"</string>
-    <string name="ui_save_persona" formatted="false">"保存人设"</string>
     <string name="ui_cancel" formatted="false">"取消"</string>
     <string name="ui_automatic_update_checks" formatted="false">"自动检查更新"</string>
     <string name="ui_on" formatted="false">"已开启"</string>
@@ -35,23 +27,6 @@
     <string name="ui_service_notifications_are_allowed" formatted="false">"运行通知已允许"</string>
     <string name="ui_exempt_from_system_battery_optimization" formatted="false">"已不受系统电池优化限制"</string>
     <string name="ui_system_battery_optimization_still_applies" formatted="false">"仍受系统电池优化限制"</string>
-    <string name="ui_allow_background_activity_and_remove_app_battery_limits" formatted="false">"允许后台活动，关闭应用省电限制"</string>
-    <string name="ui_check_manufacturer_permissions_in_system_settings" formatted="false">"厂商权限，需到系统中确认"</string>
-    <string name="ui_keep_the_app_task_to_reduce_accidental_cleanup" formatted="false">"保留任务卡片，减少一键清理影响"</string>
-    <string name="ui_view_setup_steps_and_limitations">"查看 %1$s 设置步骤与限制"</string>
-    <string name="ui_vivo_iqoo_settings_battery_background_power_consumption_management_find" formatted="false">"vivo / iQOO：设置 → 电池 → 后台耗电管理，找到本应用并选择“允许后台高耗电”；在 i 管家 → 应用管理 → 权限管理 → 自启动，允许本应用。不同系统版本也可能位于“应用与权限”。"</string>
-    <string name="ui_xiaomi_redmi_settings_apps_manage_apps_this_app_enable" formatted="false">"小米 / Redmi：设置 → 应用设置 → 应用管理 → 本应用，开启“自启动”；在“省电策略”选择“无限制”。HyperOS 可在“后台自启动”管理中开启。"</string>
-    <string name="ui_huawei_honor_settings_apps_app_launch_disable_automatic_management" formatted="false">"华为 / 荣耀：设置 → 应用 → 应用启动管理，关闭本应用的自动管理，手动允许“自启动、关联启动、后台活动”；电池设置中允许后台运行。"</string>
-    <string name="ui_oppo_realme_oneplus_settings_apps_app_management_this_app" formatted="false">"OPPO / realme / 一加：设置 → 应用 → 应用管理 → 本应用，开启“允许自启动、允许关联启动、允许后台活动”；在电池耗电管理中选择“不限制”。"</string>
-    <string name="ui_samsung_settings_apps_this_app_battery_unrestricted_in_device" formatted="false">"三星：设置 → 应用程序 → 本应用 → 电池，选择“不受限制”；在设备维护 → 电池 → 后台使用限制中，将本应用加入“从不休眠的应用程序”。"</string>
-    <string name="ui_settings_apps_this_app_battery_choose_unrestricted_or_allow" formatted="false">"设置 → 应用 → 本应用 → 电池，选择“不受限制”或“允许后台活动”。如果系统有自启动、后台耗电或应用启动管理，请允许本应用。"</string>
-    <string name="ui_1_open_notification_settings_for_this_app_and_allow" formatted="false">"1. 打开本应用通知设置，允许发送通知。\n2. 向下查看通知类别，保持“本地服务运行”开启。部分系统把类别设置合并在应用通知页中。\n3. 服务启动后检查通知栏，可查看状态和停止服务。"</string>
-    <string name="ui_1_use_the_button_below_to_request_exemption_from" formatted="false">"1. 点击下方按钮，直接申请本应用不受系统电池优化限制。\n2. 在系统确认窗口选择“允许”。若已经允许，将打开优化列表，可切换“所有应用”查看。\n3. 返回后本页自动刷新系统状态。厂商后台耗电还需单独设置。"</string>
-    <string name="ui_1_open_manufacturer_background_battery_management_and_find_this" formatted="false">"1. 打开厂商后台耗电管理，找到本应用。\n2. 选择“允许后台高耗电 / 无限制 / 不限制”，或允许后台活动。\n3. 也可打开“本应用电池设置”，检查单应用限制。"</string>
-    <string name="ui_allowing_auto_start_and_secondary_launch_helps_the_system" formatted="false">"允许本应用自启动、关联启动，有助于系统在后台恢复应用。若要开机恢复服务，还需开启 App 中的“开机恢复服务”，并在重启后首次解锁；可另行开启无障碍后台辅助。"</string>
-    <string name="ui_1_return_to_the_home_screen_then_open_recent" formatted="false">"1. 点击下方按钮返回桌面，再使用最近任务键或手势打开任务列表。\n2. 找到本应用卡片，通过长按、菜单或下拉卡片选择“锁定”。\n3. 以后清理任务时保留此卡片。\n\n系统没有通用的直接锁定接口，需在任务列表中操作。"</string>
-    <string name="ui_check_notifications_battery_optimization_background_battery_limits_auto" formatted="false">"推荐依次检查通知、电池优化、后台耗电、自启动与最近任务锁定。运行时保持服务通知，不要在系统应用详情中强行停止。"</string>
-    <string name="ui_n_nsetting_names_vary_by_system_version_auto_start">"%1$s\n\n%2$s设置名称随系统版本不同。自启动、后台耗电和任务锁定通常没有公开查询接口，请在系统页面确认；它们不能保证系统强行停止后自动恢复。"</string>
     <string name="ui_open_app_notification_settings" formatted="false">"打开本应用通知设置"</string>
     <string name="ui_view_battery_optimization_list" formatted="false">"查看电池优化列表"</string>
     <string name="ui_request_battery_exemption" formatted="false">"申请本应用不优化"</string>
@@ -88,7 +63,6 @@
     <string name="ui_back" formatted="false">"返回"</string>
     <string name="ui_runtime_extensions" formatted="false">"运行扩展"</string>
     <string name="ui_manage_optional_ubuntu_features" formatted="false">"管理 Ubuntu 的可选功能"</string>
-    <string name="ui_available_extensions" formatted="false">"已提供的扩展"</string>
     <string name="ui_remote_ubuntu_access_included_with_the_app" formatted="false">"远程进入 Ubuntu · 随应用内置"</string>
     <string name="ui_manage_runtime_extensions_here_manage_bot_plugins_in_the" formatted="false">"此处管理运行环境扩展。机器人业务插件请在 Hermes 后台管理。"</string>
     <string name="ui_unable_to_read_the_password_set_a_new_password" formatted="false">"密码无法读取，请重新设置密码或重装扩展"</string>
@@ -167,30 +141,11 @@
     <string name="ui_next" formatted="false">"下一页"</string>
     <string name="ui_operation_incomplete" formatted="false">"操作未完成"</string>
     <string name="ui_operation_notice" formatted="false">"操作提示"</string>
-    <string name="ui_home_content" formatted="false">"首页内容"</string>
     <string name="ui_initialize_runtime" formatted="false">"初始化环境"</string>
-    <string name="ui_view_card">"查看 %1$s 卡片"</string>
-    <string name="ui_my_services" formatted="false">"我的服务"</string>
-    <string name="ui_manage_connections_in_details" formatted="false">"点击详情管理连接"</string>
-    <string name="ui_system_network_status" formatted="false">"系统网络状态"</string>
-    <string name="ui_runtime_overview" formatted="false">"运行概况"</string>
-    <string name="ui_start_all" formatted="false">"启动全部"</string>
-    <string name="ui_stop_all" formatted="false">"停止全部"</string>
-    <string name="ui_restart_all" formatted="false">"重启全部"</string>
-    <string name="ui_service_details">"%1$s 服务详情"</string>
-    <string name="ui_initialize_the_runtime_to_use_the_webui" formatted="false">"初始化后可使用后台"</string>
-    <string name="ui_manage_models_platforms_and_plugins_in_the_webui" formatted="false">"模型、平台与插件，请进入后台管理"</string>
-    <string name="ui_not_configured" formatted="false">"尚未配置"</string>
-    <string name="ui_connecting" formatted="false">"连接中"</string>
-    <string name="ui_connected" formatted="false">"已连接"</string>
-    <string name="ui_disconnected" formatted="false">"未连接"</string>
-    <string name="ui_pending" formatted="false">"待确认"</string>
     <string name="ui_webui" formatted="false">"打开后台"</string>
     <string name="ui_open_webui">"%1$s 打开后台"</string>
     <string name="ui_stop" formatted="false">"停止"</string>
     <string name="ui_start" formatted="false">"启动"</string>
-    <string name="ui_details" formatted="false">"详情"</string>
-    <string name="ui_details_2ee06">"%1$s 详情"</string>
     <string name="ui_extensions" formatted="false">"扩展组件"</string>
     <string name="ui_ssh_terminal_and_other_optional_features" formatted="false">"SSH 终端、cpolar 等可选功能"</string>
     <string name="ui_local_snapshots_portable_backups_and_limits" formatted="false">"本机快照、便携备份与容量"</string>
@@ -198,15 +153,8 @@
     <string name="ui_permissions_auto_start_and_battery_management" formatted="false">"权限、自启动与电池管理"</string>
     <string name="ui_updates_app_version_and_licenses" formatted="false">"检查更新、应用版本与许可"</string>
     <string name="ui_check_hermes_updates" formatted="false">"检查 Hermes 更新"</string>
-    <string name="ui_find_packages_compatible_with_the_current_runtime" formatted="false">"检查适配当前运行环境的程序包"</string>
-    <string name="ui_available_version_and_download" formatted="false">"在线版本与下载"</string>
-    <string name="ui_hermes_download_or_reinstall">"Hermes %1$s · 可下载或重新安装"</string>
-    <string name="ui_check_for_updates_to_view_release_notes_and_downloads" formatted="false">"点击检查后获取版本说明与下载"</string>
     <string name="ui_import_update_package" formatted="false">"导入更新包"</string>
-    <string name="ui_select_a_signed_local_maintenance_package" formatted="false">"选择已签名的本地维护包"</string>
     <string name="ui_view_prepared_update" formatted="false">"查看待安装更新"</string>
-    <string name="ui_no_update_package_prepared" formatted="false">"尚未准备更新包"</string>
-    <string name="ui_review_before_installation" formatted="false">"核对后确认安装"</string>
     <string name="ui_roll_back_hermes" formatted="false">"回退 Hermes 程序"</string>
     <string name="ui_restore_version">"回退到 %1$s"</string>
     <string name="ui_no_program_rollback_available" formatted="false">"暂无程序回退点"</string>
@@ -214,14 +162,10 @@
     <string name="ui_on_check_daily_when_opening_the_app" formatted="false">"已开启 · 打开应用时每天检查"</string>
     <string name="ui_off_tap_to_configure" formatted="false">"已关闭 · 点击设置"</string>
 
-    <string name="ui_update_independently_without_reinstalling_the_app" formatted="false">"独立更新，无需重新安装管理器"</string>
 
 
 
-    <string name="ui_verified_back_up_before_installing">"已校验 %1$s · 先备份再安装"</string>
-    <string name="ui_download_and_verify_a_package_first" formatted="false">"先下载并校验程序包"</string>
 
-    <string name="ui_restore_and_its_data">"回退到 %1$s 及对应数据"</string>
 
     <string name="ui_distinguish_runtime_issues_from_webui_configuration_issues" formatted="false">"区分运行资源与后台配置问题"</string>
     <string name="ui_upgrade_bundled_runtime" formatted="false">"升级 APK 内置环境"</string>
@@ -233,18 +177,11 @@
     <string name="ui_includes_qq_sessions_services_resume_afterward" formatted="false">"完整备份 Hermes 数据 · 完成后恢复服务"</string>
     <string name="ui_manage_backups">"备份管理（%1$s）"</string>
     <string name="ui_view_restore_and_delete_local_backups" formatted="false">"查看、恢复与删除本机备份"</string>
-    <string name="ui_automatic_snapshot_limits" formatted="false">"自动快照上限"</string>
-    <string name="ui_keep_remove_oldest_snapshots_automatically">"%1$s 份 · 自动清理最旧快照"</string>
     <string name="ui_save_backups_outside_the_app_before_uninstalling" formatted="false">"卸载前先将备份保存到应用外"</string>
     <string name="ui_export_portable_backup" formatted="false">"导出便携备份"</string>
     <string name="ui_save_configuration_and_data_to_a_file" formatted="false">"保存配置与数据到文件"</string>
     <string name="ui_import_portable_backup" formatted="false">"导入便携备份"</string>
     <string name="ui_select_a_zip_and_review_what_will_be_restored" formatted="false">"选择 ZIP 并核对恢复范围"</string>
-    <string name="ui_view_import_scope" formatted="false">"查看导入范围"</string>
-    <string name="ui_no_backup_file_selected" formatted="false">"尚未选择备份文件"</string>
-    <string name="ui_review_before_restoring" formatted="false">"核对后确认恢复"</string>
-    <string name="ui_discard_pending_import" formatted="false">"移除待导入备份"</string>
-    <string name="ui_remove_only_the_pending_temporary_copy" formatted="false">"仅移除待处理的临时副本"</string>
     <string name="ui_check_resources_dependencies_and_webui_settings" formatted="false">"检查资源、依赖与后台配置"</string>
     <string name="ui_storage_usage" formatted="false">"存储使用"</string>
     <string name="ui_view_data_cache_and_backup_sizes" formatted="false">"查看数据、缓存和备份占用"</string>
@@ -254,61 +191,18 @@
     <string name="ui_initialization_and_runtime_maintenance" formatted="false">"初始化与环境维护记录"</string>
     <string name="ui_export_diagnostics" formatted="false">"导出诊断包"</string>
     <string name="ui_device_information_status_and_redacted_logs" formatted="false">"设备信息、状态和脱敏日志"</string>
-    <string name="ui_allow_status_notifications_and_notification_channels" formatted="false">"允许状态通知与通知类别"</string>
-    <string name="ui_check_system_battery_optimization" formatted="false">"检查系统电池优化状态"</string>
-    <string name="ui_guidance_for_this_phone_s_system" formatted="false">"按当前手机系统引导设置"</string>
-    <string name="ui_manufacturer_permissions_and_manual_checks" formatted="false">"厂商权限与手动确认"</string>
-    <string name="ui_reduce_accidental_task_cleanup" formatted="false">"防止一键清理误关"</string>
     <string name="ui_setup_recommendations_and_runtime_limitations" formatted="false">"查看设置建议和运行限制"</string>
     <string name="ui_check_for_updates" formatted="false">"检查更新"</string>
     <string name="ui_app_apk_updates_and_installation" formatted="false">"管理器 APK 更新与安装"</string>
     <string name="ui_app_and_component_versions" formatted="false">"应用与组件版本"</string>
     <string name="ui_release_notes_maintenance_packages_and_rollback" formatted="false">"在线说明、维护包与程序回退"</string>
-    <string name="ui_independent_updates_retaining_configuration_and_sessions" formatted="false">"独立更新、保留配置与会话"</string>
     <string name="ui_qq_python_and_underlying_dependencies" formatted="false">"Python 与底层依赖"</string>
     <string name="ui_third_party_licenses" formatted="false">"第三方许可"</string>
     <string name="ui_open_source_licenses_and_source_materials" formatted="false">"开源许可与来源材料"</string>
     <string name="ui_settings_content" formatted="false">"设置内容"</string>
-    <string name="ui_all" formatted="false">"全部"</string>
-    <string name="ui_unable_to_read_the_persona_library" formatted="false">"无法读取人设库"</string>
-    <string name="ui_give_your_chats_a_new_personality" formatted="false">"给聊天换个性格"</string>
-    <string name="ui_local_personas_add_delete_and_switch">"%1$s 款本地人设 · 可添加、删除和切换"</string>
-    <string name="ui_restore_previous" formatted="false">"恢复上次"</string>
-    <string name="ui_default">"默认：%1$s"</string>
-    <string name="ui_not_loaded_yet" formatted="false">"尚未读取"</string>
-    <string name="ui_marketplace" formatted="false">"人设市场 ↗"</string>
-    <string name="ui_open_external_persona_marketplace" formatted="false">"打开外部人设市场"</string>
-    <string name="ui_search_personas" formatted="false">"搜索人设，例如 大肥鱼"</string>
-    <string name="ui_loading_personas" formatted="false">"正在读取人设…"</string>
-    <string name="ui_no_personas_yet_select_add_persona_to_create_one" formatted="false">"还没有人设，点击“新增人设”添加"</string>
-    <string name="ui_no_matching_personas" formatted="false">"没有找到匹配的人设"</string>
     <string name="ui_retry" formatted="false">"重试"</string>
-    <string name="ui_preview_persona">"预览人设 %1$s"</string>
-    <string name="ui_in_use">"正在使用 · %1$s"</string>
-    <string name="ui_added">"已添加 · %1$s"</string>
-    <string name="ui_view_persona">"%1$s · 查看人设 ›"</string>
-    <string name="ui_personas_scroll_to_browse">"%1$s 款人设 · 上下滑动浏览"</string>
-    <string name="ui_greeting_example">"开场示例：%1$s"</string>
-    <string name="ui_add_only" formatted="false">"仅添加"</string>
-    <string name="ui_set_default" formatted="false">"设为默认"</string>
-    <string name="ui_copy_prompt" formatted="false">"复制提示词"</string>
-    <string name="ui_source" formatted="false">"参考来源"</string>
-    <string name="ui_delete_persona">"删除人设 %1$s"</string>
     <string name="ui_delete" formatted="false">"删除"</string>
-    <string name="ui_hermes_webui" formatted="false">"Hermes 后台"</string>
-    <string name="ui_restore_previous_default_persona" formatted="false">"恢复上次默认人设"</string>
-    <string name="ui_apply">"应用 %1$s"</string>
-    <string name="ui_this_will_hermes_briefly_stops_then_resumes_its_previous">将%1$s。操作期间 Hermes 会短暂停止，完成后恢复原运行状态。\n\n已有同名人设及后台修改会保留，会话单独指定的人设不变。</string>
-    <string name="ui_add_this_persona_to_hermes_without_changing_the_default" formatted="false">"添加到 Hermes 人设列表，保持当前默认人设"</string>
-    <string name="ui_restore_the_previous_default_persona" formatted="false">"恢复上一次默认人设"</string>
-    <string name="ui_add_this_persona_and_make_it_the_default" formatted="false">"添加并设为默认人设"</string>
-    <string name="ui_apply_a62df" formatted="false">"确认应用"</string>
     <string name="ui_unable_to_save_please_retry" formatted="false">"保存失败，请重试"</string>
-    <string name="ui_delete_persona_f6f53" formatted="false">"删除人设？"</string>
-    <string name="ui_remove_from_the_local_list_copies_already_added_to">"将从本地列表删除“%1$s”。已添加到 Hermes 的副本和当前默认人设会保留，可在 Hermes 后台管理。"</string>
-    <string name="ui_unable_to_delete_please_retry" formatted="false">"删除失败，请重试"</string>
-    <string name="ui_deleting" formatted="false">"正在删除…"</string>
-    <string name="ui_confirm_deletion" formatted="false">"确认删除"</string>
     <string name="ui_home" formatted="false">"首页"</string>
     <string name="ui_go_back" formatted="false">"返回上一级"</string>
     <string name="ui_manager" formatted="false">"运行管理"</string>
@@ -318,11 +212,6 @@
     <string name="ui_starting" formatted="false">"启动中"</string>
     <string name="ui_stopping" formatted="false">"停止中"</string>
     <string name="ui_crashed" formatted="false">"异常退出"</string>
-    <string name="ui_service_overview" formatted="false">"服务概览"</string>
-    <string name="ui_both_service_processes_are_running" formatted="false">"两个服务进程运行中"</string>
-    <string name="ui_start_your_bot_services_on_this_phone" formatted="false">"启动服务，开启手机上的机器人"</string>
-    <string name="ui_some_services_are_running" formatted="false">"部分服务正在运行"</string>
-    <string name="ui_running_services_2">"运行中的服务：%1$s / 2"</string>
     <string name="ui_app_memory" formatted="false">"本应用内存"</string>
     <string name="ui_device_ram" formatted="false">"手机总内存"</string>
     <string name="ui_app_share" formatted="false">"应用占比"</string>
@@ -370,28 +259,14 @@
     <string name="ui_read_apk_update_information" formatted="false">"读取 APK 更新信息"</string>
     <string name="ui_manager_b28f4">"管理器 %1$s"</string>
     <string name="ui_check_app_updates" formatted="false">"检查管理器更新"</string>
-    <string name="ui_find_verified_apk_releases" formatted="false">"获取已验证的 APK 版本"</string>
-    <string name="ui_release_notes" formatted="false">"版本说明"</string>
-    <string name="ui_no_applicable_updates" formatted="false">"暂无适用的新版本"</string>
-    <string name="ui_resume_apk_download" formatted="false">"继续下载 APK"</string>
-    <string name="ui_download_apk" formatted="false">"下载 APK"</string>
-    <string name="ui_verify_after_downloading_installation_is_separate" formatted="false">"下载后校验，暂不安装"</string>
     <string name="ui_download_app_apk" formatted="false">"下载管理器 APK"</string>
-    <string name="ui_install_verified_apk" formatted="false">"安装已校验 APK"</string>
-    <string name="ui_confirm_installation_in_the_system_installer" formatted="false">"交给系统安装器确认"</string>
-    <string name="ui_allow_this_app_to_install_updates_first" formatted="false">"安装前需允许此应用安装更新"</string>
     <string name="ui_clear_apk_downloads" formatted="false">"清理 APK 下载"</string>
-    <string name="ui_keep_the_current_app_bot_runtime_and_data" formatted="false">"保留当前应用、机器人环境与数据"</string>
     <string name="ui_cancel_this_operation" formatted="false">"取消本次操作"</string>
     <string name="ui_for_hermes_updates_return_to_the_corresponding_entry_under" formatted="false">"Hermes 程序更新请返回“关于”中的对应入口。"</string>
-    <string name="ui_update_information" formatted="false">"更新信息"</string>
     <string name="ui_delete_incomplete_and_completed_app_apk_downloads_to_free" formatted="false">"删除未完成和已下载的管理器安装包，释放手机空间。"</string>
     <string name="ui_clear" formatted="false">"清理"</string>
-    <string name="ui_install_app_update" formatted="false">"安装管理器更新"</string>
-    <string name="ui_services_will_briefly_stop_to_create_a_data_snapshot" formatted="false">"安装前先短暂停止服务创建数据快照，再恢复原启停设置。系统安装会重启应用，服务可能再次中断；更新后请重新打开应用。是否继续？"</string>
     <string name="ui_continue_installation" formatted="false">"继续安装"</string>
     <string name="ui_allow_update_installation" formatted="false">"允许安装更新"</string>
-    <string name="ui_allow_this_app_to_install_apks_in_system_settings" formatted="false">"在系统设置中允许本应用安装 APK，返回后再点击安装。系统仍会要求确认。"</string>
     <string name="ui_unable_to_open_installation_permissions_allow_unknown_app_installation" formatted="false">"无法打开安装权限设置，请在系统应用设置中允许安装未知应用"</string>
     <string name="ui_open_settings" formatted="false">"前往设置"</string>
     <string name="ui_started">"%1$s · 开始"</string>
@@ -404,7 +279,6 @@
     <string name="ui_wait_for_the_current_runtime_operation_to_finish_before" formatted="false">"请等待当前环境操作完成后再安装"</string>
     <string name="ui_verifying_apk_again" formatted="false">"正在重新校验 APK"</string>
     <string name="ui_apk_update" formatted="false">"APK 更新"</string>
-    <string name="ui_opened_the_system_installer_if_you_cancel_select_install" formatted="false">"已交给系统安装器；若取消，可再次点击安装"</string>
     <string name="ui_version_18ab8">"版本：%1$s"</string>
     <string name="ui_developed_and_maintained_by">"开发与维护：%1$s"</string>
     <string name="ui_project_license">"项目许可：%1$s"</string>
@@ -434,12 +308,10 @@
     <string name="ui_page_a43ad">"第 %1$s / %2$s 页"</string>
     <string name="ui_the_page_was_recreated_select_the_file_to_upload" formatted="false">"页面已重建，请重新选择上传文件"</string>
     <string name="ui_webui_66d31">"%1$s 后台"</string>
-    <string name="ui_models" formatted="false">"模型配置"</string>
     <string name="ui_refresh" formatted="false">"刷新"</string>
     <string name="ui_more_actions" formatted="false">"更多操作"</string>
     <string name="ui_open_in_browser" formatted="false">"外部浏览器打开"</string>
     <string name="ui_save_page_image" formatted="false">"保存页面图片"</string>
-    <string name="ui_close_webui" formatted="false">"关闭后台"</string>
     <string name="ui_page_zoom_b29fc">"页面缩放 · %1$s%%"</string>
     <string name="ui_webui_address_copied" formatted="false">"已复制后台地址"</string>
     <string name="ui_connecting_to">"正在连接 %1$s…"</string>
@@ -522,7 +394,6 @@
     <string name="ui_maintenance_recovery_records" formatted="false">"维护恢复记录"</string>
     <string name="ui_an_unfinished_operation_exists_return_to_the_manager_to" formatted="false">"存在未完成操作，请返回管理页处理恢复后重新检查；本次检查不更改操作记录"</string>
     <string name="ui_no_pending_maintenance_recovery_found" formatted="false">"未发现待恢复的维护记录"</string>
-    <string name="ui_python_virtual_environment" formatted="false">"Python 虚拟环境"</string>
     <string name="ui_hermes_entry_point" formatted="false">"Hermes 入口"</string>
     <string name="ui_runtime_resource_files" formatted="false">"运行资源文件"</string>
     <string name="ui_key_entry_files_exist_this_does_not_verify_complete" formatted="false">"关键入口文件存在；不等同于完整文件摘要或业务验证"</string>
@@ -530,30 +401,19 @@
     <string name="ui_version_and_backup_identity" formatted="false">"版本与备份标识"</string>
     <string name="ui_component_combination_and_backup_compatibility_identity_are_readable" formatted="false">"可读取当前组件组合和备份兼容标识"</string>
     <string name="ui_version_information_is_incomplete_so_a_repair_transaction_cannot" formatted="false">"版本依据不完整，不能安全地创建修复事务；请导出诊断并使用匹配的维护资源"</string>
-    <string name="ui_webui_configuration">"%1$s 后台配置"</string>
-    <string name="ui_not_created_yet_first_start_prepares_default_configuration" formatted="false">"尚未创建，首次启动会准备默认配置"</string>
-    <string name="ui_configuration_format_listen_address_or_port_is_unrecognized_repairing" formatted="false">"配置格式、监听地址或端口无法识别；修复运行资源不会重置此配置"</string>
-    <string name="ui_the_webui_is_disabled_in_project_configuration" formatted="false">"用户已在项目配置中关闭后台，属于配置状态"</string>
-    <string name="ui_runtime_version_record_is_missing_complete_initialization_first" formatted="false">"运行版本记录缺失，请先完成初始化"</string>
     <string name="ui_runtime" formatted="false">"运行环境"</string>
     <string name="ui_unknown_unsupported_by_this_build" formatted="false">"未知（当前代码未适配）"</string>
     <string name="ui_component_versions_match" formatted="false">"组件版本匹配"</string>
     <string name="ui_version_combination_unverified_some_component_versions_are_unrecognized" formatted="false">"版本组合待验证：部分组件版本无法识别，请查看日志或导出诊断包；现有数据已保留"</string>
-    <string name="ui_version_combination_unverified_hermes_and_its_webui_have_different" formatted="false">"版本组合待验证：Hermes 与 WebUI 版本不同，请在维护页使用匹配的更新包"</string>
-    <string name="ui_version_combination_unverified_independent_updates_or_different_version" formatted="false">"版本组合待验证：检测到独立更新或版本声明不同，请通过维护页使用匹配的运行包"</string>
     <string name="ui_configuration_file_too_large" formatted="false">"配置文件过大"</string>
     <string name="ui_webui_is_disabled_in_project_configuration_the_service_process" formatted="false">"WebUI 已在项目配置中关闭，服务进程仍可运行"</string>
-    <string name="ui_the_listen_address_cannot_be_used_as_a_local" formatted="false">"监听地址不能作为本机入口，请在项目配置中使用回环或通配地址；原配置已保留"</string>
-    <string name="ui_webui_port_must_be_an_integer_existing_configuration_is" formatted="false">"WebUI 端口须为整数；原配置已保留"</string>
     <string name="ui_https_uses_system_certificate_verification_for_untrusted_certificates_ch" formatted="false">"HTTPS 使用系统证书验证；证书不受信任时请检查证书或使用外部浏览器"</string>
-    <string name="ui_webui_address_or_configuration_is_unrecognized_the_original_file" formatted="false">"无法识别 WebUI 地址或配置，原文件已保留。请检查项目配置中的 host、port 和启用状态"</string>
     <string name="ui_unable_to_save_lan_settings_check_webui_configuration_file" formatted="false">"无法保存局域网设置，请检查 WebUI 配置、文件权限和可用空间；原配置已保留"</string>
     <string name="ui_local_services" formatted="false">"本地服务运行"</string>
     <string name="ui_preparing_runtime_tasks" formatted="false">"正在准备运行任务"</string>
     <string name="ui_ssh_running" formatted="false">" · SSH 运行中"</string>
     <string name="ui_unable_to_save_stop_preferences" formatted="false">"无法保存停止偏好"</string>
     <string name="ui_hermes_manager" formatted="false">"Hermes 运行管理器"</string>
-    <string name="ui_stop_bots" formatted="false">"停止机器人"</string>
     <string name="ui_checking_runtime" formatted="false">"检查运行环境"</string>
     <string name="ui_manager_7ad33" formatted="false">"管理器"</string>
     <string name="ui_ssh_extension_settings_are_unavailable_configure_ssh_again_or" formatted="false">"SSH 扩展设置暂不可用，请重新设置或重装扩展"</string>
@@ -586,7 +446,6 @@
     <string name="ui_access_restricted_to_this_device" formatted="false">"限制为本机访问"</string>
     <string name="ui_local_endpoint_checked_again" formatted="false">"；已重新检查本机接口"</string>
     <string name="ui_applies_when_the_service_starts_884b1" formatted="false">"；启动服务后生效"</string>
-    <string name="ui_automatic_snapshot_limits_saved_future_snapshots_will_remove_the" formatted="false">"自动快照上限已保存，下次新建自动快照时按上限清理最旧且未受保护的快照"</string>
     <string name="ui_no_portable_backup_selected" formatted="false">"未选择便携备份"</string>
     <string name="ui_portable_backup_verified_but_not_restored_review_its_scope" formatted="false">"便携备份已校验，尚未恢复。请查看范围并确认导入"</string>
     <string name="ui_pending_backup_import_cancelled_current_data_is_unchanged" formatted="false">"已取消待导入备份，当前数据保持原样"</string>
@@ -610,13 +469,7 @@
 
     <string name="ui_this_shortcut_is_unavailable_follow_the_steps_above_to" formatted="false">"系统未开放此入口，请按上方路径手动设置。"</string>
     <string name="ui_opened_an_alternative_settings_page_follow_the_steps_above" formatted="false">"直达入口不可用，已打开备用设置页；请按上方路径继续。"</string>
-    <string name="ui_device">"当前手机：%1$s %2$s"</string>
     <string name="ui_app_to_configure">"要设置的应用：%1$s"</string>
-    <string name="ui_open_app_battery_settings" formatted="false">"打开本应用电池设置"</string>
-    <string name="ui_open_runtime_notification_settings" formatted="false">"打开运行通知类别"</string>
-    <string name="ui_open_app_info_alternative" formatted="false">"打开应用详情（备用）"</string>
-    <string name="ui_back_to_background_settings" formatted="false">"返回后台设置清单"</string>
-    <string name="ui_find_this_app_in_recent_apps_open_its_card" formatted="false">"请使用最近任务键或手势找到本应用，打开卡片菜单并锁定。"</string>
     <string name="ui_update_preferences_were_not_saved" formatted="false">"更新偏好未保存"</string>
     <string name="ui_check_available_storage_and_try_again" formatted="false">"请检查可用存储后重试。"</string>
     <string name="ui_no_browser_found_visit">"未找到浏览器，请访问 %1$s"</string>
@@ -639,39 +492,17 @@
     <string name="ui_export_diagnostics_2f10a" formatted="false">"导出诊断包？"</string>
     <string name="ui_includes_the_device_model_versions_runtime_status_and_redacted" formatted="false">"包含设备型号、版本、运行状态和脱敏日志，不附带 Hermes 配置、凭据、数据库或会话文件。导出不会停止服务。日志仍可能包含聊天内容或个人信息，请检查后再分享。"</string>
     <string name="ui_choose_destination" formatted="false">"选择保存位置"</string>
-    <string name="ui_export_portable_backup_47820" formatted="false">"导出便携备份？"</string>
 
     <string name="ui_restore_this_portable_backup" formatted="false">"恢复此便携备份？"</string>
-    <string name="ui_backup_date_stop_services_and_create_a_local_recovery">备份时间：%1$s。先停止相关服务并创建恢复前快照，再替换归档所含数据。备份点之后的数据不会合并；导入后请使用备份中的后台凭据检查配置。</string>
     <string name="ui_back_up_and_import" formatted="false">"备份当前数据并导入"</string>
-    <string name="ui_when_creating_a_snapshot_before_an_update_or_restore" formatted="false">"新建更新前或恢复前快照时，按上限自动清理最旧且未受保护的自动快照。新快照校验成功后才清理旧快照。"</string>
-    <string name="ui_maximum_snapshots" formatted="false">"最多保留（份）"</string>
-    <string name="ui_1_to_100_snapshots" formatted="false">"1 至 100 份"</string>
-    <string name="ui_storage_limit_mib" formatted="false">"容量上限（MiB）"</string>
-    <string name="ui_64_to_65536_mib_1024_mib_1_gib" formatted="false">"64 至 65536 MiB；1024 MiB = 1 GiB"</string>
-    <string name="ui_manual_backups_are_excluded_and_are_never_deleted_automatically" formatted="false">"手动备份不计入上限且不会自动删除。回退所需和本次选中的恢复快照会保留；若仍无法满足上限，将暂停操作并提示调整。降低上限从下次自动快照生效。"</string>
     <string name="ui_local_backups" formatted="false">"本机备份"</string>
-    <string name="ui_total_backup_size">"备份文件合计 %1$s"</string>
-    <string name="ui_automatic_snapshots_mib">"自动快照 %1$s / %2$s 份 · %3$s / %4$s MiB"</string>
     <string name="ui_no_backups_yet" formatted="false">"暂无备份"</string>
     <string name="ui_mb_entries">"%1$s · %2$s MB · %3$s 个文件项"</string>
-    <string name="ui_manual_backup" formatted="false">"手动备份"</string>
     <string name="ui_pre_restore_snapshot" formatted="false">"恢复前快照"</string>
-    <string name="ui_pre_update_snapshot" formatted="false">"更新前快照"</string>
-    <string name="ui_required_for_rollback_protected" formatted="false">"回退所需 · 受保护"</string>
     <string name="ui_restore" formatted="false">"恢复"</string>
     <string name="ui_restore_this_backup" formatted="false">"恢复此备份？"</string>
-    <string name="ui_both_services_will_stop_briefly_current_data_is_backed" formatted="false">"恢复期间会暂停相关运行任务，先备份当前数据，再替换为此恢复点的配置、数据库、插件及已备份的会话。恢复点之后的数据不会合并；仅允许恢复与当前程序版本匹配的备份。"</string>
-    <string name="ui_back_up_and_restore" formatted="false">"备份当前数据并恢复"</string>
     <string name="ui_delete_this_local_backup" formatted="false">"删除此本机备份？"</string>
     <string name="ui_only_the_selected_backup_file_is_deleted_data_currently" formatted="false">"仅删除选中的备份文件，服务当前使用的数据不受影响。此操作无法撤销。"</string>
-    <string name="ui_update_to">"更新 %1$s 至 %2$s？"</string>
-    <string name="ui_n_n_nboth_services_will_stop_briefly_data_is">"%1$s\n%2$s\n\n将暂时停止 Hermes，先备份数据，再切换程序。配置与已有会话会保留，失败会恢复原程序及对应数据。"</string>
-    <string name="ui_hermes_starts_to_check_its_local_dashboard" formatted="false">"Hermes 会启动检查本机后台。"</string>
-    <string name="ui_back_up_and_update" formatted="false">"备份并更新"</string>
-    <string name="ui_this_version_is_already_installed_you_can_download_or" formatted="false">"当前已是此版本，可重新下载或安装。\n"</string>
-    <string name="ui_services_keep_running_during_download_and_verification_backup_and" formatted="false">"下载和校验期间服务继续运行。下载完成后需另行确认备份和安装。"</string>
-    <string name="ui_download_and_verify" formatted="false">"下载并校验"</string>
     <string name="ui_roll_back_and_its_data">"回退 %1$s 及对应数据？"</string>
     <string name="ui_back_up_current_data_then_restore_the_program_and" formatted="false">"当前数据会先备份，然后恢复上次更新前的程序与数据快照。恢复点之后的数据不会合并，Hermes 将暂时停止。"</string>
     <string name="ui_back_up_and_roll_back_65fe8" formatted="false">"备份当前数据并回退"</string>
@@ -725,14 +556,9 @@
     <string name="ui_installation_launch_files_and_maintenance_conditions_must_pass_first" formatted="false">"需先满足安装、启动文件与维护条件，本次未执行依赖加载"</string>
     <string name="ui_repair_staging_space" formatted="false">"修复暂存空间"</string>
     <string name="ui_available_mib_runtime_preparation_requires_at_least_mib_snapshot">"应用可用 %1$s MiB；准备环境建议预留 %2$s MiB。不足时会提醒，可选择继续；数据快照另行检查。"</string>
-    <string name="ui_cannot_determine_the_full_resource_size_in_this_apk" formatted="false">"当前 APK 的完整资源大小无法识别"</string>
     <string name="ui_complete_the_pending_maintenance_operation_then_check_again" formatted="false">"先完成未结束的维护操作，再重新检查"</string>
     <string name="ui_install_an_apk_with_the_same_signing_certificate_to" formatted="false">"请覆盖安装同签名 APK，修复内置启动组件；不要卸载清除数据"</string>
     <string name="ui_initialize_the_runtime_first_an_unrecognized_existing_runtime_will" formatted="false">"请先完成初始化；无法识别的已有环境不会被自动覆盖"</string>
-    <string name="ui_version_information_is_incomplete_export_diagnostics_first_the_runtime" formatted="false">"版本依据不完整，先导出诊断；不会用猜测的版本覆盖环境"</string>
-    <string name="ui_the_installed_runtime_differs_from_the_bundled_resources_use" formatted="false">"当前环境与 APK 内置资源不同，请使用运行环境升级或匹配版本的 APK"</string>
-    <string name="ui_resolve_dashboard_configuration_issues_first_redeploying_resources_does" formatted="false">"请先处理后台配置，资源重部署不会修复配置内容"</string>
-    <string name="ui_free_staging_space_first_data_snapshot_space_will_also" formatted="false">"请先释放暂存空间，修复前还会检查数据快照容量"</string>
     <string name="ui_no_resource_damage_was_identified_by_this_check_manage" formatted="false">"未发现此检查可定位的资源损坏；业务问题请在对应后台处理"</string>
     <string name="ui_the_same_version_bundled_resources_can_be_redeployed_the" formatted="false">"可重新部署 APK 内置的同版本资源；准备后还会核对完整版本组合，保留 Hermes 配置、数据库、插件与人设数据"</string>
     <string name="ui_ssh_operation_failed_check_the_port_runtime_and_free" formatted="false">"SSH 操作失败，请检查端口是否被占用、运行环境及可用存储后重试"</string>
@@ -743,7 +569,6 @@
     <string name="ui_the_backup_could_not_be_read_or_written_or" formatted="false">"备份文件读写失败或被截断，请重新选择文件后重试；现有数据已保留"</string>
     <string name="ui_the_portable_backup_manifest_is_unrecognized_existing_data_was" formatted="false">"便携备份清单无法识别，未修改现有数据"</string>
     <string name="ui_portable_backup_verification_or_restore_failed_existing_data_and" formatted="false">"便携备份校验或恢复失败，现有数据与恢复记录已保留"</string>
-    <string name="ui_operation_failed" formatted="false">"操作失败"</string>
     <string name="ui_operation_failed_6846d">"操作失败：%1$s"</string>
     <string name="ui_maintenance_finished_but_ssh_could_not_restart_check_the" formatted="false">"维护已结束，但 SSH 恢复失败，请检查端口后重试"</string>
     <string name="ui_finished_072d2">"结束 %1$s"</string>
@@ -767,8 +592,6 @@
     <string name="ui_switching_program">"正在切换程序%1$s"</string>
     <string name="ui_and_its_data" formatted="false">"及对应数据"</string>
     <string name="ui_checking_the_new_program_and_its_dashboard" formatted="false">"正在检查新程序与实际后台"</string>
-    <string name="ui_new_program_check_exited_with">"新程序检查退出 %1$s：%2$s"</string>
-    <string name="ui_new_program_startup_verification_failed" formatted="false">"新程序启动验证失败"</string>
     <string name="ui_the_new_program_did_not_stay_running" formatted="false">"新程序未保持运行"</string>
     <string name="ui_committing_records">"正在提交%1$s记录"</string>
     <string name="ui_restored_the_program_data_snapshot_and_previous_running_state" formatted="false">"已恢复对应程序和数据快照，并恢复原运行状态"</string>
@@ -782,10 +605,6 @@
     <string name="ui_restored_database_check_failed_restoring_original_data" formatted="false">"恢复后的数据库检查失败，正在恢复原数据"</string>
     <string name="ui_local_backup_completed_previous_running_states_restored" formatted="false">"本机备份已完成，已恢复原先的运行状态"</string>
     <string name="ui_data_restored_and_verified_previous_running_states_restored" formatted="false">"数据已恢复并校验，已恢复原先的运行状态"</string>
-    <string name="ui_initialize_the_runtime_first" formatted="false">"请先完成运行环境初始化"</string>
-    <string name="ui_saving_hermes_persona_settings" formatted="false">"正在保存 Hermes 人设设置"</string>
-    <string name="ui_previous_default_persona_restored_added_presets_are_preserved" formatted="false">"已恢复上一次默认人设，已添加的预设保留"</string>
-    <string name="ui_default_persona_changed_for_new_conversations_conversations_with_an" formatted="false">"默认人设已切换，新会话会使用此人设；单独指定人设的会话不受影响"</string>
     <string name="ui_resuming">"正在恢复 %1$s 运行"</string>
     <string name="ui_historical_log_cleanup_files_kib">"历史日志清理：%1$s 个文件，%2$s KiB"</string>
     <string name="ui_some_logs_cannot_be_cleaned_yet_active_recently_written" formatted="false">"部分日志暂不能清理，已保留正在使用、最近写入或无法检查的文件；停止服务后将再次检查"</string>
@@ -845,7 +664,6 @@
     <string name="ui_verifying_bundled_ubuntu_resources" formatted="false">"校验内置 Ubuntu 资源"</string>
     <string name="ui_ubuntu_resource_integrity_check_failed" formatted="false">"Ubuntu 资源完整性校验失败。请从官方 Releases 重新下载完整 APK，覆盖安装后重试；若仍失败，请导出诊断包。"</string>
     <string name="ui_resource_size_exceeds_the_supported_limit" formatted="false">"资源大小超出支持范围"</string>
-    <string name="ui_insufficient_storage_at_least_mb_is_required">"存储空间不足，至少需要 %1$s MB"</string>
     <string name="ui_cannot_create_runtime_staging_directory" formatted="false">"无法创建环境准备目录"</string>
     <string name="ui_extracting_ubuntu_runtime" formatted="false">"正在解包 Ubuntu 环境"</string>
     <string name="ui_verifying_extracted_runtime" formatted="false">"验证解包后的运行环境"</string>
@@ -881,7 +699,6 @@
     <string name="ui_checking_the_signed_manager_catalog" formatted="false">"正在检查管理器签名目录"</string>
     <string name="ui_manager_update_catalog_is_temporarily_unavailable" formatted="false">"管理器更新目录暂不可用"</string>
     <string name="ui_manager_update_catalog_is_too_large" formatted="false">"管理器更新目录过大"</string>
-    <string name="ui_signed_catalog_checked_no_applicable_app_update_is_available" formatted="false">"已检查签名目录，当前应用没有适用的新版本"</string>
     <string name="ui_check_for_manager_updates_again_first" formatted="false">"请先重新检查管理器更新"</string>
     <string name="ui_version_information_has_changed_review_it_again" formatted="false">"版本信息已变化，请重新查看"</string>
     <string name="ui_insufficient_download_and_system_installation_staging_space_free_storage" formatted="false">"下载与系统安装暂存所需空间不足，请先清理手机存储"</string>
@@ -957,11 +774,6 @@
     <string name="ui_update_catalog_is_outdated_or_its_sequence_number_conflicts_233b9" formatted="false">"更新目录版本已过时或序号冲突，请稍后重试"</string>
     <string name="ui_online_updates_require_https_urls_without_embedded_credentials" formatted="false">"在线更新仅支持无凭据的 HTTPS 地址"</string>
     <string name="ui_this_is_not_a_supported_stable_update_version" formatted="false">"更新版本不属于受支持的稳定版本"</string>
-    <string name="ui_recovering_an_interrupted_persona_operation_please_wait" formatted="false">"正在恢复中断的人设操作，请稍候"</string>
-    <string name="ui_this_persona_database_version_is_incompatible_copy_the_prompt" formatted="false">"当前版本的人设数据暂不兼容，可复制提示词到 Hermes 后台"</string>
-    <string name="ui_an_unfinished_persona_operation_must_be_recovered_first" formatted="false">"有未完成的人设操作，请先恢复"</string>
-    <string name="ui_the_default_persona_was_changed_in_the_dashboard_select" formatted="false">"默认人设已在后台变更，请在后台选择人设"</string>
-    <string name="ui_the_original_persona_was_deleted_choose_another_in_the" formatted="false">"原人设已被删除，请在后台选择其他人设"</string>
     <string name="ui_incompatible_persona_recovery_record_data_is_preserved" formatted="false">"人设恢复记录格式不兼容，已保留数据"</string>
     <string name="ui_start_hermes_once_and_wait_for_the_dashboard_to" formatted="false">"请先启动一次 Hermes，等待后台就绪后再应用人设"</string>
     <string name="ui_initialize_the_hermes_runtime_first" formatted="false">"请先初始化 Hermes 运行环境"</string>
@@ -976,17 +788,13 @@
     <string name="ui_portable_backup_staging_directory_already_exists" formatted="false">"便携备份暂存目录已存在"</string>
     <string name="ui_this_portable_backup_is_not_supported_by_this_app" formatted="false">"不是本应用支持的便携备份"</string>
     <string name="ui_insufficient_space_to_extract_the_portable_backup" formatted="false">"便携备份解包空间不足"</string>
-    <string name="ui_portable_backup_entries_are_missing_duplicated_or_out_of" formatted="false">"便携备份文件项缺失、重复或顺序异常"</string>
     <string name="ui_portable_backup_file_digest_mismatch_existing_data_was_not" formatted="false">"便携备份文件摘要不符，未修改现有数据"</string>
-    <string name="ui_portable_backup_is_incomplete" formatted="false">"便携备份不完整"</string>
     <string name="ui_portable_backup_completion_record_mismatch" formatted="false">"便携备份完成记录不符"</string>
     <string name="ui_portable_backup_contains_undeclared_files" formatted="false">"便携备份包含未声明文件"</string>
-    <string name="ui_portable_backup_staging_contains_data_outside_its_scope_import" formatted="false">"便携备份暂存包含范围之外的数据，请重新导入"</string>
     <string name="ui_portable_backup_staged_files_have_changed_import_it_again" formatted="false">"便携备份暂存文件发生变化，请重新导入"</string>
     <string name="ui_unsupported_portable_backup_format" formatted="false">"便携备份格式不支持"</string>
     <string name="ui_invalid_portable_backup_id" formatted="false">"便携备份标识无效"</string>
     <string name="ui_unsupported_portable_backup_data_scope" formatted="false">"便携备份的数据范围不支持"</string>
-    <string name="ui_portable_backup_does_not_match_installed_program_versions_install" formatted="false">"便携备份与当前运行版本组合不同，请先安装匹配的运行环境"</string>
     <string name="ui_too_many_portable_backup_files" formatted="false">"便携备份文件数量超出范围"</string>
     <string name="ui_portable_backup_file_paths_are_duplicated_or_out_of" formatted="false">"便携备份包含重复文件路径"</string>
     <string name="ui_portable_backup_data_directory_is_missing" formatted="false">"便携备份数据目录缺失"</string>
@@ -1009,10 +817,6 @@
     <string name="ui_portable_backup_file_size_mismatch" formatted="false">"便携备份文件大小不符"</string>
     <string name="ui_portable_backup_file_is_missing_or_truncated" formatted="false">"便携备份文件缺失或被截断"</string>
     <string name="ui_portable_backup_manifest_is_outside_supported_limits" formatted="false">"便携备份清单超出范围"</string>
-    <string name="ui_portable_backup_zip_directory_is_truncated_or_incomplete" formatted="false">"便携备份 ZIP 目录被截断或不完整"</string>
-    <string name="ui_invalid_portable_backup_zip_directory_count_or_split_archive" formatted="false">"便携备份 ZIP 目录数量或分卷格式异常"</string>
-    <string name="ui_invalid_portable_backup_zip_directory_bounds" formatted="false">"便携备份 ZIP 目录范围异常"</string>
-    <string name="ui_portable_backup_zip_directory_is_damaged" formatted="false">"便携备份 ZIP 目录损坏"</string>
     <string name="ui_cannot_create_portable_backup_staging_directory" formatted="false">"无法创建便携备份暂存目录"</string>
     <string name="ui_reading_selected_portable_backup" formatted="false">"正在读取所选便携备份"</string>
     <string name="ui_cannot_read_selected_portable_backup" formatted="false">"无法读取所选便携备份"</string>
@@ -1031,8 +835,6 @@
     <string name="ui_the_corresponding_runtime_data_snapshot_is_missing" formatted="false">"对应环境数据快照缺失"</string>
     <string name="ui_this_apk_s_runtime_is_already_installed" formatted="false">"当前已经使用此 APK 的运行环境"</string>
     <string name="ui_cannot_identify_the_new_runtime_version" formatted="false">"新环境版本无法识别"</string>
-    <string name="ui_installed_components_differ_from_bundled_resources_the_original_runtime" formatted="false">"当前组件组合与内置资源不同，已保留原环境；请使用匹配的运行环境升级或维护包"</string>
-    <string name="ui_component_versions_changed_during_repair_original_runtime_and_snapshot" formatted="false">"修复期间组件版本发生变化，原环境与快照已保留，请重新检查"</string>
     <string name="ui_new_runtime_version_changed_during_maintenance_recovery_records_are" formatted="false">"新环境版本在维护期间发生变化，已保留恢复记录"</string>
     <string name="ui_unrecognized_runtime_upgrade_record_all_files_are_preserved" formatted="false">"运行环境升级记录无法识别，已保留全部文件"</string>
     <string name="ui_previous_runtime_upgrade_commit_and_cleanup_completed" formatted="false">"已完成上次运行环境升级的提交与清理"</string>
@@ -1108,9 +910,6 @@
     <string name="runtime_storage_warning_message">当前应用可用 %1$d MiB，准备运行环境建议预留 %2$d MiB。\n\n这是保守预估，你可以选择仍然继续。空间耗尽可能导致本次操作失败，并影响手机或其他应用正常使用；建议先清理存储。</string>
     <string name="runtime_storage_continue">仍然继续</string>
     <string name="terminal_name">终端</string>
-    <string name="terminal_subtitle">直接操作本机 Ubuntu，支持后台会话与常用按键</string>
-    <string name="terminal_built_in">已内置</string>
-    <string name="terminal_session_running">会话运行中 · 返回后继续运行</string>
     <string name="terminal_session_stopped">会话已结束</string>
     <string name="terminal_keyboard">键盘</string>
     <string name="terminal_actions">终端操作</string>

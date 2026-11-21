@@ -7,14 +7,6 @@
     <string name="action_cancel" formatted="false">"Cancel"</string>
     <string name="component_runtime" formatted="false">"Runtime"</string>
     <string name="component_architecture" formatted="false">"Architecture"</string>
-    <string name="ui_add_persona" formatted="false">"Add persona"</string>
-    <string name="ui_paste_a_prompt_from_the_persona_marketplace_save_it" formatted="false">"Paste a prompt from the persona marketplace, save it, then add it to Hermes."</string>
-    <string name="ui_description_optional" formatted="false">"Description (optional)"</string>
-    <string name="ui_up_to_120_characters" formatted="false">"Up to 120 characters"</string>
-    <string name="ui_greeting_example_optional" formatted="false">"Greeting example (optional)"</string>
-    <string name="ui_up_to_1_000_characters" formatted="false">"Up to 1,000 characters"</string>
-    <string name="ui_saving" formatted="false">"Saving…"</string>
-    <string name="ui_save_persona" formatted="false">"Save persona"</string>
     <string name="ui_cancel" formatted="false">"Cancel"</string>
     <string name="ui_automatic_update_checks" formatted="false">"Automatic update checks"</string>
     <string name="ui_on" formatted="false">"On"</string>
@@ -35,23 +27,6 @@
     <string name="ui_service_notifications_are_allowed" formatted="false">"Service notifications are allowed"</string>
     <string name="ui_exempt_from_system_battery_optimization" formatted="false">"Exempt from system battery optimization"</string>
     <string name="ui_system_battery_optimization_still_applies" formatted="false">"System battery optimization still applies"</string>
-    <string name="ui_allow_background_activity_and_remove_app_battery_limits" formatted="false">"Allow background activity and remove app battery limits"</string>
-    <string name="ui_check_manufacturer_permissions_in_system_settings" formatted="false">"Check manufacturer permissions in system settings"</string>
-    <string name="ui_keep_the_app_task_to_reduce_accidental_cleanup" formatted="false">"Keep the app task to reduce accidental cleanup"</string>
-    <string name="ui_view_setup_steps_and_limitations">"View %1$s setup steps and limitations"</string>
-    <string name="ui_vivo_iqoo_settings_battery_background_power_consumption_management_find" formatted="false">"vivo / iQOO: Settings → Battery → Background power consumption management. Find this app and allow high background power consumption. In iManager → App management → Permissions → Auto-start, allow this app. Some versions use Apps and permissions instead."</string>
-    <string name="ui_xiaomi_redmi_settings_apps_manage_apps_this_app_enable" formatted="false">"Xiaomi / Redmi: Settings → Apps → Manage apps → this app. Enable Auto-start and set Battery saver to No restrictions. HyperOS may place the option under Background auto-start."</string>
-    <string name="ui_huawei_honor_settings_apps_app_launch_disable_automatic_management" formatted="false">"Huawei / HONOR: Settings → Apps → App launch. Disable automatic management for this app and manually allow auto-launch, secondary launch and running in the background. Also allow background operation in battery settings."</string>
-    <string name="ui_oppo_realme_oneplus_settings_apps_app_management_this_app" formatted="false">"OPPO / realme / OnePlus: Settings → Apps → App management → this app. Allow auto-launch, secondary launch and background activity. Select Unrestricted in battery management."</string>
-    <string name="ui_samsung_settings_apps_this_app_battery_unrestricted_in_device" formatted="false">"Samsung: Settings → Apps → this app → Battery → Unrestricted. In Device care → Battery → Background usage limits, add this app to Never sleeping apps."</string>
-    <string name="ui_settings_apps_this_app_battery_choose_unrestricted_or_allow" formatted="false">"Settings → Apps → this app → Battery. Choose Unrestricted or Allow background activity. Also allow this app in any auto-start, background battery or app launch management settings."</string>
-    <string name="ui_1_open_notification_settings_for_this_app_and_allow" formatted="false">"1. Open notification settings for this app and allow notifications.\n2. Keep the Local services channel enabled. Some devices combine channel settings with app notification settings.\n3. Once services start, check the notification shade to view status or stop them."</string>
-    <string name="ui_1_use_the_button_below_to_request_exemption_from" formatted="false">"1. Use the button below to request exemption from system battery optimization.\n2. Choose Allow in the system dialog. If already exempt, the optimization list opens; select All apps if needed.\n3. This page refreshes when you return. Manufacturer battery limits must be configured separately."</string>
-    <string name="ui_1_open_manufacturer_background_battery_management_and_find_this" formatted="false">"1. Open manufacturer background battery management and find this app.\n2. Allow high background power consumption, choose Unrestricted, or allow background activity.\n3. You can also open this app\'s battery settings to check individual restrictions."</string>
-    <string name="ui_allowing_auto_start_and_secondary_launch_helps_the_system" formatted="false">"Allowing auto-start and secondary launch helps the system restore the app in the background. To restore services after reboot, also enable the App’s recovery toggle and unlock once after restarting. Accessibility background assistance is an independent option."</string>
-    <string name="ui_1_return_to_the_home_screen_then_open_recent" formatted="false">"1. Return to the home screen, then open recent apps with the button or gesture.\n2. Find this app and use a long press, menu or downward swipe to select Lock.\n3. Keep this task when clearing recent apps.\n\nAndroid has no universal API for locking a task; configure it in the recent apps screen."</string>
-    <string name="ui_check_notifications_battery_optimization_background_battery_limits_auto" formatted="false">"Check notifications, battery optimization, background battery limits, auto-start and the recent task lock. Keep service notifications enabled and avoid force-stopping the app in system settings."</string>
-    <string name="ui_n_nsetting_names_vary_by_system_version_auto_start">"%1$s\n\n%2$sSetting names vary by system version. Auto-start, manufacturer battery limits and task locks usually have no public status API; verify them in system settings. They cannot guarantee recovery after a force stop."</string>
     <string name="ui_open_app_notification_settings" formatted="false">"Open app notification settings"</string>
     <string name="ui_view_battery_optimization_list" formatted="false">"View battery optimization list"</string>
     <string name="ui_request_battery_exemption" formatted="false">"Request battery exemption"</string>
@@ -88,7 +63,6 @@
     <string name="ui_back" formatted="false">"Back"</string>
     <string name="ui_runtime_extensions" formatted="false">"Runtime extensions"</string>
     <string name="ui_manage_optional_ubuntu_features" formatted="false">"Manage optional Ubuntu features"</string>
-    <string name="ui_available_extensions" formatted="false">"Available extensions"</string>
     <string name="ui_remote_ubuntu_access_included_with_the_app" formatted="false">"Remote Ubuntu access · Included with the app"</string>
     <string name="ui_manage_runtime_extensions_here_manage_bot_plugins_in_the" formatted="false">"Manage runtime extensions here. Manage bot plugins in the Hermes WebUI."</string>
     <string name="ui_unable_to_read_the_password_set_a_new_password" formatted="false">"Unable to read the password. Set a new password or reinstall the extension."</string>
@@ -167,30 +141,11 @@
     <string name="ui_next" formatted="false">"Next"</string>
     <string name="ui_operation_incomplete" formatted="false">"Operation incomplete"</string>
     <string name="ui_operation_notice" formatted="false">"Operation notice"</string>
-    <string name="ui_home_content" formatted="false">"Home content"</string>
     <string name="ui_initialize_runtime" formatted="false">"Initialize runtime"</string>
-    <string name="ui_view_card">"View %1$s card"</string>
-    <string name="ui_my_services" formatted="false">"My services"</string>
-    <string name="ui_manage_connections_in_details" formatted="false">"Manage connections in Details"</string>
-    <string name="ui_system_network_status" formatted="false">"System network status"</string>
-    <string name="ui_runtime_overview" formatted="false">"Runtime overview"</string>
-    <string name="ui_start_all" formatted="false">"Start all"</string>
-    <string name="ui_stop_all" formatted="false">"Stop all"</string>
-    <string name="ui_restart_all" formatted="false">"Restart all"</string>
-    <string name="ui_service_details">"%1$s service details"</string>
-    <string name="ui_initialize_the_runtime_to_use_the_webui" formatted="false">"Initialize the runtime to use the WebUI"</string>
-    <string name="ui_manage_models_platforms_and_plugins_in_the_webui" formatted="false">"Manage models, platforms and plugins in the WebUI"</string>
-    <string name="ui_not_configured" formatted="false">"Not configured"</string>
-    <string name="ui_connecting" formatted="false">"Connecting"</string>
-    <string name="ui_connected" formatted="false">"Connected"</string>
-    <string name="ui_disconnected" formatted="false">"Disconnected"</string>
-    <string name="ui_pending" formatted="false">"Pending"</string>
     <string name="ui_webui" formatted="false">"WebUI"</string>
     <string name="ui_open_webui">"Open %1$s WebUI"</string>
     <string name="ui_stop" formatted="false">"Stop"</string>
     <string name="ui_start" formatted="false">"Start"</string>
-    <string name="ui_details" formatted="false">"Details"</string>
-    <string name="ui_details_2ee06">"%1$s details"</string>
     <string name="ui_extensions" formatted="false">"Extensions"</string>
     <string name="ui_ssh_terminal_and_other_optional_features" formatted="false">"SSH terminal, cpolar and other optional features"</string>
     <string name="ui_local_snapshots_portable_backups_and_limits" formatted="false">"Local snapshots, portable backups and limits"</string>
@@ -198,15 +153,8 @@
     <string name="ui_permissions_auto_start_and_battery_management" formatted="false">"Permissions, auto-start and battery management"</string>
     <string name="ui_updates_app_version_and_licenses" formatted="false">"Updates, app version and licenses"</string>
     <string name="ui_check_hermes_updates" formatted="false">"Check Hermes updates"</string>
-    <string name="ui_find_packages_compatible_with_the_current_runtime" formatted="false">"Find packages compatible with the current runtime"</string>
-    <string name="ui_available_version_and_download" formatted="false">"Available version and download"</string>
-    <string name="ui_hermes_download_or_reinstall">"Hermes %1$s · Download or reinstall"</string>
-    <string name="ui_check_for_updates_to_view_release_notes_and_downloads" formatted="false">"Check for updates to view release notes and downloads"</string>
     <string name="ui_import_update_package" formatted="false">"Import update package"</string>
-    <string name="ui_select_a_signed_local_maintenance_package" formatted="false">"Select a signed local maintenance package"</string>
     <string name="ui_view_prepared_update" formatted="false">"View prepared update"</string>
-    <string name="ui_no_update_package_prepared" formatted="false">"No update package prepared"</string>
-    <string name="ui_review_before_installation" formatted="false">"Review before installation"</string>
     <string name="ui_roll_back_hermes" formatted="false">"Roll back Hermes"</string>
     <string name="ui_restore_version">"Restore version %1$s"</string>
     <string name="ui_no_program_rollback_available" formatted="false">"No program rollback available"</string>
@@ -214,14 +162,10 @@
     <string name="ui_on_check_daily_when_opening_the_app" formatted="false">"On · Check daily when opening the app"</string>
     <string name="ui_off_tap_to_configure" formatted="false">"Off · Tap to configure"</string>
 
-    <string name="ui_update_independently_without_reinstalling_the_app" formatted="false">"Update independently without reinstalling the app"</string>
 
 
 
-    <string name="ui_verified_back_up_before_installing">"Verified %1$s · Back up before installing"</string>
-    <string name="ui_download_and_verify_a_package_first" formatted="false">"Download and verify a package first"</string>
 
-    <string name="ui_restore_and_its_data">"Restore %1$s and its data"</string>
 
     <string name="ui_distinguish_runtime_issues_from_webui_configuration_issues" formatted="false">"Distinguish runtime issues from WebUI configuration issues"</string>
     <string name="ui_upgrade_bundled_runtime" formatted="false">"Upgrade bundled runtime"</string>
@@ -233,18 +177,11 @@
     <string name="ui_includes_qq_sessions_services_resume_afterward" formatted="false">"Full Hermes data backup · Services resume afterward"</string>
     <string name="ui_manage_backups">"Manage backups (%1$s)"</string>
     <string name="ui_view_restore_and_delete_local_backups" formatted="false">"View, restore and delete local backups"</string>
-    <string name="ui_automatic_snapshot_limits" formatted="false">"Automatic snapshot limits"</string>
-    <string name="ui_keep_remove_oldest_snapshots_automatically">"Keep %1$s · Remove oldest snapshots automatically"</string>
     <string name="ui_save_backups_outside_the_app_before_uninstalling" formatted="false">"Save backups outside the app before uninstalling"</string>
     <string name="ui_export_portable_backup" formatted="false">"Export portable backup"</string>
     <string name="ui_save_configuration_and_data_to_a_file" formatted="false">"Save configuration and data to a file"</string>
     <string name="ui_import_portable_backup" formatted="false">"Import portable backup"</string>
     <string name="ui_select_a_zip_and_review_what_will_be_restored" formatted="false">"Select a ZIP and review what will be restored"</string>
-    <string name="ui_view_import_scope" formatted="false">"View import scope"</string>
-    <string name="ui_no_backup_file_selected" formatted="false">"No backup file selected"</string>
-    <string name="ui_review_before_restoring" formatted="false">"Review before restoring"</string>
-    <string name="ui_discard_pending_import" formatted="false">"Discard pending import"</string>
-    <string name="ui_remove_only_the_pending_temporary_copy" formatted="false">"Remove only the pending temporary copy"</string>
     <string name="ui_check_resources_dependencies_and_webui_settings" formatted="false">"Check resources, dependencies and WebUI settings"</string>
     <string name="ui_storage_usage" formatted="false">"Storage usage"</string>
     <string name="ui_view_data_cache_and_backup_sizes" formatted="false">"View data, cache and backup sizes"</string>
@@ -254,61 +191,18 @@
     <string name="ui_initialization_and_runtime_maintenance" formatted="false">"Initialization and runtime maintenance"</string>
     <string name="ui_export_diagnostics" formatted="false">"Export diagnostics"</string>
     <string name="ui_device_information_status_and_redacted_logs" formatted="false">"Device information, status and redacted logs"</string>
-    <string name="ui_allow_status_notifications_and_notification_channels" formatted="false">"Allow status notifications and notification channels"</string>
-    <string name="ui_check_system_battery_optimization" formatted="false">"Check system battery optimization"</string>
-    <string name="ui_guidance_for_this_phone_s_system" formatted="false">"Guidance for this phone\'s system"</string>
-    <string name="ui_manufacturer_permissions_and_manual_checks" formatted="false">"Manufacturer permissions and manual checks"</string>
-    <string name="ui_reduce_accidental_task_cleanup" formatted="false">"Reduce accidental task cleanup"</string>
     <string name="ui_setup_recommendations_and_runtime_limitations" formatted="false">"Setup recommendations and runtime limitations"</string>
     <string name="ui_check_for_updates" formatted="false">"Check for updates"</string>
     <string name="ui_app_apk_updates_and_installation" formatted="false">"App APK updates and installation"</string>
     <string name="ui_app_and_component_versions" formatted="false">"App and component versions"</string>
     <string name="ui_release_notes_maintenance_packages_and_rollback" formatted="false">"Release notes, maintenance packages and rollback"</string>
-    <string name="ui_independent_updates_retaining_configuration_and_sessions" formatted="false">"Independent updates retaining configuration and sessions"</string>
     <string name="ui_qq_python_and_underlying_dependencies" formatted="false">"Python and runtime dependencies"</string>
     <string name="ui_third_party_licenses" formatted="false">"Third-party licenses"</string>
     <string name="ui_open_source_licenses_and_source_materials" formatted="false">"Open-source licenses and source materials"</string>
     <string name="ui_settings_content" formatted="false">"Settings content"</string>
-    <string name="ui_all" formatted="false">"All"</string>
-    <string name="ui_unable_to_read_the_persona_library" formatted="false">"Unable to read the persona library"</string>
-    <string name="ui_give_your_chats_a_new_personality" formatted="false">"Give your chats a new personality"</string>
-    <string name="ui_local_personas_add_delete_and_switch">"%1$s local personas · Add, delete and switch"</string>
-    <string name="ui_restore_previous" formatted="false">"Restore previous"</string>
-    <string name="ui_default">"Default: %1$s"</string>
-    <string name="ui_not_loaded_yet" formatted="false">"Not loaded yet"</string>
-    <string name="ui_marketplace" formatted="false">"Marketplace ↗"</string>
-    <string name="ui_open_external_persona_marketplace" formatted="false">"Open external persona marketplace"</string>
-    <string name="ui_search_personas" formatted="false">"Search personas"</string>
-    <string name="ui_loading_personas" formatted="false">"Loading personas…"</string>
-    <string name="ui_no_personas_yet_select_add_persona_to_create_one" formatted="false">"No personas yet. Select Add persona to create one."</string>
-    <string name="ui_no_matching_personas" formatted="false">"No matching personas"</string>
     <string name="ui_retry" formatted="false">"Retry"</string>
-    <string name="ui_preview_persona">"Preview persona %1$s"</string>
-    <string name="ui_in_use">"In use · %1$s"</string>
-    <string name="ui_added">"Added · %1$s"</string>
-    <string name="ui_view_persona">"%1$s · View persona ›"</string>
-    <string name="ui_personas_scroll_to_browse">"%1$s personas · Scroll to browse"</string>
-    <string name="ui_greeting_example">"Greeting example: %1$s"</string>
-    <string name="ui_add_only" formatted="false">"Add only"</string>
-    <string name="ui_set_default" formatted="false">"Set default"</string>
-    <string name="ui_copy_prompt" formatted="false">"Copy prompt"</string>
-    <string name="ui_source" formatted="false">"Source"</string>
-    <string name="ui_delete_persona">"Delete persona %1$s"</string>
     <string name="ui_delete" formatted="false">"Delete"</string>
-    <string name="ui_hermes_webui" formatted="false">"Hermes WebUI"</string>
-    <string name="ui_restore_previous_default_persona" formatted="false">"Restore previous default persona"</string>
-    <string name="ui_apply">"Apply %1$s"</string>
-    <string name="ui_this_will_hermes_briefly_stops_then_resumes_its_previous">This will %1$s. Hermes briefly stops, then resumes its previous state.\n\nExisting personas and dashboard changes are retained. Explicit conversation personas are unaffected.</string>
-    <string name="ui_add_this_persona_to_hermes_without_changing_the_default" formatted="false">"add this persona to Hermes without changing the default"</string>
-    <string name="ui_restore_the_previous_default_persona" formatted="false">"restore the previous default persona"</string>
-    <string name="ui_add_this_persona_and_make_it_the_default" formatted="false">"add this persona and make it the default"</string>
-    <string name="ui_apply_a62df" formatted="false">"Apply"</string>
     <string name="ui_unable_to_save_please_retry" formatted="false">"Unable to save. Please retry."</string>
-    <string name="ui_delete_persona_f6f53" formatted="false">"Delete persona?"</string>
-    <string name="ui_remove_from_the_local_list_copies_already_added_to">"Remove “%1$s” from the local list. Copies already added to Hermes and the current default persona remain available in the Hermes WebUI."</string>
-    <string name="ui_unable_to_delete_please_retry" formatted="false">"Unable to delete. Please retry."</string>
-    <string name="ui_deleting" formatted="false">"Deleting…"</string>
-    <string name="ui_confirm_deletion" formatted="false">"Confirm deletion"</string>
     <string name="ui_home" formatted="false">"Home"</string>
     <string name="ui_go_back" formatted="false">"Go back"</string>
     <string name="ui_manager" formatted="false">"Manager"</string>
@@ -318,11 +212,6 @@
     <string name="ui_starting" formatted="false">"Starting"</string>
     <string name="ui_stopping" formatted="false">"Stopping"</string>
     <string name="ui_crashed" formatted="false">"Crashed"</string>
-    <string name="ui_service_overview" formatted="false">"Service overview"</string>
-    <string name="ui_both_service_processes_are_running" formatted="false">"Both service processes are running"</string>
-    <string name="ui_start_your_bot_services_on_this_phone" formatted="false">"Start your bot services on this phone"</string>
-    <string name="ui_some_services_are_running" formatted="false">"Some services are running"</string>
-    <string name="ui_running_services_2">"Running services: %1$s / 2"</string>
     <string name="ui_app_memory" formatted="false">"App memory"</string>
     <string name="ui_device_ram" formatted="false">"Device RAM"</string>
     <string name="ui_app_share" formatted="false">"App share"</string>
@@ -370,28 +259,14 @@
     <string name="ui_read_apk_update_information" formatted="false">"Read APK update information"</string>
     <string name="ui_manager_b28f4">"Manager %1$s"</string>
     <string name="ui_check_app_updates" formatted="false">"Check app updates"</string>
-    <string name="ui_find_verified_apk_releases" formatted="false">"Find verified APK releases"</string>
-    <string name="ui_release_notes" formatted="false">"Release notes"</string>
-    <string name="ui_no_applicable_updates" formatted="false">"No applicable updates"</string>
-    <string name="ui_resume_apk_download" formatted="false">"Resume APK download"</string>
-    <string name="ui_download_apk" formatted="false">"Download APK"</string>
-    <string name="ui_verify_after_downloading_installation_is_separate" formatted="false">"Verify after downloading; installation is separate"</string>
     <string name="ui_download_app_apk" formatted="false">"Download app APK"</string>
-    <string name="ui_install_verified_apk" formatted="false">"Install verified APK"</string>
-    <string name="ui_confirm_installation_in_the_system_installer" formatted="false">"Confirm installation in the system installer"</string>
-    <string name="ui_allow_this_app_to_install_updates_first" formatted="false">"Allow this app to install updates first"</string>
     <string name="ui_clear_apk_downloads" formatted="false">"Clear APK downloads"</string>
-    <string name="ui_keep_the_current_app_bot_runtime_and_data" formatted="false">"Keep the current app, bot runtime and data"</string>
     <string name="ui_cancel_this_operation" formatted="false">"Cancel this operation"</string>
     <string name="ui_for_hermes_updates_return_to_the_corresponding_entry_under" formatted="false">"For Hermes updates, return to the corresponding entry under About."</string>
-    <string name="ui_update_information" formatted="false">"Update information"</string>
     <string name="ui_delete_incomplete_and_completed_app_apk_downloads_to_free" formatted="false">"Delete incomplete and completed app APK downloads to free space."</string>
     <string name="ui_clear" formatted="false">"Clear"</string>
-    <string name="ui_install_app_update" formatted="false">"Install app update"</string>
-    <string name="ui_services_will_briefly_stop_to_create_a_data_snapshot" formatted="false">"Services will briefly stop to create a data snapshot, then resume their previous state. System installation restarts the app and may interrupt services again. Open the app after updating. Continue?"</string>
     <string name="ui_continue_installation" formatted="false">"Continue installation"</string>
     <string name="ui_allow_update_installation" formatted="false">"Allow update installation"</string>
-    <string name="ui_allow_this_app_to_install_apks_in_system_settings" formatted="false">"Allow this app to install APKs in system settings, then return and select Install again. The system still requires confirmation."</string>
     <string name="ui_unable_to_open_installation_permissions_allow_unknown_app_installation" formatted="false">"Unable to open installation permissions. Allow unknown app installation in system app settings."</string>
     <string name="ui_open_settings" formatted="false">"Open settings"</string>
     <string name="ui_started">"%1$s · Started"</string>
@@ -404,7 +279,6 @@
     <string name="ui_wait_for_the_current_runtime_operation_to_finish_before" formatted="false">"Wait for the current runtime operation to finish before installing"</string>
     <string name="ui_verifying_apk_again" formatted="false">"Verifying APK again"</string>
     <string name="ui_apk_update" formatted="false">"APK update"</string>
-    <string name="ui_opened_the_system_installer_if_you_cancel_select_install" formatted="false">"Opened the system installer. If you cancel, select Install again."</string>
     <string name="ui_version_18ab8">"Version: %1$s"</string>
     <string name="ui_developed_and_maintained_by">"Developed and maintained by %1$s"</string>
     <string name="ui_project_license">"Project license: %1$s"</string>
@@ -434,12 +308,10 @@
     <string name="ui_page_a43ad">"Page %1$s / %2$s"</string>
     <string name="ui_the_page_was_recreated_select_the_file_to_upload" formatted="false">"The page was recreated. Select the file to upload again."</string>
     <string name="ui_webui_66d31">"%1$s WebUI"</string>
-    <string name="ui_models" formatted="false">"Models"</string>
     <string name="ui_refresh" formatted="false">"Refresh"</string>
     <string name="ui_more_actions" formatted="false">"More actions"</string>
     <string name="ui_open_in_browser" formatted="false">"Open in browser"</string>
     <string name="ui_save_page_image" formatted="false">"Save page image"</string>
-    <string name="ui_close_webui" formatted="false">"Close WebUI"</string>
     <string name="ui_page_zoom_b29fc">"Page zoom · %1$s%%"</string>
     <string name="ui_webui_address_copied" formatted="false">"WebUI address copied"</string>
     <string name="ui_connecting_to">"Connecting to %1$s…"</string>
@@ -522,7 +394,6 @@
     <string name="ui_maintenance_recovery_records" formatted="false">"Maintenance recovery records"</string>
     <string name="ui_an_unfinished_operation_exists_return_to_the_manager_to" formatted="false">"An unfinished operation exists. Return to the manager to recover it, then check again. This check does not modify operation records."</string>
     <string name="ui_no_pending_maintenance_recovery_found" formatted="false">"No pending maintenance recovery found"</string>
-    <string name="ui_python_virtual_environment" formatted="false">"Python virtual environment"</string>
     <string name="ui_hermes_entry_point" formatted="false">"Hermes entry point"</string>
     <string name="ui_runtime_resource_files" formatted="false">"Runtime resource files"</string>
     <string name="ui_key_entry_files_exist_this_does_not_verify_complete" formatted="false">"Key entry files exist. This does not verify complete file digests or bot functionality."</string>
@@ -530,30 +401,19 @@
     <string name="ui_version_and_backup_identity" formatted="false">"Version and backup identity"</string>
     <string name="ui_component_combination_and_backup_compatibility_identity_are_readable" formatted="false">"Component combination and backup compatibility identity are readable"</string>
     <string name="ui_version_information_is_incomplete_so_a_repair_transaction_cannot" formatted="false">"Version information is incomplete, so a repair transaction cannot be created safely. Export diagnostics and use matching maintenance resources."</string>
-    <string name="ui_webui_configuration">"%1$s WebUI configuration"</string>
-    <string name="ui_not_created_yet_first_start_prepares_default_configuration" formatted="false">"Not created yet. First start prepares default configuration."</string>
-    <string name="ui_configuration_format_listen_address_or_port_is_unrecognized_repairing" formatted="false">"Configuration format, listen address or port is unrecognized. Repairing runtime resources does not reset this configuration."</string>
-    <string name="ui_the_webui_is_disabled_in_project_configuration" formatted="false">"The WebUI is disabled in project configuration"</string>
-    <string name="ui_runtime_version_record_is_missing_complete_initialization_first" formatted="false">"Runtime version record is missing. Complete initialization first."</string>
     <string name="ui_runtime" formatted="false">"Runtime"</string>
     <string name="ui_unknown_unsupported_by_this_build" formatted="false">"Unknown (unsupported by this build)"</string>
     <string name="ui_component_versions_match" formatted="false">"Component versions match"</string>
     <string name="ui_version_combination_unverified_some_component_versions_are_unrecognized" formatted="false">"Version combination unverified: some component versions are unrecognized. View logs or export diagnostics. Existing data is retained."</string>
-    <string name="ui_version_combination_unverified_hermes_and_its_webui_have_different" formatted="false">"Version combination unverified: Hermes and its WebUI have different versions. Use a matching update package from maintenance settings."</string>
-    <string name="ui_version_combination_unverified_independent_updates_or_different_version" formatted="false">"Version combination unverified: independent updates or different version declarations detected. Use a matching runtime package from maintenance settings."</string>
     <string name="ui_configuration_file_too_large" formatted="false">"Configuration file too large"</string>
     <string name="ui_webui_is_disabled_in_project_configuration_the_service_process" formatted="false">"WebUI is disabled in project configuration; the service process can still run"</string>
-    <string name="ui_the_listen_address_cannot_be_used_as_a_local" formatted="false">"The listen address cannot be used as a local endpoint. Use a loopback or wildcard address in project configuration. Existing configuration is retained."</string>
-    <string name="ui_webui_port_must_be_an_integer_existing_configuration_is" formatted="false">"WebUI port must be an integer. Existing configuration is retained."</string>
     <string name="ui_https_uses_system_certificate_verification_for_untrusted_certificates_ch" formatted="false">"HTTPS uses system certificate verification. For untrusted certificates, check the certificate or use an external browser."</string>
-    <string name="ui_webui_address_or_configuration_is_unrecognized_the_original_file" formatted="false">"WebUI address or configuration is unrecognized. The original file is retained. Check host, port and enabled state in project configuration."</string>
     <string name="ui_unable_to_save_lan_settings_check_webui_configuration_file" formatted="false">"Unable to save LAN settings. Check WebUI configuration, file permissions and available space. Existing configuration is retained."</string>
     <string name="ui_local_services" formatted="false">"Local services"</string>
     <string name="ui_preparing_runtime_tasks" formatted="false">"Preparing runtime tasks"</string>
     <string name="ui_ssh_running" formatted="false">" · SSH running"</string>
     <string name="ui_unable_to_save_stop_preferences" formatted="false">"Unable to save stop preferences"</string>
     <string name="ui_hermes_manager" formatted="false">"Hermes Manager"</string>
-    <string name="ui_stop_bots" formatted="false">"Stop bots"</string>
     <string name="ui_checking_runtime" formatted="false">"Checking runtime"</string>
     <string name="ui_manager_7ad33" formatted="false">"Manager"</string>
     <string name="ui_ssh_extension_settings_are_unavailable_configure_ssh_again_or" formatted="false">"SSH extension settings are unavailable. Configure SSH again or reinstall the extension."</string>
@@ -586,7 +446,6 @@
     <string name="ui_access_restricted_to_this_device" formatted="false">"access restricted to this device"</string>
     <string name="ui_local_endpoint_checked_again" formatted="false">"; local endpoint checked again"</string>
     <string name="ui_applies_when_the_service_starts_884b1" formatted="false">"; applies when the service starts"</string>
-    <string name="ui_automatic_snapshot_limits_saved_future_snapshots_will_remove_the" formatted="false">"Automatic snapshot limits saved. Future snapshots will remove the oldest unprotected snapshots as needed."</string>
     <string name="ui_no_portable_backup_selected" formatted="false">"No portable backup selected"</string>
     <string name="ui_portable_backup_verified_but_not_restored_review_its_scope" formatted="false">"Portable backup verified but not restored. Review its scope and confirm import."</string>
     <string name="ui_pending_backup_import_cancelled_current_data_is_unchanged" formatted="false">"Pending backup import cancelled. Current data is unchanged."</string>
@@ -610,13 +469,7 @@
 
     <string name="ui_this_shortcut_is_unavailable_follow_the_steps_above_to" formatted="false">"This shortcut is unavailable. Follow the steps above to change the setting manually."</string>
     <string name="ui_opened_an_alternative_settings_page_follow_the_steps_above" formatted="false">"Opened an alternative settings page. Follow the steps above to continue."</string>
-    <string name="ui_device">"Device: %1$s %2$s"</string>
     <string name="ui_app_to_configure">"App to configure: %1$s"</string>
-    <string name="ui_open_app_battery_settings" formatted="false">"Open app battery settings"</string>
-    <string name="ui_open_runtime_notification_settings" formatted="false">"Open runtime notification settings"</string>
-    <string name="ui_open_app_info_alternative" formatted="false">"Open app info (alternative)"</string>
-    <string name="ui_back_to_background_settings" formatted="false">"Back to background settings"</string>
-    <string name="ui_find_this_app_in_recent_apps_open_its_card" formatted="false">"Find this app in recent apps, open its card menu, and lock the card."</string>
     <string name="ui_update_preferences_were_not_saved" formatted="false">"Update preferences were not saved"</string>
     <string name="ui_check_available_storage_and_try_again" formatted="false">"Check available storage and try again."</string>
     <string name="ui_no_browser_found_visit">"No browser found. Visit %1$s"</string>
@@ -639,39 +492,17 @@
     <string name="ui_export_diagnostics_2f10a" formatted="false">"Export diagnostics?"</string>
     <string name="ui_includes_the_device_model_versions_runtime_status_and_redacted" formatted="false">"Includes the device model, versions, runtime status and redacted logs. Hermes settings, credentials, databases and session files are excluded. Services keep running. Logs may still contain chat messages or personal information; review before sharing."</string>
     <string name="ui_choose_destination" formatted="false">"Choose destination"</string>
-    <string name="ui_export_portable_backup_47820" formatted="false">"Export portable backup?"</string>
 
     <string name="ui_restore_this_portable_backup" formatted="false">"Restore this portable backup?"</string>
-    <string name="ui_backup_date_stop_services_and_create_a_local_recovery">Backup date: %1$s. Stop relevant services and create a recovery snapshot before replacing the included data. Later changes are not merged; use the archived credentials after import.</string>
     <string name="ui_back_up_and_import" formatted="false">"Back up and import"</string>
-    <string name="ui_when_creating_a_snapshot_before_an_update_or_restore" formatted="false">"When creating a snapshot before an update or restore, automatically remove the oldest unprotected automatic snapshots to meet these limits. Older snapshots are removed only after the new one passes verification."</string>
-    <string name="ui_maximum_snapshots" formatted="false">"Maximum snapshots"</string>
-    <string name="ui_1_to_100_snapshots" formatted="false">"1 to 100 snapshots"</string>
-    <string name="ui_storage_limit_mib" formatted="false">"Storage limit (MiB)"</string>
-    <string name="ui_64_to_65536_mib_1024_mib_1_gib" formatted="false">"64 to 65536 MiB; 1024 MiB = 1 GiB"</string>
-    <string name="ui_manual_backups_are_excluded_and_are_never_deleted_automatically" formatted="false">"Manual backups are excluded and are never deleted automatically. Snapshots required for rollback or selected for this restore are preserved. If the limits still cannot be met, the operation pauses and asks you to adjust them. Lower limits apply from the next automatic snapshot."</string>
     <string name="ui_local_backups" formatted="false">"Local backups"</string>
-    <string name="ui_total_backup_size">"Total backup size: %1$s"</string>
-    <string name="ui_automatic_snapshots_mib">"Automatic snapshots: %1$s / %2$s · %3$s / %4$s MiB"</string>
     <string name="ui_no_backups_yet" formatted="false">"No backups yet"</string>
     <string name="ui_mb_entries">"%1$s · %2$s MB · %3$s entries"</string>
-    <string name="ui_manual_backup" formatted="false">"Manual backup"</string>
     <string name="ui_pre_restore_snapshot" formatted="false">"Pre-restore snapshot"</string>
-    <string name="ui_pre_update_snapshot" formatted="false">"Pre-update snapshot"</string>
-    <string name="ui_required_for_rollback_protected" formatted="false">"Required for rollback · Protected"</string>
     <string name="ui_restore" formatted="false">"Restore"</string>
     <string name="ui_restore_this_backup" formatted="false">"Restore this backup?"</string>
-    <string name="ui_both_services_will_stop_briefly_current_data_is_backed" formatted="false">"Related runtime tasks will pause during restore. Current data is backed up first, then configuration, databases, plugins and backed-up sessions are replaced with this recovery point. Later data will not be merged. The backup must match the installed program versions."</string>
-    <string name="ui_back_up_and_restore" formatted="false">"Back up and restore"</string>
     <string name="ui_delete_this_local_backup" formatted="false">"Delete this local backup?"</string>
     <string name="ui_only_the_selected_backup_file_is_deleted_data_currently" formatted="false">"Only the selected backup file is deleted. Data currently used by the services is unaffected. This cannot be undone."</string>
-    <string name="ui_update_to">"Update %1$s to %2$s?"</string>
-    <string name="ui_n_n_nboth_services_will_stop_briefly_data_is">"%1$s\n%2$s\n\nHermes will stop briefly. Data is backed up before switching programs. Configuration and existing sessions are preserved. On failure, the original program and its data are restored."</string>
-    <string name="ui_hermes_starts_to_check_its_local_dashboard" formatted="false">"Hermes starts to check its local dashboard."</string>
-    <string name="ui_back_up_and_update" formatted="false">"Back up and update"</string>
-    <string name="ui_this_version_is_already_installed_you_can_download_or" formatted="false">"This version is already installed. You can download or install it again.\n"</string>
-    <string name="ui_services_keep_running_during_download_and_verification_backup_and" formatted="false">"Services keep running during download and verification. Backup and installation require separate confirmation afterward."</string>
-    <string name="ui_download_and_verify" formatted="false">"Download and verify"</string>
     <string name="ui_roll_back_and_its_data">"Roll back %1$s and its data?"</string>
     <string name="ui_back_up_current_data_then_restore_the_program_and" formatted="false">"Back up current data, then restore the program and data snapshot from before the last update. Later data will not be merged. Hermes will stop briefly."</string>
     <string name="ui_back_up_and_roll_back_65fe8" formatted="false">"Back up and roll back"</string>
@@ -725,14 +556,9 @@
     <string name="ui_installation_launch_files_and_maintenance_conditions_must_pass_first" formatted="false">"Installation, launch files and maintenance conditions must pass first. Dependency loading was skipped."</string>
     <string name="ui_repair_staging_space" formatted="false">"Repair staging space"</string>
     <string name="ui_available_mib_runtime_preparation_requires_at_least_mib_snapshot">"Available to the app: %1$s MiB. Runtime preparation recommends %2$s MiB. You can continue after the warning; snapshot space is checked separately."</string>
-    <string name="ui_cannot_determine_the_full_resource_size_in_this_apk" formatted="false">"Cannot determine the full resource size in this APK"</string>
     <string name="ui_complete_the_pending_maintenance_operation_then_check_again" formatted="false">"Complete the pending maintenance operation, then check again"</string>
     <string name="ui_install_an_apk_with_the_same_signing_certificate_to" formatted="false">"Install an APK with the same signing certificate to repair the bundled launcher. Do not uninstall or clear data."</string>
     <string name="ui_initialize_the_runtime_first_an_unrecognized_existing_runtime_will" formatted="false">"Initialize the runtime first. An unrecognized existing runtime will not be overwritten automatically."</string>
-    <string name="ui_version_information_is_incomplete_export_diagnostics_first_the_runtime" formatted="false">"Version information is incomplete. Export diagnostics first; the runtime will not be overwritten using guessed versions."</string>
-    <string name="ui_the_installed_runtime_differs_from_the_bundled_resources_use" formatted="false">"The installed runtime differs from the bundled resources. Use runtime upgrade or an APK with matching versions."</string>
-    <string name="ui_resolve_dashboard_configuration_issues_first_redeploying_resources_does" formatted="false">"Resolve dashboard configuration issues first. Redeploying resources does not repair configuration contents."</string>
-    <string name="ui_free_staging_space_first_data_snapshot_space_will_also" formatted="false">"Free staging space first. Data snapshot space will also be checked before repair."</string>
     <string name="ui_no_resource_damage_was_identified_by_this_check_manage" formatted="false">"No resource damage was identified by this check. Manage bot configuration issues in the relevant dashboard."</string>
     <string name="ui_the_same_version_bundled_resources_can_be_redeployed_the" formatted="false">"The same-version bundled resources can be redeployed. The complete version combination is checked before switching. Hermes settings, databases, plugins and persona data are preserved."</string>
     <string name="ui_ssh_operation_failed_check_the_port_runtime_and_free" formatted="false">"SSH operation failed. Check the port, runtime and free storage, then try again."</string>
@@ -743,7 +569,6 @@
     <string name="ui_the_backup_could_not_be_read_or_written_or" formatted="false">"The backup could not be read or written, or is truncated. Choose the file again and retry. Existing data is preserved."</string>
     <string name="ui_the_portable_backup_manifest_is_unrecognized_existing_data_was" formatted="false">"The portable backup manifest is unrecognized. Existing data was not changed."</string>
     <string name="ui_portable_backup_verification_or_restore_failed_existing_data_and" formatted="false">"Portable backup verification or restore failed. Existing data and recovery records are preserved."</string>
-    <string name="ui_operation_failed" formatted="false">"Operation failed"</string>
     <string name="ui_operation_failed_6846d">"Operation failed: %1$s"</string>
     <string name="ui_maintenance_finished_but_ssh_could_not_restart_check_the" formatted="false">"Maintenance finished, but SSH could not restart. Check the port and try again."</string>
     <string name="ui_finished_072d2">"Finished %1$s"</string>
@@ -767,8 +592,6 @@
     <string name="ui_switching_program">"Switching program%1$s"</string>
     <string name="ui_and_its_data" formatted="false">" and its data"</string>
     <string name="ui_checking_the_new_program_and_its_dashboard" formatted="false">"Checking the new program and its dashboard"</string>
-    <string name="ui_new_program_check_exited_with">"New program check exited with %1$s: %2$s"</string>
-    <string name="ui_new_program_startup_verification_failed" formatted="false">"New program startup verification failed"</string>
     <string name="ui_the_new_program_did_not_stay_running" formatted="false">"The new program did not stay running"</string>
     <string name="ui_committing_records">"Committing %1$s records"</string>
     <string name="ui_restored_the_program_data_snapshot_and_previous_running_state" formatted="false">"Restored the program, data snapshot and previous running state"</string>
@@ -782,10 +605,6 @@
     <string name="ui_restored_database_check_failed_restoring_original_data" formatted="false">"Restored database check failed. Restoring original data"</string>
     <string name="ui_local_backup_completed_previous_running_states_restored" formatted="false">"Local backup completed. Previous running states restored."</string>
     <string name="ui_data_restored_and_verified_previous_running_states_restored" formatted="false">"Data restored and verified. Previous running states restored."</string>
-    <string name="ui_initialize_the_runtime_first" formatted="false">"Initialize the runtime first"</string>
-    <string name="ui_saving_hermes_persona_settings" formatted="false">"Saving Hermes persona settings"</string>
-    <string name="ui_previous_default_persona_restored_added_presets_are_preserved" formatted="false">"Previous default persona restored. Added presets are preserved."</string>
-    <string name="ui_default_persona_changed_for_new_conversations_conversations_with_an" formatted="false">"Default persona changed for new conversations. Conversations with an explicitly selected persona are unaffected."</string>
     <string name="ui_resuming">"Resuming %1$s"</string>
     <string name="ui_historical_log_cleanup_files_kib">"Historical log cleanup: %1$s files, %2$s KiB"</string>
     <string name="ui_some_logs_cannot_be_cleaned_yet_active_recently_written" formatted="false">"Some logs cannot be cleaned yet. Active, recently written or unverified files are preserved. Cleanup runs again after services stop."</string>
@@ -843,7 +662,6 @@
     <string name="ui_verifying_bundled_ubuntu_resources" formatted="false">"Verifying bundled Ubuntu resources"</string>
     <string name="ui_ubuntu_resource_integrity_check_failed" formatted="false">"Ubuntu resource integrity check failed. Download the full APK again from the official Releases page, install it over the existing app, and retry. If it still fails, export diagnostics."</string>
     <string name="ui_resource_size_exceeds_the_supported_limit" formatted="false">"Resource size exceeds the supported limit"</string>
-    <string name="ui_insufficient_storage_at_least_mb_is_required">"Insufficient storage. At least %1$s MB is required."</string>
     <string name="ui_cannot_create_runtime_staging_directory" formatted="false">"Cannot create runtime staging directory"</string>
     <string name="ui_extracting_ubuntu_runtime" formatted="false">"Extracting Ubuntu runtime"</string>
     <string name="ui_verifying_extracted_runtime" formatted="false">"Verifying extracted runtime"</string>
@@ -879,7 +697,6 @@
     <string name="ui_checking_the_signed_manager_catalog" formatted="false">"Checking the signed manager catalog"</string>
     <string name="ui_manager_update_catalog_is_temporarily_unavailable" formatted="false">"Manager update catalog is temporarily unavailable"</string>
     <string name="ui_manager_update_catalog_is_too_large" formatted="false">"Manager update catalog is too large"</string>
-    <string name="ui_signed_catalog_checked_no_applicable_app_update_is_available" formatted="false">"Signed catalog checked. No applicable app update is available."</string>
     <string name="ui_check_for_manager_updates_again_first" formatted="false">"Check for manager updates again first"</string>
     <string name="ui_version_information_has_changed_review_it_again" formatted="false">"Version information has changed. Review it again."</string>
     <string name="ui_insufficient_download_and_system_installation_staging_space_free_storage" formatted="false">"Insufficient download and system installation staging space. Free storage first."</string>
@@ -955,11 +772,6 @@
     <string name="ui_update_catalog_is_outdated_or_its_sequence_number_conflicts_233b9" formatted="false">"Update catalog is outdated or its sequence number conflicts. Try again later."</string>
     <string name="ui_online_updates_require_https_urls_without_embedded_credentials" formatted="false">"Online updates require HTTPS URLs without embedded credentials"</string>
     <string name="ui_this_is_not_a_supported_stable_update_version" formatted="false">"This is not a supported stable update version"</string>
-    <string name="ui_recovering_an_interrupted_persona_operation_please_wait" formatted="false">"Recovering an interrupted persona operation. Please wait."</string>
-    <string name="ui_this_persona_database_version_is_incompatible_copy_the_prompt" formatted="false">"This persona database version is incompatible. Copy the prompt into the Hermes dashboard."</string>
-    <string name="ui_an_unfinished_persona_operation_must_be_recovered_first" formatted="false">"An unfinished persona operation must be recovered first"</string>
-    <string name="ui_the_default_persona_was_changed_in_the_dashboard_select" formatted="false">"The default persona was changed in the dashboard. Select a persona there."</string>
-    <string name="ui_the_original_persona_was_deleted_choose_another_in_the" formatted="false">"The original persona was deleted. Choose another in the dashboard."</string>
     <string name="ui_incompatible_persona_recovery_record_data_is_preserved" formatted="false">"Incompatible persona recovery record. Data is preserved."</string>
     <string name="ui_start_hermes_once_and_wait_for_the_dashboard_to" formatted="false">"Start Hermes once and wait for the dashboard to be ready before applying a persona"</string>
     <string name="ui_initialize_the_hermes_runtime_first" formatted="false">"Initialize the Hermes runtime first"</string>
@@ -974,17 +786,13 @@
     <string name="ui_portable_backup_staging_directory_already_exists" formatted="false">"Portable backup staging directory already exists"</string>
     <string name="ui_this_portable_backup_is_not_supported_by_this_app" formatted="false">"This portable backup is not supported by this app"</string>
     <string name="ui_insufficient_space_to_extract_the_portable_backup" formatted="false">"Insufficient space to extract the portable backup"</string>
-    <string name="ui_portable_backup_entries_are_missing_duplicated_or_out_of" formatted="false">"Portable backup entries are missing, duplicated or out of order"</string>
     <string name="ui_portable_backup_file_digest_mismatch_existing_data_was_not" formatted="false">"Portable backup file digest mismatch. Existing data was not changed."</string>
-    <string name="ui_portable_backup_is_incomplete" formatted="false">"Portable backup is incomplete"</string>
     <string name="ui_portable_backup_completion_record_mismatch" formatted="false">"Portable backup completion record mismatch"</string>
     <string name="ui_portable_backup_contains_undeclared_files" formatted="false">"Portable backup contains undeclared files"</string>
-    <string name="ui_portable_backup_staging_contains_data_outside_its_scope_import" formatted="false">"Portable backup staging contains data outside its scope. Import it again."</string>
     <string name="ui_portable_backup_staged_files_have_changed_import_it_again" formatted="false">"Portable backup staged files have changed. Import it again."</string>
     <string name="ui_unsupported_portable_backup_format" formatted="false">"Unsupported portable backup format"</string>
     <string name="ui_invalid_portable_backup_id" formatted="false">"Invalid portable backup ID"</string>
     <string name="ui_unsupported_portable_backup_data_scope" formatted="false">"Unsupported portable backup data scope"</string>
-    <string name="ui_portable_backup_does_not_match_installed_program_versions_install" formatted="false">"Portable backup does not match installed program versions. Install the matching runtime first."</string>
     <string name="ui_too_many_portable_backup_files" formatted="false">"Too many portable backup files"</string>
     <string name="ui_portable_backup_file_paths_are_duplicated_or_out_of" formatted="false">"Portable backup contains duplicate file paths"</string>
     <string name="ui_portable_backup_data_directory_is_missing" formatted="false">"Portable backup data directory is missing"</string>
@@ -1007,10 +815,6 @@
     <string name="ui_portable_backup_file_size_mismatch" formatted="false">"Portable backup file size mismatch"</string>
     <string name="ui_portable_backup_file_is_missing_or_truncated" formatted="false">"Portable backup file is missing or truncated"</string>
     <string name="ui_portable_backup_manifest_is_outside_supported_limits" formatted="false">"Portable backup manifest is outside supported limits"</string>
-    <string name="ui_portable_backup_zip_directory_is_truncated_or_incomplete" formatted="false">"Portable backup ZIP directory is truncated or incomplete"</string>
-    <string name="ui_invalid_portable_backup_zip_directory_count_or_split_archive" formatted="false">"Invalid portable backup ZIP directory count or split archive format"</string>
-    <string name="ui_invalid_portable_backup_zip_directory_bounds" formatted="false">"Invalid portable backup ZIP directory bounds"</string>
-    <string name="ui_portable_backup_zip_directory_is_damaged" formatted="false">"Portable backup ZIP directory is damaged"</string>
     <string name="ui_cannot_create_portable_backup_staging_directory" formatted="false">"Cannot create portable backup staging directory"</string>
     <string name="ui_reading_selected_portable_backup" formatted="false">"Reading selected portable backup"</string>
     <string name="ui_cannot_read_selected_portable_backup" formatted="false">"Cannot read selected portable backup"</string>
@@ -1029,8 +833,6 @@
     <string name="ui_the_corresponding_runtime_data_snapshot_is_missing" formatted="false">"The corresponding runtime data snapshot is missing"</string>
     <string name="ui_this_apk_s_runtime_is_already_installed" formatted="false">"This APK\'s runtime is already installed"</string>
     <string name="ui_cannot_identify_the_new_runtime_version" formatted="false">"Cannot identify the new runtime version"</string>
-    <string name="ui_installed_components_differ_from_bundled_resources_the_original_runtime" formatted="false">"Installed components differ from bundled resources. The original runtime is preserved. Use a matching runtime upgrade or maintenance package."</string>
-    <string name="ui_component_versions_changed_during_repair_original_runtime_and_snapshot" formatted="false">"Component versions changed during repair. Original runtime and snapshot are preserved. Check again."</string>
     <string name="ui_new_runtime_version_changed_during_maintenance_recovery_records_are" formatted="false">"New runtime version changed during maintenance. Recovery records are preserved."</string>
     <string name="ui_unrecognized_runtime_upgrade_record_all_files_are_preserved" formatted="false">"Unrecognized runtime upgrade record. All files are preserved."</string>
     <string name="ui_previous_runtime_upgrade_commit_and_cleanup_completed" formatted="false">"Previous runtime upgrade commit and cleanup completed"</string>
@@ -1106,9 +908,6 @@
     <string name="runtime_storage_warning_message">The app has %1$d MiB available. Preparing the runtime is recommended to have %2$d MiB free.\n\nThis is a conservative estimate. You can still continue. Running out of space may cause this operation to fail and affect your phone or other apps. Freeing up storage first is recommended.</string>
     <string name="runtime_storage_continue">Continue anyway</string>
     <string name="terminal_name">Terminal</string>
-    <string name="terminal_subtitle">Local Ubuntu shell with background session and shortcut keys</string>
-    <string name="terminal_built_in">Built in</string>
-    <string name="terminal_session_running">Session running · continues after leaving</string>
     <string name="terminal_session_stopped">Session ended</string>
     <string name="terminal_keyboard">Keyboard</string>
     <string name="terminal_actions">Terminal actions</string>

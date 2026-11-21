@@ -2,7 +2,6 @@
     <string name="upstream_preview_channel">Official stable and preview releases</string>
     <string name="upstream_channel_title">Hermes update channel</string>
     <string name="upstream_preview_notice">Stable releases are selected by default. Including previews enables Alpha, Beta and RC releases, which may change data formats. Updates are backed up and roll back on failure. Switching back to stable does not downgrade the installed program.</string>
-    <string name="upstream_import_hint">Offline source and Dashboard ZIPs for the same version, a complete archive, or a signed maintenance package</string>
     <string name="upstream_import_pair">Select one signed maintenance package, or official source and Dashboard ZIP files for the same version (at most two, one of each type).</string>
     <string name="upstream_import_format">Unsupported update archive. Select official Source code (zip), the matching Hermes dashboard.zip, or a signed maintenance package; APKs, backups and TAR.GZ files are not supported here.</string>
     <string name="upstream_import_source_missing">This ZIP contains only web resources. Also select Source code (zip) for the same version, or a complete update package. Offline imports do not download missing files.</string>
@@ -23,17 +22,4 @@
     <string name="upstream_dashboard_enabled_invalid">The dashboard enabled setting is invalid. Set dashboard.enable to true or false in the Hermes settings file and retry.</string>
     <string name="upstream_dashboard_host_invalid">The dashboard listen address is unsupported. Set dashboard.host to 127.0.0.1 (phone only) or 0.0.0.0 (LAN access), then retry.</string>
     <string name="upstream_dashboard_port_invalid">The dashboard port is invalid. Set dashboard.port to an integer from 1024 to 65535 (default 6185), then retry.</string>
-    <string name="upstream_import_intro">Add the two ZIPs for the same version separately or together. A complete update or signed maintenance package only needs one file.</string>
-    <string name="upstream_import_program">Hermes program · Source code (zip)</string>
-    <string name="upstream_import_web">Dashboard · ZIP</string>
-    <string name="upstream_import_selected">Selected · %1$s</string>
-    <string name="upstream_import_not_selected">Not selected</string>
-    <string name="upstream_import_need_program">Add the %1$s program ZIP. Your dashboard ZIP is saved.</string>
-    <string name="upstream_import_need_web">Add the %1$s dashboard ZIP. Your program ZIP is saved.</string>
-    <string name="upstream_import_remove">Remove selected file</string>
-    <string name="upstream_import_choose">Choose ZIP</string>
-    <string name="upstream_import_add_program">Add program ZIP</string>
-    <string name="upstream_import_add_web">Add dashboard ZIP</string>
-    <string name="upstream_import_install">Back up and install</string>
-    <string name="upstream_import_install_notice">Installation pauses Hermes, backs up your data, then starts the new version to verify it. If verification fails, the previous program and data are restored.</string>
 </resources>

@@ -2,7 +2,6 @@
 <resources>
     <string name="permissions_title">Permissions</string>
     <string name="permissions_subtitle">Manage debugging access and inspect actual connection and system settings.</string>
-    <string name="debug_install_bundled">Install Shizuku offline</string>
     <string name="debug_installer_failed">Could not extract or verify the installer. Retry or download it from the official site.</string>
     <string name="debug_official_site">Shizuku website and help</string>
     <string name="debug_server_identity">Server version: %1$d · UID: %2$d</string>
@@ -21,11 +20,9 @@
     <string name="manager_update_browser_notice">The download was handed to your browser. Open the APK yourself afterward. Browser downloads do not use the automatic verification and pre-install snapshot flow in this app.</string>
     <string name="harness_name">外部 Agent 扩展</string>
     <string name="harness_space">At least 1.5 GiB of free storage is required to install this extension.</string>
-    <string name="harness_subtitle">Optional AI workspace with an embedded Web UI</string>
     <string name="harness_intro">Official Hermes developer preview. Installation downloads a separate Node.js runtime and application. Configure models and select a workspace in the embedded page. Not installed by default; no API key is prefilled.</string>
     <string name="harness_install">Install extension</string>
     <string name="harness_downloading">Downloading and verifying runtime</string>
-    <string name="harness_preparing">Installing external agent extension dependencies</string>
     <string name="harness_starting">Waiting for external agent extension to become ready</string>
     <string name="harness_open">Open workspace</string>
     <string name="harness_failed">Operation incomplete. Check the extension log and retry.</string>

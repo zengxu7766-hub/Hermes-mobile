@@ -2,7 +2,6 @@
     <string name="cron_title">Hermes Scheduled Tasks</string>
     <string name="cron_intro">Preview Hermes scheduled tasks (run by the gateway)</string>
     <string name="cron_refresh">Refresh</string>
-    <string name="cron_manage">Manage in terminal</string>
     <string name="cron_empty">No scheduled tasks yet</string>
     <string name="cron_empty_hint">Create tasks with hermes cron create in the terminal, or /cron add in a Hermes chat.</string>
     <string name="cron_not_configured">Hermes is not configured yet. Complete the setup wizard on the home page first.</string>

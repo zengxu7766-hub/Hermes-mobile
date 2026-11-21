@@ -2,7 +2,6 @@
     <string name="cron_title">Hermes 定时任务</string>
     <string name="cron_intro">预览 Hermes 已设定的定时任务（由网关调度执行）</string>
     <string name="cron_refresh">刷新</string>
-    <string name="cron_manage">在终端管理</string>
     <string name="cron_empty">还没有定时任务</string>
     <string name="cron_empty_hint">在终端用 hermes cron create 创建定时任务，或在 Hermes 对话里用 /cron add。</string>
     <string name="cron_not_configured">Hermes 尚未完成初始化配置，请先在首页完成初始化向导。</string>
