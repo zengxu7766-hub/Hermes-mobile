@@ -9,10 +9,10 @@
     <string name="backup_scope_qq">QQ 会话</string>
     <string name="backup_scope_qq_hint">包含登录凭据，请妥善保管；换手机后仍可能需要重新扫码</string>
     <string name="backup_export_complete">所选内容已导出为 ZIP。请妥善保存到 App 目录之外。</string>
-    <string name="backup_import_complete">备份内容已恢复；未包含的内容保留。如 QQ 登录失效，请重新扫码。</string>
+    <string name="backup_import_complete">备份内容已恢复；未包含的内容保留。</string>
     <string name="backup_cross_version_hint">允许跨手机、跨版本恢复；程序和运行环境不会被替换。版本不同时会在恢复后检查服务，失败时回退。</string>
     <string name="backup_restore_summary">备份时间：%1$s\n包含：%2$s\n\n%3$s\n\n恢复前会停止服务并创建本地恢复点。</string>
-    <string name="backup_portable_subtitle">可选数据与 QQ 会话，支持跨手机迁移</string>
+    <string name="backup_portable_subtitle">保存 Hermes 数据到文件，支持跨手机迁移</string>
     <string name="cpolar_lan_title">局域网访问</string>
     <string name="cpolar_lan_hint">允许同一网络中的设备访问 cpolar 管理后台；使用 cpolar 官方账号登录。</string>
     <string name="cpolar_lan_confirm">开启后，同一网络中的设备可访问手机的 9200 端口。运行中的 cpolar 将重启以应用设置，隧道会短暂断开。</string>

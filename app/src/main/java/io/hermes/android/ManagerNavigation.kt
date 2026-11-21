@@ -37,7 +37,7 @@ internal enum class ServiceRoute(private val titleResource: Int) { STATUS(R.stri
 }
 internal enum class SettingAction { VERSIONS, CHECK_UPDATE, UPDATE_CHANNEL, CHECK_APP_UPDATE, ONLINE_UPDATE, APPLY_UPDATE, ROLLBACK,
     APPLY_RUNTIME, ROLLBACK_RUNTIME, CREATE_BACKUP, BACKUPS, EXPORT_PORTABLE, IMPORT_PORTABLE,
-    PORTABLE_SCOPE, DISCARD_PORTABLE, LOGS, RUNTIME_LOGS, CLEAR_LOGS, DIAGNOSTICS, EXTENSIONS, APP_SETTINGS, BATTERY, LICENSES,
+    LOGS, RUNTIME_LOGS, CLEAR_LOGS, DIAGNOSTICS, EXTENSIONS, APP_SETTINGS, BATTERY, LICENSES,
     NOTIFICATIONS, UNRESTRICTED, AUTOSTART, TASK_LOCK, BACKGROUND_HELP, AUTOMATIC_UPDATES, ENVIRONMENT_CHECK, STORAGE_USAGE, DATA_RETENTION, LANGUAGE, PERMISSIONS }
 internal enum class ActionTone { PRIMARY, ACCENT, START, STOP, RESTART, NEUTRAL }
 
@@ -171,6 +171,7 @@ internal data class ManagerMenuItem(val title: String, val icon: Int, val subtit
 
 @Composable internal fun FixedManagerSettings(route: SettingsRoute, state: ManagerState, onNavigate: (SettingsRoute) -> Unit,
     onAction: (SettingAction) -> Unit, onNotice: (String, String) -> Unit,
+    backupCount: Int = 0,
     automaticUpdateEnabled: Boolean = false, updateChannelConfigured: Boolean = BuildConfig.UPDATE_CATALOG_URL.isNotEmpty()) {
     if (route == SettingsRoute.BACKGROUND || route == SettingsRoute.BACKGROUND_ASSISTANCE) {
         Column(Modifier.fillMaxSize().semantics { contentDescription = AppText.get(R.string.ui_settings_content) },
@@ -214,14 +215,12 @@ internal data class ManagerMenuItem(val title: String, val icon: Int, val subtit
             action(AppText.get(R.string.ui_roll_back_the_entire_runtime), R.drawable.ic_restart, if (state.runtimeRollback == null) AppText.get(R.string.ui_no_runtime_rollback_available) else AppText.get(R.string.ui_restore_the_previous_runtime_and_its_data), state.runtimeRollback != null && !state.busy, SettingAction.ROLLBACK_RUNTIME))
         SettingsRoute.BACKUPS -> listOf(
             action(AppText.get(R.string.ui_create_local_backup), R.drawable.ic_backup, AppText.get(R.string.ui_includes_qq_sessions_services_resume_afterward), ready, SettingAction.CREATE_BACKUP),
-            action(AppText.get(R.string.ui_manage_backups, state.backups.size), R.drawable.ic_document, AppText.get(R.string.ui_view_restore_and_delete_local_backups), action = SettingAction.BACKUPS),
+            action(AppText.get(R.string.ui_manage_backups, backupCount), R.drawable.ic_document, AppText.get(R.string.ui_view_restore_and_delete_local_backups), action = SettingAction.BACKUPS),
             destination(AppText.get(R.string.ui_portable_backups), R.drawable.ic_export, AppText.get(R.string.backup_portable_subtitle), SettingsRoute.PORTABLE),
             action(AppText.get(R.string.ui_data_and_uninstallation), R.drawable.ic_info, AppText.get(R.string.ui_save_backups_outside_the_app_before_uninstalling), action = SettingAction.DATA_RETENTION))
         SettingsRoute.PORTABLE -> listOf(
             action(AppText.get(R.string.ui_export_portable_backup), R.drawable.ic_export, AppText.get(R.string.ui_save_configuration_and_data_to_a_file), ready, SettingAction.EXPORT_PORTABLE),
-            action(AppText.get(R.string.ui_import_portable_backup), R.drawable.ic_import, AppText.get(R.string.ui_select_a_zip_and_review_what_will_be_restored), ready, SettingAction.IMPORT_PORTABLE),
-            action(AppText.get(R.string.ui_view_import_scope), R.drawable.ic_info, if (state.portableImport == null) AppText.get(R.string.ui_no_backup_file_selected) else AppText.get(R.string.ui_review_before_restoring), state.portableImport != null && !state.busy, SettingAction.PORTABLE_SCOPE),
-            action(AppText.get(R.string.ui_discard_pending_import), R.drawable.ic_backup, AppText.get(R.string.ui_remove_only_the_pending_temporary_copy), state.portableImport != null && !state.busy, SettingAction.DISCARD_PORTABLE))
+            action(AppText.get(R.string.ui_import_portable_backup), R.drawable.ic_import, AppText.get(R.string.ui_select_a_zip_and_review_what_will_be_restored), ready, SettingAction.IMPORT_PORTABLE))
         SettingsRoute.DIAGNOSTICS -> listOf(
             action(AppText.get(R.string.ui_environment_check_and_repair), R.drawable.ic_settings, AppText.get(R.string.ui_check_resources_dependencies_and_webui_settings), !state.busy, SettingAction.ENVIRONMENT_CHECK),
             action(AppText.get(R.string.ui_storage_usage), R.drawable.ic_backup, AppText.get(R.string.ui_view_data_cache_and_backup_sizes), action = SettingAction.STORAGE_USAGE),

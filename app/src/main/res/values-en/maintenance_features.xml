@@ -8,10 +8,10 @@
     <string name="backup_scope_qq">QQ sessions</string>
     <string name="backup_scope_qq_hint">Contains login credentials. Keep private; another phone may still require QR login.</string>
     <string name="backup_export_complete">Selected data exported as ZIP. Save it outside the app directory.</string>
-    <string name="backup_import_complete">Backup restored; excluded data was kept. Scan the QR code again if QQ login expired.</string>
+    <string name="backup_import_complete">Backup restored; excluded data was kept.</string>
     <string name="backup_cross_version_hint">Restoring across phones and versions is supported. Programs and runtime are kept. Services are checked after restore and failures roll back.</string>
     <string name="backup_restore_summary">Created: %1$s\nIncludes: %2$s\n\n%3$s\n\nServices will stop and a local recovery snapshot will be created first.</string>
-    <string name="backup_portable_subtitle">Choose data and QQ sessions to transfer between phones</string>
+    <string name="backup_portable_subtitle">Save Hermes data to a file for transfer between phones</string>
     <string name="cpolar_lan_title">LAN access</string>
     <string name="cpolar_lan_hint">Allow devices on the same network to access the cpolar dashboard. Sign in with your official cpolar account.</string>
     <string name="cpolar_lan_confirm">Devices on this network will be able to access port 9200. Running cpolar will restart, briefly disconnecting tunnels.</string>

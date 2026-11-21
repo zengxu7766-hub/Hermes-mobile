@@ -62,9 +62,9 @@
     <string name="ui_ok" formatted="false">"OK"</string>
     <string name="ui_page_zoom" formatted="false">"Page zoom"</string>
     <string name="ui_data_and_uninstallation" formatted="false">"Data and uninstallation"</string>
-    <string name="ui_uninstalling_the_app_or_selecting_clear_data_deletes_the" formatted="false">"Uninstalling the app or selecting Clear data deletes the runtime, configuration, databases, QQ login data and every local backup stored inside the app."</string>
+    <string name="ui_uninstalling_the_app_or_selecting_clear_data_deletes_the" formatted="false">"Uninstalling the app or selecting Clear data deletes the runtime, configuration, databases and every local backup stored inside the app."</string>
     <string name="ui_before_uninstalling_clearing_data_or_moving_to_another_phone" formatted="false">"Before uninstalling, clearing data or moving to another phone, export a portable backup outside the app and confirm that the file was saved."</string>
-    <string name="ui_portable_backups_contain_configuration_and_credentials_but_exclude_qq" formatted="false">Choose Hermes data and optional standalone Linux QQ sessions for ZIP export. Import supports other phones and versions. QQ may require signing in again. Backups may contain credentials; keep them private.</string>
+    <string name="ui_portable_backups_contain_configuration_and_credentials_but_exclude_qq" formatted="false">Portable ZIP contains Hermes data and supports import across phones and versions. Backups may contain credentials; keep them private.</string>
     <string name="ui_for_normal_updates_install_an_apk_with_the_same" formatted="false">"For normal updates, install an APK with the same package name and signing certificate over the existing app to retain data."</string>
     <string name="ui_open_portable_backups" formatted="false">"Open portable backups"</string>
     <string name="ui_close" formatted="false">"Close"</string>
@@ -231,7 +231,7 @@
     <string name="ui_no_runtime_rollback_available" formatted="false">"No runtime rollback available"</string>
     <string name="ui_restore_the_previous_runtime_and_its_data" formatted="false">"Restore the previous runtime and its data"</string>
     <string name="ui_create_local_backup" formatted="false">"Create local backup"</string>
-    <string name="ui_includes_qq_sessions_services_resume_afterward" formatted="false">"Includes QQ sessions · Services resume afterward"</string>
+    <string name="ui_includes_qq_sessions_services_resume_afterward" formatted="false">"Full Hermes data backup · Services resume afterward"</string>
     <string name="ui_manage_backups">"Manage backups (%1$s)"</string>
     <string name="ui_view_restore_and_delete_local_backups" formatted="false">"View, restore and delete local backups"</string>
     <string name="ui_automatic_snapshot_limits" formatted="false">"Automatic snapshot limits"</string>
@@ -514,7 +514,7 @@
     <string name="ui_a_warning_appears_below_512_mib_of_free_internal" formatted="false">"A warning appears below 512 MiB of free internal storage; below 128 MiB is critically low."</string>
     <string name="ui_free_other_phone_files_or_review_and_delete_unneeded" formatted="false">"Free other phone files, or review and delete unneeded backups in backup management. Downloaded manager APKs can be cleared on the update page."</string>
     <string name="ui_do_not_use_the_system_clear_data_action_it" formatted="false">"Do not use the system Clear data action: it deletes the runtime, configuration and account data."</string>
-    <string name="ui_warnings_do_not_automatically_stop_services_or_delete_qq" formatted="false">"Warnings do not automatically stop services or delete QQ caches, sessions, databases or unknown files. Updates and backups perform their own precise space checks."</string>
+    <string name="ui_warnings_do_not_automatically_stop_services_or_delete_qq" formatted="false">"Warnings do not automatically stop services or delete Hermes settings, sessions, databases or unknown files. Updates and backups perform their own precise space checks."</string>
     <string name="ui_apk_launch_components" formatted="false">"APK launch components"</string>
     <string name="ui_bundled_launch_files_are_readable_and_executable" formatted="false">"Bundled launch files are readable and executable"</string>
     <string name="ui_apk_launch_components_are_missing_or_not_executable_install" formatted="false">"APK launch components are missing or not executable. Install an APK with the same signing certificate over this app to retain data."</string>
@@ -640,7 +640,7 @@
     <string name="ui_enable_and_apply" formatted="false">"Enable and apply"</string>
     <string name="ui_disable_and_apply" formatted="false">"Disable and apply"</string>
     <string name="ui_export_diagnostics_2f10a" formatted="false">"Export diagnostics?"</string>
-    <string name="ui_includes_the_device_model_versions_runtime_status_and_redacted" formatted="false">"Includes the device model, versions, runtime status and redacted logs. Configuration, databases and QQ login files are excluded. Services keep running. Logs may still contain chat messages or personal information; review before sharing."</string>
+    <string name="ui_includes_the_device_model_versions_runtime_status_and_redacted" formatted="false">"Includes the device model, versions, runtime status and redacted logs. Hermes settings, credentials, databases and session files are excluded. Services keep running. Logs may still contain chat messages or personal information; review before sharing."</string>
     <string name="ui_choose_destination" formatted="false">"Choose destination"</string>
     <string name="ui_export_portable_backup_47820" formatted="false">"Export portable backup?"</string>
 
@@ -741,7 +741,7 @@
     <string name="ui_resolve_dashboard_configuration_issues_first_redeploying_resources_does" formatted="false">"Resolve dashboard configuration issues first. Redeploying resources does not repair configuration contents."</string>
     <string name="ui_free_staging_space_first_data_snapshot_space_will_also" formatted="false">"Free staging space first. Data snapshot space will also be checked before repair."</string>
     <string name="ui_no_resource_damage_was_identified_by_this_check_manage" formatted="false">"No resource damage was identified by this check. Manage bot configuration issues in the relevant dashboard."</string>
-    <string name="ui_the_same_version_bundled_resources_can_be_redeployed_the" formatted="false">"The same-version bundled resources can be redeployed. The complete version combination is checked before switching. Configuration, databases and the QQ session are preserved."</string>
+    <string name="ui_the_same_version_bundled_resources_can_be_redeployed_the" formatted="false">"The same-version bundled resources can be redeployed. The complete version combination is checked before switching. Hermes settings, databases, plugins and persona data are preserved."</string>
     <string name="ui_ssh_operation_failed_check_the_port_runtime_and_free" formatted="false">"SSH operation failed. Check the port, runtime and free storage, then try again."</string>
     <string name="ui_diagnostic_export_failed_check_free_space_or_choose_another" formatted="false">"Diagnostic export failed. Check free space or choose another destination. Runtime and data are preserved."</string>
     <string name="ui_the_update_connection_was_interrupted_or_the_server_is" formatted="false">"The update connection was interrupted or the server is unavailable. The current program and download progress are preserved. Try again later."</string>

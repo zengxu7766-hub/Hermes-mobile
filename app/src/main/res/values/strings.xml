@@ -62,9 +62,9 @@
     <string name="ui_ok" formatted="false">"知道了"</string>
     <string name="ui_page_zoom" formatted="false">"页面缩放"</string>
     <string name="ui_data_and_uninstallation" formatted="false">"数据与卸载说明"</string>
-    <string name="ui_uninstalling_the_app_or_selecting_clear_data_deletes_the" formatted="false">"卸载应用或在系统中“清除数据”，会删除运行环境、配置、数据库、QQ 登录资料，以及应用内的全部本机备份。"</string>
+    <string name="ui_uninstalling_the_app_or_selecting_clear_data_deletes_the" formatted="false">"卸载应用或在系统中“清除数据”，会删除运行环境、配置、数据库，以及应用内的全部本机备份。"</string>
     <string name="ui_before_uninstalling_clearing_data_or_moving_to_another_phone" formatted="false">"准备卸载、清除数据或换手机前，请先导出便携备份到应用外，并确认文件已保存。"</string>
-    <string name="ui_portable_backups_contain_configuration_and_credentials_but_exclude_qq" formatted="false">便携 ZIP 可选择 Hermes 数据和独立 Linux QQ 会话，支持跨手机、跨版本导入。QQ 换机后仍可能需要重新扫码。备份可能包含密钥和登录凭据，请妥善保管。</string>
+    <string name="ui_portable_backups_contain_configuration_and_credentials_but_exclude_qq" formatted="false">便携 ZIP 包含 Hermes 数据，支持跨手机、跨版本导入。备份可能包含密钥和登录凭据，请妥善保管。</string>
     <string name="ui_for_normal_updates_install_an_apk_with_the_same" formatted="false">"正常更新请使用同包名、同签名的 APK 覆盖安装，保留应用数据。"</string>
     <string name="ui_open_portable_backups" formatted="false">"前往便携备份"</string>
     <string name="ui_close" formatted="false">"关闭"</string>
@@ -231,7 +231,7 @@
     <string name="ui_no_runtime_rollback_available" formatted="false">"暂无环境回退点"</string>
     <string name="ui_restore_the_previous_runtime_and_its_data" formatted="false">"恢复旧环境及对应数据"</string>
     <string name="ui_create_local_backup" formatted="false">"创建本机备份"</string>
-    <string name="ui_includes_qq_sessions_services_resume_afterward" formatted="false">"含 QQ 会话 · 完成后恢复服务"</string>
+    <string name="ui_includes_qq_sessions_services_resume_afterward" formatted="false">"完整备份 Hermes 数据 · 完成后恢复服务"</string>
     <string name="ui_manage_backups">"备份管理（%1$s）"</string>
     <string name="ui_view_restore_and_delete_local_backups" formatted="false">"查看、恢复与删除本机备份"</string>
     <string name="ui_automatic_snapshot_limits" formatted="false">"自动快照上限"</string>
@@ -514,7 +514,7 @@
     <string name="ui_a_warning_appears_below_512_mib_of_free_internal" formatted="false">"手机内部存储可用空间低于 512 MiB 时提醒，低于 128 MiB 时标记严重不足。"</string>
     <string name="ui_free_other_phone_files_or_review_and_delete_unneeded" formatted="false">"请先释放手机其他文件，或在备份管理中核对后删除不再需要的备份；已下载的管理器 APK 可在检查更新页清理。"</string>
     <string name="ui_do_not_use_the_system_clear_data_action_it" formatted="false">"不要使用系统“清除数据”：它会删除运行环境、配置和账号资料。"</string>
-    <string name="ui_warnings_do_not_automatically_stop_services_or_delete_qq" formatted="false">"提醒不会自动停止服务或删除 QQ 缓存、会话、数据库及未知文件。更新和备份继续执行各自的准确空间检查。"</string>
+    <string name="ui_warnings_do_not_automatically_stop_services_or_delete_qq" formatted="false">"提醒不会自动停止服务或删除 Hermes 配置、会话、数据库及未知文件。更新和备份继续执行各自的准确空间检查。"</string>
     <string name="ui_apk_launch_components" formatted="false">"APK 启动组件"</string>
     <string name="ui_bundled_launch_files_are_readable_and_executable" formatted="false">"内置启动文件可读取和执行"</string>
     <string name="ui_apk_launch_components_are_missing_or_not_executable_install" formatted="false">"APK 启动组件缺失或不可执行，请覆盖安装同签名 APK，保留应用数据"</string>
@@ -640,7 +640,7 @@
     <string name="ui_enable_and_apply" formatted="false">"开启并应用"</string>
     <string name="ui_disable_and_apply" formatted="false">"关闭并应用"</string>
     <string name="ui_export_diagnostics_2f10a" formatted="false">"导出诊断包？"</string>
-    <string name="ui_includes_the_device_model_versions_runtime_status_and_redacted" formatted="false">"包含设备型号、版本、运行状态和脱敏日志，不附带配置、数据库或 QQ 登录文件。导出不会停止服务。日志仍可能包含聊天内容或个人信息，请检查后再分享。"</string>
+    <string name="ui_includes_the_device_model_versions_runtime_status_and_redacted" formatted="false">"包含设备型号、版本、运行状态和脱敏日志，不附带 Hermes 配置、凭据、数据库或会话文件。导出不会停止服务。日志仍可能包含聊天内容或个人信息，请检查后再分享。"</string>
     <string name="ui_choose_destination" formatted="false">"选择保存位置"</string>
     <string name="ui_export_portable_backup_47820" formatted="false">"导出便携备份？"</string>
 
@@ -741,7 +741,7 @@
     <string name="ui_resolve_dashboard_configuration_issues_first_redeploying_resources_does" formatted="false">"请先处理后台配置，资源重部署不会修复配置内容"</string>
     <string name="ui_free_staging_space_first_data_snapshot_space_will_also" formatted="false">"请先释放暂存空间，修复前还会检查数据快照容量"</string>
     <string name="ui_no_resource_damage_was_identified_by_this_check_manage" formatted="false">"未发现此检查可定位的资源损坏；业务问题请在对应后台处理"</string>
-    <string name="ui_the_same_version_bundled_resources_can_be_redeployed_the" formatted="false">"可重新部署 APK 内置的同版本资源；准备后还会核对完整版本组合，保留配置、数据库和 QQ 会话"</string>
+    <string name="ui_the_same_version_bundled_resources_can_be_redeployed_the" formatted="false">"可重新部署 APK 内置的同版本资源；准备后还会核对完整版本组合，保留 Hermes 配置、数据库、插件与人设数据"</string>
     <string name="ui_ssh_operation_failed_check_the_port_runtime_and_free" formatted="false">"SSH 操作失败，请检查端口是否被占用、运行环境及可用存储后重试"</string>
     <string name="ui_diagnostic_export_failed_check_free_space_or_choose_another" formatted="false">"诊断包导出失败，请检查可用空间或重新选择保存位置；现有运行环境与数据已保留"</string>
     <string name="ui_the_update_connection_was_interrupted_or_the_server_is" formatted="false">"更新连接中断或服务器不可用，已保留当前程序和下载进度，可稍后重试"</string>

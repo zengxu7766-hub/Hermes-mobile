@@ -140,6 +140,10 @@ class MainActivity : LocalizedActivity() {
         var showBackups by remember { mutableStateOf(false) }
         var showDataRetention by rememberSaveable { mutableStateOf(false) }
         var officialBackups by remember { mutableStateOf<List<OfficialBackup.BackupFile>>(emptyList()) }
+        // 进入设置即加载官方备份数，让「备份管理(N)」计数随实际备份更新。
+        LaunchedEffect(Unit) {
+            officialBackups = withContext(Dispatchers.IO) { OfficialBackup.list(this@MainActivity) }
+        }
         var backupBusy by remember { mutableStateOf(false) }
         var backupMessage by remember { mutableStateOf<String?>(null) }
         var restoreBackup by remember { mutableStateOf<OfficialBackup.BackupFile?>(null) }
@@ -295,6 +299,7 @@ class MainActivity : LocalizedActivity() {
                 SettingAction.CREATE_BACKUP -> lifecycleScope.launch {
                     backupBusy = true; backupMessage = null
                     val (ok, out) = withContext(Dispatchers.IO) { OfficialBackup.create(this@MainActivity) }
+                    if (ok) officialBackups = withContext(Dispatchers.IO) { OfficialBackup.list(this@MainActivity) }
                     backupMessage = if (ok) AppText.get(R.string.backup_export_complete) else out
                     backupBusy = false
                 }
@@ -307,8 +312,6 @@ class MainActivity : LocalizedActivity() {
                 SettingAction.DATA_RETENTION -> showDataRetention = true
                 SettingAction.EXPORT_PORTABLE -> confirmPortableExport = true
                 SettingAction.IMPORT_PORTABLE -> importPortable.launch(arrayOf("application/zip", "application/octet-stream", "application/x-zip-compressed"))
-                SettingAction.PORTABLE_SCOPE -> confirmPortableImport = true
-                SettingAction.DISCARD_PORTABLE -> command("discard-backup")
                 SettingAction.LOGS -> openLogs(LogCategory.MANAGER)
                 SettingAction.RUNTIME_LOGS -> openLogs(LogCategory.RUNTIME)
                 SettingAction.CLEAR_LOGS -> clearAllLogs = true
@@ -426,6 +429,7 @@ class MainActivity : LocalizedActivity() {
                     .padding(horizontal = 16.dp).padding(bottom = 12.dp)) {
                     FixedManagerSettings(settingsRoute, state, onNavigate = { settingsRoute = it },
                         onAction = { settingsAction(it) }, onNotice = { title, text -> showNotice(title, text) },
+                        backupCount = officialBackups.size,
                         automaticUpdateEnabled = automaticEnabled, updateChannelConfigured = automaticUpdates.configured)
                 }
             }

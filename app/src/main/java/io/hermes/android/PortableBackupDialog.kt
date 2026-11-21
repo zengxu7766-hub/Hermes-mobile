@@ -17,8 +17,7 @@ import io.hermes.android.runtime.BackupSelection
     AlertDialog(onDismissRequest = onDismiss, title = { Text(AppText.get(R.string.backup_choose_contents)) }, text = {
         Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Text(AppText.get(R.string.backup_contents_hint), style = MaterialTheme.typography.bodySmall)
-            listOf(Triple(1, R.string.backup_scope_hermes, R.string.backup_scope_hermes_hint),
-                Triple(4, R.string.backup_scope_qq, R.string.backup_scope_qq_hint)).forEach { (bit, title, hint) ->
+            listOf(Triple(1, R.string.backup_scope_hermes, R.string.backup_scope_hermes_hint)).forEach { (bit, title, hint) ->
                 Row(Modifier.fillMaxWidth().clickable { mask = mask xor bit }, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     Checkbox(mask and bit != 0, onCheckedChange = null)
                     Column { Text(AppText.get(title)); Text(AppText.get(hint), style = MaterialTheme.typography.bodySmall,
@@ -34,5 +33,4 @@ import io.hermes.android.runtime.BackupSelection
 internal fun portableScopeLabel(scopes: List<String>): String = buildList {
     if ("hermes" in scopes) add(AppText.get(R.string.backup_scope_hermes))
     if ("napcat/config" in scopes) add(AppText.get(R.string.backup_scope_legacy))
-    if (scopes.any { it in BackupSelection.QQ_SCOPES }) add(AppText.get(R.string.backup_scope_qq))
 }.joinToString(" · ")
