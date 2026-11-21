@@ -101,14 +101,14 @@ import io.hermes.android.runtime.*
         R.drawable.ic_entry_mcp to R.string.home_entry_mcp,
     )
     Surface(shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.surfaceContainerLow) {
-        Row(Modifier.fillMaxWidth().padding(vertical = 18.dp, horizontal = 8.dp),
+        Row(Modifier.fillMaxWidth().padding(vertical = 20.dp, horizontal = 4.dp),
             horizontalArrangement = Arrangement.SpaceEvenly) {
             entries.forEach { (icon, label) ->
                 Column(horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     Image(painterResource(icon), contentDescription = null,
-                        Modifier.size(44.dp), contentScale = androidx.compose.ui.layout.ContentScale.Fit)
-                    Text(AppText.get(label), style = MaterialTheme.typography.labelMedium,
+                        Modifier.size(56.dp), contentScale = androidx.compose.ui.layout.ContentScale.Fit)
+                    Text(AppText.get(label), style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.onSurface)
                 }
             }
