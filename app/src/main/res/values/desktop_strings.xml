@@ -1,5 +1,4 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="desktop_arm64">桌面扩展目前仅支持 ARM64 运行环境。</string>
 
 </resources>

@@ -75,7 +75,6 @@
     <string name="hermes_restart_gateway">Restart gateway</string>
     <string name="hermes_not_configured">Hermes is not configured yet. Run hermes setup in the terminal first.</string>
     <string name="hermes_dashboard_not_running">Web UI is not running yet. Tap "Start gateway" first.</string>
-    <string name="home_logs">Logs</string>
     <string name="runtime_process_preflight_failed">Ubuntu could not create a thread or subprocess. A compatibility fallback was attempted. Share diagnostics to identify system or container restrictions. Details: %1$s</string>
     <string name="runtime_output_interrupted">The command ended but its output could not be read completely. Retry and share diagnostics if it happens again.</string>
     <string name="hermes_instance_inspection_timeout">Checking existing Hermes instances timed out. No second instance was started. Retry, then check the environment or share diagnostics.</string>

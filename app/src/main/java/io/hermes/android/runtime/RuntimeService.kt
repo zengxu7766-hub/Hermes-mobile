@@ -123,10 +123,8 @@ class RuntimeService : Service() {
                 intent?.getIntExtra("backupLimitCount", 0) ?: 0, intent?.getIntExtra("backupLimitMiB", 0) ?: 0,
                 intent?.getIntExtra("sshPort", 8022) ?: 8022, intent?.getBooleanExtra("sshLan", false) ?: false, intent?.getStringExtra("sshPassword"),
                 intent?.takeIf { it.hasExtra("terminalSessionId") }?.getLongExtra("terminalSessionId", -1),
-                intent?.getIntExtra("backupSelectionMask", 1) ?: 1, intent?.getStringExtra("logCategory"),
-                intent?.getStringExtra("taskId"), intent?.getStringExtra("taskName"), intent?.getStringExtra("taskDirectory"), intent?.getStringExtra("taskCommand"))
+                intent?.getIntExtra("backupSelectionMask", 1) ?: 1, intent?.getStringExtra("logCategory"))
             intent?.removeExtra("sshPassword")
-            intent?.removeExtra("taskCommand")
             RuntimeStore.state.update { it.copy(completedOperation = requestId) }
             if (idle() && RuntimeStore.state.value.pendingRequests.size <= 1) stopSelf(startId)
         }
@@ -134,7 +132,6 @@ class RuntimeService : Service() {
         operation.invokeOnCompletion {
             operations.remove(operation)
             intent?.removeExtra("sshPassword")
-            intent?.removeExtra("taskCommand")
             RuntimeStore.endRequest(requestId)
         }
         operation.start()
@@ -194,15 +191,13 @@ class RuntimeService : Service() {
         private const val NOTIFICATION_ID = 2001
         fun command(context: Context, operation: String, id: ServiceId? = null, backupId: String? = null, sourceUri: String? = null, updateId: String? = null,
                     backupLimitCount: Int = 0, backupLimitMiB: Int = 0, sshPort: Int = 8022, sshLan: Boolean = false, sshPassword: String? = null,
-                    terminalSessionId: Long? = null, backupSelectionMask: Int = 1, logCategory: String? = null,
-                    taskId: String? = null, taskName: String? = null, taskDirectory: String? = null, taskCommand: String? = null): String {
+                    terminalSessionId: Long? = null, backupSelectionMask: Int = 1, logCategory: String? = null): String {
             val requestId = RuntimeStore.beginRequest()
             try { context.startForegroundService(Intent(context, RuntimeService::class.java)
                 .putExtra("operation", operation).putExtra("serviceId", id?.name).putExtra("backupId", backupId).putExtra("sourceUri", sourceUri).putExtra("updateId", updateId).putExtra("requestId", requestId)
                 .putExtra("backupLimitCount", backupLimitCount).putExtra("backupLimitMiB", backupLimitMiB)
                 .putExtra("sshPort", sshPort).putExtra("sshLan", sshLan).putExtra("sshPassword", sshPassword)
                 .putExtra("backupSelectionMask", backupSelectionMask).putExtra("logCategory", logCategory)
-                .putExtra("taskId", taskId).putExtra("taskName", taskName).putExtra("taskDirectory", taskDirectory).putExtra("taskCommand", taskCommand)
                 .apply { if (terminalSessionId != null) putExtra("terminalSessionId", terminalSessionId) }) }
             catch (failure: Exception) { RuntimeStore.endRequest(requestId); throw failure }
             return requestId
