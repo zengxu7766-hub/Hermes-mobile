@@ -9,5 +9,24 @@
     <string name="filemgr_error">无法读取目录</string>
     <string name="filemgr_read_failed">读取文件失败</string>
     <string name="filemgr_save_failed">保存失败</string>
-    <string name="filemgr_saved">保存成功</string>
+    <string name="filemgr_saved">已保存</string>
+    <string name="filemgr_formatted">已格式化</string>
+    <string name="filemgr_copied">已复制全文</string>
+    <string name="filemgr_export">导出文件</string>
+    <string name="filemgr_export_failed">导出失败</string>
+    <string name="filemgr_more">更多</string>
+    <string name="filemgr_unsaved">未保存</string>
+    <string name="filemgr_format">格式化</string>
+    <string name="filemgr_find_replace">查找替换</string>
+    <string name="filemgr_copy_all">复制全文</string>
+    <string name="filemgr_find_keyword">输入要查找的文字</string>
+    <string name="filemgr_find_next">查找</string>
+    <string name="filemgr_found">已定位到匹配内容</string>
+    <string name="filemgr_not_found">未找到匹配内容</string>
+    <string name="filemgr_unsaved_title">有未保存的修改</string>
+    <string name="filemgr_unsaved_message">当前文件有未保存的改动，要如何处理？</string>
+    <string name="filemgr_discard">放弃修改</string>
+    <string name="filemgr_save_and_back">保存并返回</string>
+    <string name="ui_undo">撤销</string>
+    <string name="ui_redo">重做</string>
 </resources>

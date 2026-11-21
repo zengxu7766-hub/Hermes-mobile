@@ -1,7 +1,5 @@
 <resources>
     <string name="upstream_preview_channel">Official stable and preview releases</string>
-    <string name="upstream_channel_title">Hermes update channel</string>
-    <string name="upstream_preview_notice">Stable releases are selected by default. Including previews enables Alpha, Beta and RC releases, which may change data formats. Updates are backed up and roll back on failure. Switching back to stable does not downgrade the installed program.</string>
     <string name="upstream_import_pair">Select one signed maintenance package, or official source and Dashboard ZIP files for the same version (at most two, one of each type).</string>
     <string name="upstream_import_format">Unsupported update archive. Select official Source code (zip), the matching Hermes dashboard.zip, or a signed maintenance package; APKs, backups and TAR.GZ files are not supported here.</string>
     <string name="upstream_import_source_missing">This ZIP contains only web resources. Also select Source code (zip) for the same version, or a complete update package. Offline imports do not download missing files.</string>

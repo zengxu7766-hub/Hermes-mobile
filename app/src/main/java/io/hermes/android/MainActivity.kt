@@ -60,7 +60,6 @@ import org.json.JSONObject
 import java.io.File
 
 class MainActivity : LocalizedActivity() {
-    private val automaticUpdates by lazy { AutomaticUpdateChecks(applicationContext) }
     private var requestedPage by mutableStateOf<ManagerPage?>(null)
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -84,9 +83,9 @@ class MainActivity : LocalizedActivity() {
             if (RuntimeStore.state.value.hermesConfigured) {
                 withContext(Dispatchers.IO) { runCatching { HermesPeerFix.patch(this@MainActivity) } }
             }
-            val interrupted = withContext(Dispatchers.IO) { BackupRepository(filesDir).let { it.hasPendingRestore || it.hasPendingCleanup } || UpdateRepository(this@MainActivity).hasPendingUpdate || RuntimeImageRepository(this@MainActivity).hasPendingUpdate || EnvironmentRepairRepository(this@MainActivity).hasPendingRepair || PortableBackupRepository(this@MainActivity).hasInterruptedWork || PersonaRepository(this@MainActivity).hasPendingChange }
-            val wanted = BackgroundRecovery.hasDesiredServices(this@MainActivity)
-            if ((interrupted || wanted) && RuntimeStore.owner == null) RuntimeService.command(this@MainActivity, "reconcile")
+            // RuntimeService 常驻前台服务：只要 App 在前台，就确保它已启动并激活通知栏。
+            // reconcile 幂等：按已保存的 desired 状态对齐实际状态，重复调用无害。
+            if (RuntimeStore.owner == null) RuntimeService.command(this@MainActivity, "reconcile")
             // Hermes 网关：实际探测进程（App 重启后内存句柄会丢失，不能只看 active）。
             // 只有期望运行且确实没探测到网关进程时才自动恢复，避免重复拉起。
             if (HermesGateway.desired(this@MainActivity) && RuntimeStore.state.value.hermesConfigured) {
@@ -158,17 +157,15 @@ class MainActivity : LocalizedActivity() {
         var confirmDiagnostics by remember { mutableStateOf(false) }
         var viewOnlineUpdate by remember { mutableStateOf(false) }
         var requestedComponentCheck by remember { mutableLongStateOf(-1) }
-        var showAutomaticUpdates by remember { mutableStateOf(false) }
-        var showUpdateChannel by remember { mutableStateOf(false) }
         var showLanguage by remember { mutableStateOf(false) }
         var storagePrompt by remember { mutableStateOf<Pair<RuntimeStorageAdvice, () -> Unit>?>(null) }
-        val automaticSettingsFlow = remember { automaticUpdates.settings.observeEnabled() }
-        val automaticEnabled by automaticSettingsFlow.collectAsStateWithLifecycle(false)
         var confirmLan by remember { mutableStateOf<Pair<ServiceId, Boolean>?>(null) }
         var lanAddresses by remember { mutableStateOf(emptyList<String>()) }
         var resources by remember { mutableStateOf(ResourceSnapshot()) }
         val resourceMonitor = remember { ResourceMonitor(this@MainActivity) }
         val platformStatuses = rememberMessagePlatforms(state)
+        // 消息通道配置弹窗：首页点击通道卡片后在此浮起，不跳全屏页。
+        var configPlatform by remember { mutableStateOf<MessagePlatform?>(null) }
         fun openHermes(route: String = "") {
             startActivity(Intent(this@MainActivity, WebUiActivity::class.java).putExtra("serviceId", ServiceId.HERMES.name)
                 .apply { if (route in HermesWebRoutes.allowed) putExtra(HermesWebRoutes.EXTRA, route) })
@@ -282,10 +279,8 @@ class MainActivity : LocalizedActivity() {
             when (action) {
                 SettingAction.VERSIONS -> showVersions = true
                 SettingAction.CHECK_UPDATE -> { requestedComponentCheck = state.componentCheckSerial; viewOnlineUpdate = true; command("check-update") }
-                SettingAction.UPDATE_CHANNEL -> showUpdateChannel = true
                 SettingAction.CHECK_APP_UPDATE -> startActivity(Intent(this@MainActivity, ManagerUpdateActivity::class.java))
                 SettingAction.STORAGE_USAGE -> startActivity(Intent(this@MainActivity, StorageUsageActivity::class.java))
-                SettingAction.AUTOMATIC_UPDATES -> showAutomaticUpdates = true
                 SettingAction.LANGUAGE -> showLanguage = true
                 SettingAction.ONLINE_UPDATE -> {
                     requestedComponentCheck = if (state.latestUpdate == null) state.componentCheckSerial else -1
@@ -333,17 +328,6 @@ class MainActivity : LocalizedActivity() {
         val showBackButton = logViewerVisible || selectedService != null || page == ManagerPage.SETTINGS && settingsRoute != SettingsRoute.ROOT
         BackHandler(enabled = canGoBack) { back() }
         val lifecycleOwner = LocalLifecycleOwner.current
-        LaunchedEffect(automaticEnabled, network.state, state.componentsReady, state.busy, lifecycleOwner) {
-            if (automaticEnabled && state.componentsReady && !state.busy && network.state == InternetState.VALIDATED) {
-                lifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
-                    automaticUpdates.checkIfDue {
-                        val current = RuntimeStore.state.value
-                        AppVisibility.visible.value && current.componentsReady && !current.busy &&
-                            NetworkConnectivity.snapshot(this@MainActivity).state == InternetState.VALIDATED
-                    }
-                }
-            }
-        }
         LaunchedEffect(page, selectedService, logViewerVisible, lifecycleOwner) {
             if (page == ManagerPage.HOME && selectedService == null && !logViewerVisible) lifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
                 while (isActive) {
@@ -403,8 +387,7 @@ class MainActivity : LocalizedActivity() {
                         onCommand = { operation -> command(operation, ServiceId.HERMES) },
                         onDetails = { selectedService = ServiceId.HERMES; serviceRoute = ServiceRoute.STATUS },
                         onOpen = { openHermes(it) }, onLogs = { openLogs(LogCategory.HERMES) },
-                        onPlatforms = { platform -> startActivity(Intent(this@MainActivity, MessagingConfigActivity::class.java)
-                            .putExtra("platform", platform.name)) },
+                        onPlatforms = { platform -> configPlatform = platform },
                         onNotice = { title, text -> showNotice(title, text) },
                         onSetupHermes = { page = ManagerPage.TERMINAL },
                         onOpenDashboard = { openDashboard() },
@@ -418,6 +401,14 @@ class MainActivity : LocalizedActivity() {
                         onLogs = { openLogs(LogCategory.valueOf(id.name)) }, onLan = { confirmLan = id to it },
                         onExternal = { external(it) }, onCopy = { label, value -> copy(label, value) },
                         onNotice = { title, text -> showNotice(title, text) }, credentialContent = { CredentialControls(id) })
+                    // 通道配置弹窗：Dialog 浮在整页之上，首页自动压暗；保存后状态刷新。
+                    configPlatform?.let { platform ->
+                        ChannelConfigDialog(
+                            schema = ChannelConfigRegistry.schema(platform),
+                            onDismiss = { configPlatform = null },
+                            onSaved = { configPlatform = null },
+                        )
+                    }
                 }
                 ManagerPage.TERMINAL -> terminal.Screen(Modifier.fillMaxSize().padding(insets).consumeWindowInsets(insets))
                 ManagerPage.TASKS -> HermesCronScreen(Modifier.fillMaxSize().padding(insets).consumeWindowInsets(insets)
@@ -430,7 +421,7 @@ class MainActivity : LocalizedActivity() {
                     FixedManagerSettings(settingsRoute, state, onNavigate = { settingsRoute = it },
                         onAction = { settingsAction(it) }, onNotice = { title, text -> showNotice(title, text) },
                         backupCount = officialBackups.size,
-                        automaticUpdateEnabled = automaticEnabled, updateChannelConfigured = automaticUpdates.configured)
+                        )
                 }
             }
         }
@@ -443,12 +434,6 @@ class MainActivity : LocalizedActivity() {
             RuntimeStorageDialog(advice, onContinue = { storagePrompt = null; send() },
                 onDismiss = { storagePrompt = null })
         }
-        if (showAutomaticUpdates) AutomaticUpdateDialog(automaticEnabled, automaticUpdates.configured, onToggle = { enabled ->
-            if (!enabled || automaticUpdates.configured) lifecycleScope.launch {
-                val saved = withContext(Dispatchers.IO) { runCatching { automaticUpdates.settings.setEnabled(enabled) } }
-                if (saved.isFailure) message = AppText.get(R.string.ui_update_preferences_were_not_saved) to AppText.get(R.string.ui_check_available_storage_and_try_again)
-            }
-        }, onDismiss = { showAutomaticUpdates = false })
         if (showVersions) ProjectAboutDialog(state, onDismiss = { showVersions = false }, onAuthor = {
             runCatching { startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(ProjectIdentity.AUTHOR_URL))) }
                 .onFailure { Toast.makeText(this@MainActivity, AppText.get(R.string.ui_no_browser_found_visit, ProjectIdentity.AUTHOR_URL), Toast.LENGTH_LONG).show() }
@@ -562,17 +547,6 @@ class MainActivity : LocalizedActivity() {
                 dismissButton = { TextButton(onClick = { deleteBackup = null }) { Text(AppText.get(R.string.ui_cancel)) } })
         }
         val updateLabel = "Hermes"
-        if (showUpdateChannel) AlertDialog(onDismissRequest = { showUpdateChannel = false },
-            title = { Text(AppText.get(R.string.upstream_channel_title)) }, text = {
-                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Text(AppText.get(R.string.upstream_preview_notice))
-                    for (preview in listOf(false, true)) ManagerActionButton(
-                        AppText.get(if (preview) R.string.upstream_preview_channel else R.string.upstream_channel), {
-                            showUpdateChannel = false
-                            command("set-update-channel", updateId = if (preview) "preview" else "stable")
-                        }, Modifier.fillMaxWidth(), if (preview == state.previewUpdates) ActionTone.PRIMARY else ActionTone.NEUTRAL, !state.busy)
-                }
-            }, confirmButton = { TextButton(onClick = { showUpdateChannel = false }) { Text(AppText.get(R.string.ui_close)) } })
         val onlineVersion = state.latestUpdate
         if (confirmUpdate) {
             val check = remember(confirmUpdate, hermesUpdate.success) { HermesUpdater.loadCheckResult(this@MainActivity) }

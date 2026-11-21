@@ -8,13 +8,8 @@
     <string name="component_runtime" formatted="false">"Runtime"</string>
     <string name="component_architecture" formatted="false">"Architecture"</string>
     <string name="ui_cancel" formatted="false">"Cancel"</string>
-    <string name="ui_automatic_update_checks" formatted="false">"Automatic update checks"</string>
     <string name="ui_on" formatted="false">"On"</string>
     <string name="ui_off" formatted="false">"Off"</string>
-    <string name="ui_automatic_update_checks_switch" formatted="false">"Automatic update checks switch"</string>
-    <string name="ui_check_for_compatible_hermes_updates_at_most_once_a" formatted="false">"Check for compatible Hermes updates at most once a day when the app is open and a network is available. After a failed or interrupted check, wait at least one hour before retrying."</string>
-    <string name="ui_review_release_notes_when_an_update_is_found_downloads" formatted="false">"Review release notes when an update is found. Downloads and installation still require your confirmation."</string>
-    <string name="ui_this_build_has_no_online_update_channel_configured_you" formatted="false">"This build has no online update channel configured. You can import a trusted maintenance package from the program updates page."</string>
     <string name="ui_done" formatted="false">"Done"</string>
     <string name="ui_service_notifications" formatted="false">"Service notifications"</string>
     <string name="ui_battery_optimization" formatted="false">"Battery optimization"</string>
@@ -158,9 +153,6 @@
     <string name="ui_roll_back_hermes" formatted="false">"Roll back Hermes"</string>
     <string name="ui_restore_version">"Restore version %1$s"</string>
     <string name="ui_no_program_rollback_available" formatted="false">"No program rollback available"</string>
-    <string name="ui_no_online_update_channel_configured" formatted="false">"No online update channel configured"</string>
-    <string name="ui_on_check_daily_when_opening_the_app" formatted="false">"On · Check daily when opening the app"</string>
-    <string name="ui_off_tap_to_configure" formatted="false">"Off · Tap to configure"</string>
 
 
 
@@ -470,8 +462,6 @@
     <string name="ui_this_shortcut_is_unavailable_follow_the_steps_above_to" formatted="false">"This shortcut is unavailable. Follow the steps above to change the setting manually."</string>
     <string name="ui_opened_an_alternative_settings_page_follow_the_steps_above" formatted="false">"Opened an alternative settings page. Follow the steps above to continue."</string>
     <string name="ui_app_to_configure">"App to configure: %1$s"</string>
-    <string name="ui_update_preferences_were_not_saved" formatted="false">"Update preferences were not saved"</string>
-    <string name="ui_check_available_storage_and_try_again" formatted="false">"Check available storage and try again."</string>
     <string name="ui_no_browser_found_visit">"No browser found. Visit %1$s"</string>
     <string name="ui_view_manager_logs" formatted="false">"View manager logs"</string>
     <string name="ui_redeploy_runtime_resources" formatted="false">"Redeploy runtime resources?"</string>
@@ -614,7 +604,6 @@
     <string name="ui_new_program_data_migration_failed_restoring_the_previous_program" formatted="false">"New program data migration failed. Restoring the previous program and data"</string>
     <string name="ui_this_migration_state_cannot_be_verified_yet_use_a" formatted="false">"This migration state cannot be verified yet. Use a supported version combination."</string>
     <string name="ui_local_port_is_in_use_stop_the_service_using">"Local port %1$s is in use. Stop the service using it first."</string>
-    <string name="ui_could_not_save_update_preferences_check_free_storage" formatted="false">"Could not save update preferences. Check free storage."</string>
     <string name="ui_could_not_save_snapshot_limits_check_free_storage" formatted="false">"Could not save snapshot limits. Check free storage."</string>
     <string name="ui_invalid_backup_id" formatted="false">"Invalid backup ID"</string>
     <string name="ui_a_restore_or_backup_cleanup_is_pending_resolve_its" formatted="false">"A restore or backup cleanup is pending. Resolve its operation record first."</string>

@@ -10,4 +10,23 @@
     <string name="filemgr_read_failed">Failed to read file</string>
     <string name="filemgr_save_failed">Failed to save</string>
     <string name="filemgr_saved">Saved</string>
+    <string name="filemgr_formatted">Formatted</string>
+    <string name="filemgr_copied">Copied all</string>
+    <string name="filemgr_export">Export file</string>
+    <string name="filemgr_export_failed">Export failed</string>
+    <string name="filemgr_more">More</string>
+    <string name="filemgr_unsaved">Unsaved</string>
+    <string name="filemgr_format">Format</string>
+    <string name="filemgr_find_replace">Find &amp; replace</string>
+    <string name="filemgr_copy_all">Copy all</string>
+    <string name="filemgr_find_keyword">Enter text to find</string>
+    <string name="filemgr_find_next">Find</string>
+    <string name="filemgr_found">Match located</string>
+    <string name="filemgr_not_found">No match found</string>
+    <string name="filemgr_unsaved_title">Unsaved changes</string>
+    <string name="filemgr_unsaved_message">This file has unsaved changes. What would you like to do?</string>
+    <string name="filemgr_discard">Discard</string>
+    <string name="filemgr_save_and_back">Save &amp; back</string>
+    <string name="ui_undo">Undo</string>
+    <string name="ui_redo">Redo</string>
 </resources>

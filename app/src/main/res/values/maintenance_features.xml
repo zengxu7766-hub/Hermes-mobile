@@ -42,4 +42,8 @@
     <string name="upstream_download_install">下载并更新</string>
     <string name="upstream_check_hint">直接检查官方 GitHub 最新稳定版</string>
     <string name="upstream_download_failed">官方下载中断或文件校验失败，请重试；已安装的程序保持不变。</string>
+    <string name="upstream_update_not_checked">尚未检查更新</string>
+    <string name="upstream_pending_update">有更新版待更新</string>
+    <string name="upstream_pending_update_versioned">有更新版待更新 · v%1$s</string>
+    <string name="upstream_no_update">暂无更新</string>
 </resources>

@@ -8,13 +8,8 @@
     <string name="component_runtime" formatted="false">"运行环境"</string>
     <string name="component_architecture" formatted="false">"架构"</string>
     <string name="ui_cancel" formatted="false">"取消"</string>
-    <string name="ui_automatic_update_checks" formatted="false">"自动检查更新"</string>
     <string name="ui_on" formatted="false">"已开启"</string>
     <string name="ui_off" formatted="false">"已关闭"</string>
-    <string name="ui_automatic_update_checks_switch" formatted="false">"自动检查更新开关"</string>
-    <string name="ui_check_for_compatible_hermes_updates_at_most_once_a" formatted="false">"打开应用且网络可用时，最多每天检查一次兼容的 Hermes 更新。检查失败或中断后，至少间隔一小时再尝试。"</string>
-    <string name="ui_review_release_notes_when_an_update_is_found_downloads" formatted="false">"发现更新后可查看版本说明，下载和安装仍由你确认。"</string>
-    <string name="ui_this_build_has_no_online_update_channel_configured_you" formatted="false">"当前安装包尚未配置在线更新通道，暂不可开启。可在程序更新页导入可信维护包。"</string>
     <string name="ui_done" formatted="false">"完成"</string>
     <string name="ui_service_notifications" formatted="false">"运行通知"</string>
     <string name="ui_battery_optimization" formatted="false">"忽略电池优化"</string>
@@ -158,9 +153,6 @@
     <string name="ui_roll_back_hermes" formatted="false">"回退 Hermes 程序"</string>
     <string name="ui_restore_version">"回退到 %1$s"</string>
     <string name="ui_no_program_rollback_available" formatted="false">"暂无程序回退点"</string>
-    <string name="ui_no_online_update_channel_configured" formatted="false">"尚未配置在线更新通道"</string>
-    <string name="ui_on_check_daily_when_opening_the_app" formatted="false">"已开启 · 打开应用时每天检查"</string>
-    <string name="ui_off_tap_to_configure" formatted="false">"已关闭 · 点击设置"</string>
 
 
 
@@ -470,8 +462,6 @@
     <string name="ui_this_shortcut_is_unavailable_follow_the_steps_above_to" formatted="false">"系统未开放此入口，请按上方路径手动设置。"</string>
     <string name="ui_opened_an_alternative_settings_page_follow_the_steps_above" formatted="false">"直达入口不可用，已打开备用设置页；请按上方路径继续。"</string>
     <string name="ui_app_to_configure">"要设置的应用：%1$s"</string>
-    <string name="ui_update_preferences_were_not_saved" formatted="false">"更新偏好未保存"</string>
-    <string name="ui_check_available_storage_and_try_again" formatted="false">"请检查可用存储后重试。"</string>
     <string name="ui_no_browser_found_visit">"未找到浏览器，请访问 %1$s"</string>
     <string name="ui_view_manager_logs" formatted="false">"查看管理日志"</string>
     <string name="ui_redeploy_runtime_resources" formatted="false">"重新部署运行资源？"</string>
@@ -616,7 +606,6 @@
     <string name="ui_local_port_is_in_use_stop_the_service_using">"本机端口 %1$s 已被占用，请先停止占用端口的服务"</string>
     <string name="component_hermes" translatable="false">Hermes</string>
 
-    <string name="ui_could_not_save_update_preferences_check_free_storage" formatted="false">"无法保存更新偏好，请检查可用存储"</string>
     <string name="ui_could_not_save_snapshot_limits_check_free_storage" formatted="false">"无法保存快照上限，请检查存储空间"</string>
     <string name="ui_invalid_backup_id" formatted="false">"备份编号无效"</string>
     <string name="ui_a_restore_or_backup_cleanup_is_pending_resolve_its" formatted="false">"有未完成的恢复或备份清理，请先处理操作记录"</string>

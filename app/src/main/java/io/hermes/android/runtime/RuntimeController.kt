@@ -50,7 +50,6 @@ data class ManagerState(
     val rollback: RollbackInfo? = null,
     val availableUpdate: OnlineUpdateInfo? = null,
     val latestUpdate: OnlineUpdateInfo? = null,
-    val previewUpdates: Boolean = false,
     val runtimeUpdate: RuntimeImageInfo? = null,
     val runtimeRollback: RuntimeImageInfo? = null,
     val portableImport: PortableBackupInfo? = null,
@@ -143,7 +142,7 @@ object RuntimeStore {
             backups = backups, backupLimits = BackupCapacitySettings(context).read(),
             protectedBackupIds = updates.protectedBackupIds + images.protectedBackupIds,
             preparedUpdate = updates.preparedInfo, pendingUpdateArchive = updates.pendingImportInfo,
-            rollback = updates.rollbackInfo, availableUpdate = availableUpdate, previewUpdates = online.includePreviews,
+            rollback = updates.rollbackInfo, availableUpdate = availableUpdate,
             runtimeUpdate = images.available, runtimeRollback = images.rollbackInfo,
             portableImport = portableImport, storageSpace = StorageSpace.read(context),
             webUis = it.webUis + ServiceId.entries.filter { id -> !it.services.getValue(id).desiredRunning }
@@ -534,11 +533,6 @@ class RuntimeController(private val context: Context, private val scope: Corouti
                     if (imported != null) updateState { it.copy(notice = AppText.get(R.string.upstream_import_ready, imported.version)) }
                 }
                 "clear-update-import" -> updates.clearPendingImport()
-                "set-update-channel" -> {
-                    require(updateId in setOf("stable", "preview"))
-                    onlineUpdates.selectPreviews(updateId == "preview")
-                    updateState { it.copy(previewUpdates = onlineUpdates.includePreviews, availableUpdate = null, latestUpdate = null) }
-                }
                 "check-update" -> {
                     // Hermes 官方源：用官方自带的 `hermes update --check`（本地 git 比对远端），
                     // 与官方 WebUI 一致；不依赖 GitHub Release 打包资产（官方源没有这些资产）。
@@ -552,7 +546,6 @@ class RuntimeController(private val context: Context, private val scope: Corouti
                             componentCheckSerial = it.componentCheckSerial + 1) }
                     } else {
                         val result = onlineUpdates.check { phase -> updateState { it.copy(phase = phase) } }
-                        runCatching { AutomaticUpdateSettings(context).succeeded(onlineUpdates.sourceScope, System.currentTimeMillis()) }
                         updateState { it.copy(availableUpdate = result.candidate, latestUpdate = result.latest, notice = result.message,
                             componentCheckSerial = it.componentCheckSerial + 1) }
                     }

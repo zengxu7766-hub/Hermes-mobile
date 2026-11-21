@@ -182,10 +182,27 @@ object HermesUpdater {
         )
     }
 
+    /** 解析 vX.Y.Z 为可比较的三元组；非法返回 null。 */
+    private fun parseVersion(raw: String?): Triple<Int, Int, Int>? {
+        if (raw == null) return null
+        val m = Regex("""^v?(\d{1,5})\.(\d{1,5})\.(\d{1,5})$""").matchEntire(raw.trim()) ?: return null
+        return Triple(m.groupValues[1].toInt(), m.groupValues[2].toInt(), m.groupValues[3].toInt())
+    }
+
+    /** latest 是否严格高于 current（按 major→minor→patch 数值比较）。 */
+    private fun isNewer(latest: Triple<Int, Int, Int>, current: Triple<Int, Int, Int>): Boolean =
+        compareValuesBy(latest, current, { it.first }, { it.second }, { it.third }) > 0
+
     /**
-     * 检查 Hermes 是否有新版本——对齐官方 WebUI 的实现：执行 `hermes update --check`，
-     * 它在 guest 内用本地 git 仓库比对远端 release/分支，输出 "Update available" 或
-     * "Up to date"，不依赖 GitHub Release 打包资产（官方源没有这些资产）。
+     * 检查 Hermes 是否有新版本——只探测最新版本号，不下载任何更新包。
+     *
+     * 做法：在 guest 内对已安装的 hermes-agent git 仓库执行 `git ls-remote --tags`，
+     * 只读取远端 tag 引用（不 fetch、不下载提交对象），筛出稳定语义版本 v0.x.x
+     * （排除 +canary 与 v2026.x.x 日期 tag），取最大者作为最新版本号；
+     * 再读取当前 `hermes --version` 的版本号，做数值比较：
+     *  - 最新 > 当前：提示有新版本
+     *  - 最新 <= 当前（含相等）：提示已是最新版本，不提醒更新
+     * 全流程不执行 `hermes update`（避免任何下载/安装副作用）。
      */
     suspend fun checkUpdate(context: Context): CheckResult = withContext(Dispatchers.IO) {
         val runtime = BootstrapRuntime(context)
@@ -193,24 +210,41 @@ object HermesUpdater {
             export HOME=/root
             export HERMES_HOME=/root/.hermes
             export PATH=/root/.local/bin:/usr/local/bin:/usr/bin:/bin
-            hermes update --check 2>&1
-            echo __CHECK_EXIT=$?
+            AGENT_DIR=/root/.hermes/hermes-agent
+            # 当前版本：hermes --version 形如 'Hermes Agent v0.23.3 (...)'，取第一个 vX.Y.Z
+            CUR=${'$'}(hermes --version 2>/dev/null | grep -oE 'v[0-9]+\.[0-9]+\.[0-9]+' | head -1)
+            echo __CURRENT=${'$'}CUR
+            # 最新稳定版本：只查远端 tag 引用，不下载提交对象；精确匹配 v0.x.x（排除 canary 的 + 与日期 tag）
+            LATEST=${'$'}(cd ${'$'}AGENT_DIR 2>/dev/null && timeout 40 git ls-remote --tags --refs origin 2>/dev/null \
+                | sed 's#.*refs/tags/##' \
+                | grep -E '^v0\.[0-9]+\.[0-9]+${'$'}' \
+                | sort -t. -k2,2n -k3,3n | tail -1)
+            echo __LATEST=${'$'}LATEST
         """.trimIndent()
         val proc = runtime.processBuilder("/bin/bash", "-lc", script).start()
         val output = runCatching { proc.inputStream.bufferedReader().use { it.readText() } }.getOrDefault("")
         if (!proc.waitFor(90, java.util.concurrent.TimeUnit.SECONDS)) proc.destroyForcibly()
-        val available = Regex("Update available|Selected release available", RegexOption.IGNORE_CASE).containsMatchIn(output)
-        val upToDate = Regex("Up to date|No newer release|Already up to date", RegexOption.IGNORE_CASE).containsMatchIn(output)
-        // 从检查输出里解析版本号：优先「Selected release available: vX.Y.Z」/「latest release (vX.Y.Z)」，
-        // 兜底抓任意 vX.Y.Z。target.label 由 Hermes 生成，形如 v0.24.0。
-        val version = Regex("""v(\d{1,5}\.\d{1,5}\.\d{1,5})""")
-            .find(output)?.groupValues?.get(1)
-        val message = when {
-            available -> if (version != null) "Hermes 有新版本 v$version 可用" else "Hermes 有新版本可用"
-            upToDate -> if (version != null) "Hermes 已是最新版本（v$version）" else "Hermes 已是最新版本"
-            output.isBlank() -> "无法获取更新信息，请检查网络后重试"
-            else -> output.lines().filter { it.isNotBlank() }.takeLast(3).joinToString(" ").take(200)
+
+        val currentRaw = Regex("""__CURRENT=(\S+)""").find(output)?.groupValues?.get(1)
+        val latestRaw = Regex("""__LATEST=(\S+)""").find(output)?.groupValues?.get(1)
+        val current = parseVersion(currentRaw)
+        val latest = parseVersion(latestRaw)
+
+        when {
+            latestRaw == null -> CheckResult(false, "无法获取最新版本信息，请检查网络后重试", output.take(4000), null)
+            current == null -> CheckResult(false, "无法读取当前 Hermes 版本", output.take(4000), latestRaw?.removePrefix("v"))
+            isNewer(latest!!, current) -> CheckResult(
+                available = true,
+                message = "Hermes 有新版本 ${latestRaw} 可用（当前 ${currentRaw}）",
+                raw = output.take(4000),
+                version = latestRaw.removePrefix("v"),
+            )
+            else -> CheckResult(
+                available = false,
+                message = "Hermes 已是最新版本（${latestRaw}）",
+                raw = output.take(4000),
+                version = latestRaw.removePrefix("v"),
+            )
         }
-        CheckResult(available, message, output.take(4000), version)
     }
 }

@@ -28,4 +28,42 @@
     <string name="perm_help_detail">普通权限用于文件管理与定位相关功能。位置权限需要在系统设置中授予；完整文件管理权限（Android 11+）需在系统设置中开启“允许管理所有文件”。</string>
     <string name="cfg_channel_title">消息通道配置</string>
     <string name="cfg_save">保存</string>
+    <string name="cfg_saving">保存中…</string>
+    <string name="cfg_saved">已保存，重启网关后生效</string>
+    <string name="cfg_save_failed">保存失败，请重试</string>
+    <string name="cfg_save_env_failed">凭据写入失败，请检查存储权限</string>
+    <string name="cfg_save_enabled_failed">通道开关保存失败，请重试</string>
+    <string name="cfg_save_env_verify_failed">凭据已提交但校验未通过，请重新打开确认</string>
+    <string name="cfg_save_enabled_verify_failed">开关已提交但校验未通过，请重新打开确认</string>
+    <string name="channel_name_qq">QQ</string>
+    <string name="channel_name_wechat">微信</string>
+    <string name="channel_name_feishu">飞书</string>
+    <string name="channel_desc_qq">在 q.qq.com 创建机器人获取 App ID 与 App Secret；凭据保存在 ~/.hermes/.env。</string>
+    <string name="channel_desc_wechat">微信需在终端执行 hermes gateway setup 扫码登录；此处可补充账号 ID 与访问策略，凭据保存在 ~/.hermes/.env。</string>
+    <string name="channel_desc_feishu">在 open.feishu.cn 创建企业自建应用并开启机器人能力；获取 App ID/Secret 后填入，推荐 websocket 模式。</string>
+    <string name="channel_field_app_id">App ID</string>
+    <string name="channel_field_app_secret">App Secret</string>
+    <string name="channel_field_allowed_openid">允许的用户 OpenID</string>
+    <string name="channel_hint_allowed_openid">逗号分隔，留空=开放</string>
+    <string name="channel_field_wx_account">账号 ID（扫码登录后获得）</string>
+    <string name="channel_field_wx_token">Token（扫码登录自动保存，一般留空）</string>
+    <string name="channel_field_wx_base">API 地址（可选）</string>
+    <string name="channel_hint_wx_base">留空使用默认</string>
+    <string name="channel_field_allowed_id">允许的用户 ID</string>
+    <string name="channel_hint_allowed_id">逗号分隔，留空=开放</string>
+    <string name="channel_field_fs_app_id">App ID（cli_ 开头）</string>
+    <string name="channel_field_fs_domain">域名</string>
+    <string name="channel_hint_fs_domain">feishu(国内) / lark(国际)</string>
+    <string name="channel_field_fs_mode">连接模式</string>
+    <string name="channel_hint_fs_mode">websocket(推荐) / webhook</string>
+    <string name="channel_field_fs_allowed">允许的用户 open_id</string>
+    <string name="channel_hint_fs_allowed">逗号分隔，留空=开放</string>
+    <string name="channel_enable">启用 %1$s 机器人</string>
+    <string name="channel_show">显示</string>
+    <string name="channel_hide">隐藏</string>
+    <string name="channel_required_hint">请填写：%1$s</string>
+    <string name="channel_discard_title">放弃修改？</string>
+    <string name="channel_discard_message">当前有未保存的改动，确定放弃吗？</string>
+    <string name="channel_discard">放弃修改</string>
+    <string name="channel_continue_edit">继续编辑</string>
 </resources>

@@ -25,12 +25,8 @@ internal class OfficialReleaseRepository(private val context: Context, private v
     private val cache = File(context.filesDir, "manifests/github-$component.json")
     private val work = File(context.filesDir, "staging/github-$component")
     private val preferences = context.getSharedPreferences("manager", Context.MODE_PRIVATE)
-    val includePreviews get() = preferences.getBoolean("hermes-preview-updates", false)
+    val includePreviews get() = false // 固定官方稳定发布通道
 
-    fun selectPreviews(enabled: Boolean) {
-        check(preferences.edit().putBoolean("hermes-preview-updates", enabled).commit())
-        if (DurableFiles.exists(cache)) DurableFiles.removeRecord(cache)
-    }
     private val client by lazy { providedClient ?: OkHttpClient.Builder().connectTimeout(15, TimeUnit.SECONDS)
         .readTimeout(30, TimeUnit.SECONDS).callTimeout(15, TimeUnit.MINUTES).followRedirects(false).build() }
 

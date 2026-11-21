@@ -15,6 +15,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.compositeOver
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.contentDescription
@@ -172,7 +173,8 @@ internal data class ManagerMenuItem(val title: String, val icon: Int, val subtit
 @Composable internal fun FixedManagerSettings(route: SettingsRoute, state: ManagerState, onNavigate: (SettingsRoute) -> Unit,
     onAction: (SettingAction) -> Unit, onNotice: (String, String) -> Unit,
     backupCount: Int = 0,
-    automaticUpdateEnabled: Boolean = false, updateChannelConfigured: Boolean = BuildConfig.UPDATE_CATALOG_URL.isNotEmpty()) {
+    ) {
+    val context = LocalContext.current
     if (route == SettingsRoute.BACKGROUND || route == SettingsRoute.BACKGROUND_ASSISTANCE) {
         Column(Modifier.fillMaxSize().semantics { contentDescription = AppText.get(R.string.ui_settings_content) },
             verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -197,18 +199,24 @@ internal data class ManagerMenuItem(val title: String, val icon: Int, val subtit
             action(AppText.get(R.string.permissions_title), R.drawable.ic_settings, AppText.get(R.string.permissions_subtitle), action = SettingAction.PERMISSIONS),
             action(AppText.get(R.string.language_title), R.drawable.ic_settings, AppText.get(R.string.language_subtitle), action = SettingAction.LANGUAGE),
             destination(AppText.get(R.string.ui_about), R.drawable.ic_info, AppText.get(R.string.ui_updates_app_version_and_licenses), SettingsRoute.ABOUT))
-        SettingsRoute.PROGRAMS -> listOf(
+        SettingsRoute.PROGRAMS -> {
+            // 「查看待安装更新」副标题随最近一次检查结果三态显示：未检查 / 有更新（带版本号）/ 无更新。
+            val savedCheck = HermesUpdater.loadCheckResult(context)
+            val pendingSubtitle = when {
+                savedCheck.at == 0L -> AppText.get(R.string.upstream_update_not_checked)
+                savedCheck.available -> {
+                    val version = savedCheck.version
+                    if (version.isNullOrBlank()) AppText.get(R.string.upstream_pending_update)
+                    else AppText.get(R.string.upstream_pending_update_versioned, version)
+                }
+                else -> AppText.get(R.string.upstream_no_update)
+            }
+            listOf(
             action(AppText.get(R.string.ui_check_hermes_updates), R.drawable.ic_update, AppText.get(R.string.upstream_check_hint), ready, SettingAction.CHECK_UPDATE),
-            action(AppText.get(R.string.ui_view_prepared_update), R.drawable.ic_update, AppText.get(R.string.upstream_check_hint), ready, SettingAction.APPLY_UPDATE),
+            action(AppText.get(R.string.ui_view_prepared_update), R.drawable.ic_update, pendingSubtitle, ready, SettingAction.APPLY_UPDATE),
             action(AppText.get(R.string.ui_roll_back_hermes), R.drawable.ic_restart, state.rollback?.let { AppText.get(R.string.ui_restore_version, it.version) } ?: AppText.get(R.string.ui_no_program_rollback_available), state.rollback != null && !state.busy, SettingAction.ROLLBACK),
-            action(AppText.get(R.string.ui_automatic_update_checks), R.drawable.ic_settings, when {
-                !updateChannelConfigured -> AppText.get(R.string.ui_no_online_update_channel_configured)
-                automaticUpdateEnabled -> AppText.get(R.string.ui_on_check_daily_when_opening_the_app)
-                else -> AppText.get(R.string.ui_off_tap_to_configure)
-            }, action = SettingAction.AUTOMATIC_UPDATES),
-            action(AppText.get(R.string.upstream_channel_title), R.drawable.ic_settings,
-                AppText.get(if (state.previewUpdates) R.string.upstream_preview_channel else R.string.upstream_channel),
-                !state.busy && BuildConfig.UPDATE_CATALOG_URL == "https://api.github.com/repos/NousResearch/hermes-agent/releases/latest", SettingAction.UPDATE_CHANNEL))
+            )
+        }
         SettingsRoute.ENVIRONMENT -> listOf(
             action(AppText.get(R.string.ui_environment_check_and_repair), R.drawable.ic_settings, AppText.get(R.string.ui_distinguish_runtime_issues_from_webui_configuration_issues), !state.busy, SettingAction.ENVIRONMENT_CHECK),
             action(AppText.get(R.string.ui_upgrade_bundled_runtime), R.drawable.ic_update, state.runtimeUpdate?.name ?: AppText.get(R.string.ui_runtime_matches_the_bundled_resources), state.runtimeUpdate != null && !state.busy, SettingAction.APPLY_RUNTIME),

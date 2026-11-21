@@ -28,4 +28,42 @@
     <string name="perm_help_detail">Normal permissions are used for file management and location features. Grant location permission in system settings; on Android 11+ enable "Allow access to all files" for full file management.</string>
     <string name="cfg_channel_title">Messaging Channel</string>
     <string name="cfg_save">Save</string>
+    <string name="cfg_saving">Saving…</string>
+    <string name="cfg_saved">Saved. Restart the gateway to apply.</string>
+    <string name="cfg_save_failed">Save failed. Please retry.</string>
+    <string name="cfg_save_env_failed">Failed to write credentials. Check storage permission.</string>
+    <string name="cfg_save_enabled_failed">Failed to save the channel switch. Please retry.</string>
+    <string name="cfg_save_env_verify_failed">Credentials submitted but verification failed. Reopen to confirm.</string>
+    <string name="cfg_save_enabled_verify_failed">Switch submitted but verification failed. Reopen to confirm.</string>
+    <string name="channel_name_qq">QQ</string>
+    <string name="channel_name_wechat">WeChat</string>
+    <string name="channel_name_feishu">Feishu</string>
+    <string name="channel_desc_qq">Create a bot at q.qq.com to get App ID and App Secret; credentials are stored in ~/.hermes/.env.</string>
+    <string name="channel_desc_wechat">Run "hermes gateway setup" in a terminal to scan and log in; you can fill in the account ID and access policy here. Credentials are stored in ~/.hermes/.env.</string>
+    <string name="channel_desc_feishu">Create an enterprise app at open.feishu.cn and enable the bot; fill in the App ID/Secret. Websocket mode is recommended.</string>
+    <string name="channel_field_app_id">App ID</string>
+    <string name="channel_field_app_secret">App Secret</string>
+    <string name="channel_field_allowed_openid">Allowed user OpenIDs</string>
+    <string name="channel_hint_allowed_openid">Comma-separated; empty = open</string>
+    <string name="channel_field_wx_account">Account ID (from QR login)</string>
+    <string name="channel_field_wx_token">Token (saved by QR login, usually empty)</string>
+    <string name="channel_field_wx_base">API base URL (optional)</string>
+    <string name="channel_hint_wx_base">Empty = default</string>
+    <string name="channel_field_allowed_id">Allowed user IDs</string>
+    <string name="channel_hint_allowed_id">Comma-separated; empty = open</string>
+    <string name="channel_field_fs_app_id">App ID (starts with cli_)</string>
+    <string name="channel_field_fs_domain">Domain</string>
+    <string name="channel_hint_fs_domain">feishu (CN) / lark (global)</string>
+    <string name="channel_field_fs_mode">Connection mode</string>
+    <string name="channel_hint_fs_mode">websocket (recommended) / webhook</string>
+    <string name="channel_field_fs_allowed">Allowed user open_ids</string>
+    <string name="channel_hint_fs_allowed">Comma-separated; empty = open</string>
+    <string name="channel_enable">Enable %1$s bot</string>
+    <string name="channel_show">Show</string>
+    <string name="channel_hide">Hide</string>
+    <string name="channel_required_hint">Please fill in: %1$s</string>
+    <string name="channel_discard_title">Discard changes?</string>
+    <string name="channel_discard_message">You have unsaved changes. Discard them?</string>
+    <string name="channel_discard">Discard</string>
+    <string name="channel_continue_edit">Keep editing</string>
 </resources>

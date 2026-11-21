@@ -15,9 +15,6 @@ import io.hermes.android.core.ServiceId
 import kotlinx.coroutines.*
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.flow.map
-import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.update
 import java.util.UUID
 import java.util.concurrent.ConcurrentHashMap
@@ -84,11 +81,9 @@ class RuntimeService : Service() {
                     (state.storageSpace.warning?.let { " · ${state.storageSpace.pressure.title}" } ?: "")))
             }
         }
-        scope.launch {
-            TerminalStore.state.map { it.running }.distinctUntilChanged().drop(1).collect { running ->
-                if (!running && operations.isEmpty() && !RuntimeStore.state.value.busy && idle()) stopSelf()
-            }
-        }
+        // RuntimeService 是常驻前台服务：App 进程存活期间通知栏始终显示，
+        // 不再因「所有服务都停了」而 stopSelf——否则关掉 SSH/终端后通知会消失，
+        // 且划掉前台窗口后没有常驻服务维持网关。服务只随 App 进程结束而结束。
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
@@ -96,7 +91,6 @@ class RuntimeService : Service() {
         val id = intent?.getStringExtra("serviceId")?.let { raw -> ServiceId.entries.firstOrNull { it.name == raw } }
         // A notification or shortcut saved by an older APK must never control another service.
         if (intent?.getStringExtra("serviceId") != null && id == null) {
-            if (operations.isEmpty() && idle()) stopSelf(startId)
             return START_NOT_STICKY
         }
         val requestId = RuntimeStore.beginRequest(intent?.getStringExtra("requestId") ?: UUID.randomUUID().toString())
@@ -107,7 +101,6 @@ class RuntimeService : Service() {
             if (!edit.commit()) {
                 RuntimeStore.state.update { it.copy(error = AppText.get(R.string.ui_unable_to_save_stop_preferences)) }
                 RuntimeStore.endRequest(requestId)
-                if (operations.isEmpty() && idle()) stopSelf(startId)
                 return START_STICKY
             }
         }
@@ -126,7 +119,6 @@ class RuntimeService : Service() {
                 intent?.getIntExtra("backupSelectionMask", 1) ?: 1, intent?.getStringExtra("logCategory"))
             intent?.removeExtra("sshPassword")
             RuntimeStore.state.update { it.copy(completedOperation = requestId) }
-            if (idle() && RuntimeStore.state.value.pendingRequests.size <= 1) stopSelf(startId)
         }
         operations[operation] = Operation(action, id)
         operation.invokeOnCompletion {
@@ -139,9 +131,6 @@ class RuntimeService : Service() {
     }
 
     override fun onBind(intent: Intent?): IBinder? = null
-
-    private fun idle() = RuntimeStore.state.value.services.values.none { it.desiredRunning } &&
-        !SshStore.state.value.running && !CpolarStore.state.value.running && !TerminalStore.state.value.running
 
     override fun onDestroy() {
         lifecycleEvent("destroyed")
