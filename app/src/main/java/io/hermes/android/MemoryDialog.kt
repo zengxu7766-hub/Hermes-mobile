@@ -15,6 +15,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.input.ImeAction
@@ -72,7 +73,9 @@ private data class MemoryDocState(
     }
 
     fun updateDoc(index: Int, block: MemoryDocState.() -> Unit) {
-        docs = docs.mapIndexed { i, d -> if (i == index) d.apply(block) else d }
+        // copy() 生成新实例再 apply：mutableStateOf(List) 用结构相等判定，
+        // 直接 apply 改同一对象引用不会触发重组，编辑框会卡住不刷新。
+        docs = docs.mapIndexed { i, d -> if (i == index) d.copy().apply(block) else d }
     }
 
     fun save() {
