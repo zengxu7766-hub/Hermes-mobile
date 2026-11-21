@@ -36,10 +36,10 @@ internal enum class SettingsRoute(private val titleResource: Int) {
 internal enum class ServiceRoute(private val titleResource: Int) { STATUS(R.string.ui_overview), CONNECTION(R.string.ui_connection_eebb5), CREDENTIALS(R.string.ui_credentials), LOGS(R.string.ui_logs_894b8), LAN(R.string.ui_connection_eebb5) ;
     val title: String get() = AppText.get(titleResource)
 }
-internal enum class SettingAction { VERSIONS, CHECK_UPDATE, UPDATE_CHANNEL, CHECK_APP_UPDATE, ONLINE_UPDATE, APPLY_UPDATE, ROLLBACK,
+internal enum class SettingAction { VERSIONS, CHECK_UPDATE, CHECK_APP_UPDATE, ONLINE_UPDATE, APPLY_UPDATE, ROLLBACK,
     APPLY_RUNTIME, ROLLBACK_RUNTIME, CREATE_BACKUP, BACKUPS, EXPORT_PORTABLE, IMPORT_PORTABLE,
     LOGS, RUNTIME_LOGS, CLEAR_LOGS, DIAGNOSTICS, EXTENSIONS, APP_SETTINGS, BATTERY, LICENSES,
-    NOTIFICATIONS, UNRESTRICTED, AUTOSTART, TASK_LOCK, BACKGROUND_HELP, AUTOMATIC_UPDATES, ENVIRONMENT_CHECK, STORAGE_USAGE, DATA_RETENTION, LANGUAGE, PERMISSIONS }
+    NOTIFICATIONS, UNRESTRICTED, AUTOSTART, TASK_LOCK, BACKGROUND_HELP, ENVIRONMENT_CHECK, STORAGE_USAGE, DATA_RETENTION, LANGUAGE, PERMISSIONS }
 internal enum class ActionTone { PRIMARY, ACCENT, START, STOP, RESTART, NEUTRAL }
 
 internal fun ManagerState.canStop(id: ServiceId? = null): Boolean = busy ||

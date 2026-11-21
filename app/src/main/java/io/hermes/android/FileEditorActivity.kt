@@ -19,6 +19,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
@@ -259,8 +260,11 @@ private fun FileEditorScreen(path: String, name: String, onClose: () -> Unit) {
             putExtra(Intent.EXTRA_SUBJECT, name)
             putExtra(Intent.EXTRA_TEXT, textField.text)
         }
-        runCatching { context.startActivity(Intent.createChooser(send, AppText.get(R.string.filemgr_export))) }
-            .onFailure { toast = AppText.get(R.string.filemgr_export_failed) }
+        try {
+            context.startActivity(Intent.createChooser(send, AppText.get(R.string.filemgr_export)))
+        } catch (_: Exception) {
+            toast = AppText.get(R.string.filemgr_export_failed)
+        }
     }
 
     // toast 自动消失
