@@ -54,7 +54,6 @@ data class OperationProblem(
             action == "rollback" -> R.string.ui_roll_back_hermes
             action.contains("update") || action.contains("runtime") -> R.string.ui_check_for_updates
             action.startsWith("cpolar-") -> R.string.cpolar_name
-            action.startsWith("harness-") -> R.string.harness_name
             action.startsWith("ssh-") -> R.string.problem_ssh
             action == "check-environment" -> R.string.ui_environment_check_and_repair
             else -> R.string.problem_current_operation

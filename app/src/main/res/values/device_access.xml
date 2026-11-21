@@ -34,27 +34,4 @@
     <string name="device_share_exported">已导出文件</string>
     <string name="device_share_failed">文件传输失败，请检查可用空间和文件权限</string>
     <string name="device_share_empty">共享目录中还没有可导出的文件</string>
-    <string name="harness_stage_verify">校验下载文件</string>
-    <string name="harness_stage_extract">解压运行环境</string>
-    <string name="harness_stage_system">准备系统依赖</string>
-    <string name="harness_stage_packages">安装程序依赖</string>
-    <string name="harness_stage_check">验证安装结果</string>
-    <string name="harness_stage_finished">安装完成</string>
-    <string name="harness_step">阶段 %1$d / 6 · 已用时 %2$s</string>
-    <string name="harness_stage_time">本阶段 %1$s · 最近输出 %2$d 秒前</string>
-    <string name="harness_dependency_hint">首次安装可能需要几分钟，编译依赖时会更久。这里显示实际阶段与活动，无法准确估计剩余时间。</string>
-    <string name="harness_activity_fetch">正在获取依赖 · 已完成 %1$d 次请求</string>
-    <string name="harness_activity_compile">正在编译依赖</string>
-    <string name="harness_activity_working">正在处理依赖</string>
-    <string name="harness_activity_waiting">正在等待安装程序输出</string>
-    <string name="harness_extract_entries">已解压 %1$d / %2$d 个条目</string>
-    <string name="harness_network_title">访问地址</string>
-    <string name="harness_lan">允许局域网访问</string>
-    <string name="harness_lan_detail">绑定当前 Wi-Fi 地址；切换后将重启 Harness。同一网络通过带凭据的链接访问。</string>
-    <string name="harness_lan_confirm">局域网中的设备拿到访问链接后，可以操作 Harness 工作区。请只在可信网络中开启；切换将重启 Harness。</string>
-    <string name="harness_no_lan">尚未连接可用的 Wi-Fi 或以太网</string>
-    <string name="harness_copy_link">复制访问链接</string>
-    <string name="harness_link_copied">已复制含登录凭据的访问链接，请勿公开分享</string>
-    <string name="harness_local_only">当前仅本机可访问</string>
-    <string name="harness_wifi_ip">当前局域网 IP：%1$s</string>
 </resources>

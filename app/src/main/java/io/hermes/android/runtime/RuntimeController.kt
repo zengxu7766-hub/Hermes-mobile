@@ -65,7 +65,7 @@ data class ManagerState(
 }
 
 enum class LogCategory(private val labelResource: Int) {
-    MANAGER(R.string.ui_manager_7ad33), RUNTIME(R.string.ui_runtime), HERMES(R.string.component_hermes), CPOLAR(R.string.cpolar_name), HARNESS(R.string.harness_name)
+    MANAGER(R.string.ui_manager_7ad33), RUNTIME(R.string.ui_runtime), HERMES(R.string.component_hermes), CPOLAR(R.string.cpolar_name)
 ;
     val label: String get() = AppText.get(labelResource)
 }
@@ -137,7 +137,6 @@ object RuntimeStore {
             ssh.ensureDefault()
             SshStore.state.update { state -> state.copy(configuration = ssh.configuration(), desired = ssh.desired()) }
         }.onFailure { SshStore.state.update { it.copy(error = AppText.get(R.string.ui_ssh_extension_settings_are_unavailable_configure_ssh_again_or)) } }
-        runCatching { HarnessRepository(context).refresh() }.onFailure { HarnessStore.state.update { it.copy(error = AppText.get(R.string.harness_failed)) } }
         state.update { it.copy(environmentInstalled = installed, componentsReady = ready, hermesConfigured = hermesConfigured,
             services = it.services.mapValues { (id, status) -> if (owner == null) status.copy(history = histories.getValue(id)) else status },
             versions = inspection?.components.orEmpty(), versionNotice = inspection?.notice, versionsCheckedAtMillis = inspection?.checkedAtMillis,
@@ -166,12 +165,9 @@ class RuntimeController(private val context: Context, private val scope: Corouti
     private val runtime = BootstrapRuntime(context)
     private val ssh = SshEngine(context)
     private val terminal = TerminalEngine(context, scope)
-    private val tasks = UserTaskEngine(context, scope)
     private val sshRepository = SshRepository(context)
     private val cpolar = CpolarEngine(context, scope)
     private val cpolarRepository = CpolarRepository(context)
-    private val harness = HarnessEngine(context,scope)
-    private val harnessRepository = HarnessRepository(context)
     private val configuration = RuntimeConfiguration(context)
     private val activeConnections = ConcurrentHashMap<ServiceId, WebUiConnection>()
     private val commands get() = RuntimeStore.operationLock
@@ -316,7 +312,7 @@ class RuntimeController(private val context: Context, private val scope: Corouti
                         backupLimitCount: Int = 0, backupLimitMiB: Int = 0,
                         sshPort: Int = 8022, sshLan: Boolean = false, sshPassword: String? = null,
                         terminalSessionId: Long? = null, backupSelectionMask: Int = 1, logCategory: String? = null,
-                        taskId: String? = null, taskName: String? = null, taskDirectory: String? = null, taskCommand: String? = null) = commands.withLock {
+                        ) = commands.withLock {
         val diagnosticSnapshot = RuntimeStore.state.value
         var resumeSsh = false
         val readOnlyCheck = action in setOf("export-diagnostics", "share-diagnostics", "check-environment")
@@ -324,8 +320,6 @@ class RuntimeController(private val context: Context, private val scope: Corouti
             problem = if (readOnlyCheck) diagnosticSnapshot.currentProblem() else null, notice = null) }
         if (action.startsWith("ssh-")) SshStore.state.update { it.copy(busy = true, error = null) }
         if (action.startsWith("cpolar-")) CpolarStore.state.update { it.copy(busy = true, error = null) }
-        if (action.startsWith("harness-")) HarnessStore.state.update { it.copy(busy = true,error = null,downloaded = 0,total = 0, installation = null) }
-        if (action.startsWith("task-")) UserTaskStore.state.update { it.copy(busy = true, error = null) }
         event(AppText.get(R.string.ui_start_1ae95, action, id?.label.orEmpty()))
         try {
             if (action == "check-environment") {
@@ -395,25 +389,6 @@ class RuntimeController(private val context: Context, private val scope: Corouti
                         CpolarStore.state.update { state -> state.copy(error = AppText.get(R.string.cpolar_start_error)) }
                     }
                 }
-                "harness-install" -> {
-                    harness.stop()
-                    harnessRepository.install { phase -> updateState { it.copy(phase = phase) } }
-                    updateState { it.copy(phase = AppText.get(R.string.harness_starting)) }
-                    harness.start(); harnessRepository.setDesired(true); harnessRepository.refresh()
-                }
-                "harness-start" -> {
-                    updateState { it.copy(phase = AppText.get(R.string.harness_starting)) }
-                    harness.start(); harnessRepository.setDesired(true); harnessRepository.refresh()
-                }
-                "harness-stop" -> { harnessRepository.setDesired(false); harness.stop(); harnessRepository.refresh() }
-                "harness-uninstall" -> { harness.stop(); harnessRepository.uninstall() }
-                "harness-lan-enable", "harness-lan-disable" -> {
-                    val lan = action == "harness-lan-enable"
-                    checkLocalized(!lan || LanAccess.addresses(context).isNotEmpty()) { AppText.get(R.string.harness_no_lan) }
-                    val resume = HarnessStore.state.value.active
-                    harness.stop(); harnessRepository.setLan(lan)
-                    if (resume) harness.start()
-                }
                 "cpolar-install" -> {
                     cpolarRepository.install { phase -> updateState { it.copy(phase = phase) } }
                     cpolar.start()
@@ -436,13 +411,6 @@ class RuntimeController(private val context: Context, private val scope: Corouti
                     cpolar.refresh()
                 }
                 "reset-webui-password" -> resetWebUiPassword(requireNotNull(id))
-                "task-save" -> tasks.save(taskId, taskName.orEmpty(), taskDirectory.orEmpty(), taskCommand.orEmpty())
-                "task-start" -> tasks.start(requireNotNull(taskId))
-                "task-stop" -> tasks.stop(requireNotNull(taskId))
-                "task-restart" -> { tasks.stop(requireNotNull(taskId)); tasks.start(taskId) }
-                "task-delete" -> tasks.delete(requireNotNull(taskId))
-                "task-clear-log" -> tasks.clearLog(requireNotNull(taskId))
-                "task-stop-all" -> tasks.stopAll()
                 "terminal-new" -> terminal.start(newSession = true)
                 "terminal-start" -> terminal.start(terminalSessionId ?: TerminalStore.state.value.selectedId)
                 "terminal-restart" -> {
@@ -628,10 +596,8 @@ class RuntimeController(private val context: Context, private val scope: Corouti
             if (action in setOf("check-update", "download-update", "update-online"))
                 event(UpdateNetworkDiagnostics.record(action, failure))
             val message = if (action.startsWith("cpolar-")) failure.userFacingMessage() ?: AppText.get(R.string.cpolar_operation_error)
-            else if (action.startsWith("harness-")) failure.userFacingMessage() ?: AppText.get(R.string.harness_failed)
             else if (action.startsWith("ssh-")) failure.userFacingMessage()
                 ?: AppText.get(R.string.ui_ssh_operation_failed_check_the_port_runtime_and_free)
-            else if (action.startsWith("task-")) failure.userFacingMessage() ?: AppText.get(R.string.tasks_operation_failed)
             else if (action == "repair-environment") failure.userFacingMessage() ?: if (failure is java.io.IOException)
                 UpdateNetworkDiagnostics.message(failure) ?: AppText.get(R.string.repair_resource_failed) else AppText.get(R.string.repair_resource_failed)
             else if (action in setOf("export-diagnostics", "share-diagnostics")) AppText.get(R.string.ui_diagnostic_export_failed_check_free_space_or_choose_another)
@@ -651,9 +617,7 @@ class RuntimeController(private val context: Context, private val scope: Corouti
             event(AppText.get(R.string.ui_operation_failed_6846d, SecretRedactor.redact(message)))
             if (action.startsWith("ssh-")) SshStore.state.update { it.copy(error = message) }
             if (action.startsWith("cpolar-")) CpolarStore.state.update { it.copy(error = message) }
-            if (action.startsWith("harness-")) HarnessStore.state.update { it.copy(error = message) }
             if (action.startsWith("terminal-")) TerminalStore.state.update { it.copy(error = message) }
-            if (action.startsWith("task-")) UserTaskStore.state.update { it.copy(error = message) }
             val problem = (failure as? OperationProblemException)?.problem
                 ?: OperationProblem.failed(action, RuntimeStore.state.value.phase, message)
             event("operation-problem " + SecretRedactor.redact(problem.json().toString()))
@@ -675,11 +639,6 @@ class RuntimeController(private val context: Context, private val scope: Corouti
                 }
                 if (action.startsWith("ssh-")) SshStore.state.update { it.copy(busy = false) }
                 if (action.startsWith("cpolar-")) CpolarStore.state.update { it.copy(busy = false) }
-                if ((resumeSsh || action == "reconcile") && !backups.hasPendingRestore && !updates.hasPendingUpdate && !images.hasPendingUpdate && !environmentRepairs.hasPendingRepair && harnessRepository.desired()) {
-                    runCatching { harness.start() }.onFailure { HarnessStore.state.update { it.copy(error = AppText.get(R.string.harness_failed)) } }
-                }
-                if (action.startsWith("harness-")) { harnessRepository.refresh(); HarnessStore.state.update { it.copy(busy = false) } }
-                if (action.startsWith("task-")) UserTaskStore.state.update { it.copy(busy = false) }
                 if (!readOnlyCheck) {
                     if (!backups.hasPendingRestore && !updates.hasPendingUpdate && !images.hasPendingUpdate && !environmentRepairs.hasPendingRepair) retainLogs()
                     RuntimeStore.refreshInstallation(context)
@@ -692,10 +651,8 @@ class RuntimeController(private val context: Context, private val scope: Corouti
 
     private suspend fun pauseExternalServices() {
         terminal.stop(if (TerminalStore.state.value.running) AppText.get(R.string.terminal_maintenance_closed) else null)
-        tasks.stopAll(AppText.get(R.string.tasks_maintenance_stopped))
         ssh.stop(paused = sshRepository.desired())
         cpolar.stop(paused = cpolarRepository.desired())
-        harness.stop()
 
     }
 
@@ -851,7 +808,6 @@ class RuntimeController(private val context: Context, private val scope: Corouti
                     runCatching { resumeAfterMaintenance(wanted) }.onFailure { event(AppText.get(R.string.repair_service_resume_failed)) }
                     if (sshRepository.desired()) runCatching { ssh.start() }
                     if (cpolarRepository.desired()) runCatching { cpolar.start() }
-                    if (HarnessStore.state.value.installed && harnessRepository.desired()) runCatching { harness.start() }
                 }
                 updateState { it.copy(maintenance = MaintenanceState.IDLE) }
             }
@@ -1052,9 +1008,7 @@ class RuntimeController(private val context: Context, private val scope: Corouti
 
     suspend fun close() = commands.withLock {
         terminal.close()
-        tasks.stopAll(AppText.get(R.string.tasks_service_stopped))
         cpolar.close()
-        harness.close()
 
         ssh.stop()
         supervisors.values.toList().reversed().forEach { it.close() }

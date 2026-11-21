@@ -61,8 +61,6 @@
             <intent-filter><action android:name="android.accessibilityservice.AccessibilityService" /></intent-filter>
             <meta-data android:name="android.accessibilityservice" android:resource="@xml/device_accessibility" />
         </service>
-        <activity android:name=".WebsiteBrowserActivity" android:exported="false" />
-        <activity android:name=".HarnessActivity" android:exported="false" />
         <activity android:name=".MessagePlatformActivity" android:exported="false" android:windowSoftInputMode="adjustResize" />
         <provider android:name="rikka.shizuku.ShizukuProvider"
             android:authorities="${applicationId}.shizuku" android:exported="true"

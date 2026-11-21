@@ -58,8 +58,6 @@ class RuntimeService : Service() {
                 .combine(SshStore.state) { (state, network), ssh -> Triple(state, network, ssh) }
                 .combine(CpolarStore.state) { current, _ -> current }
                 .combine(TerminalStore.state) { current, _ -> current }
-                .combine(UserTaskStore.state) { current, _ -> current }
-                .combine(HarnessStore.state) { current, _ -> current }
                 .combine(AppText.languageChanged) { current, _ -> current }
                 .collectLatest { (state, network, ssh) ->
                 val detail = if (state.busy) state.phase else state.services.values
@@ -82,20 +80,13 @@ class RuntimeService : Service() {
                 getSystemService(NotificationManager::class.java).notify(NOTIFICATION_ID, notification("${network.title} · $detail" +
                     (if (ssh.running) AppText.get(R.string.ui_ssh_running) else "") +
                     (if (CpolarStore.state.value.running) " · cpolar" else "") +
-                    (if (HarnessStore.state.value.active) " · External Agent" else "") +
                     (if (TerminalStore.state.value.running) " · ${AppText.get(R.string.terminal_running_count, TerminalStore.state.value.runningCount)}" else "") +
-                    (if (UserTaskStore.state.value.active) " · ${AppText.get(R.string.tasks_notification, UserTaskStore.state.value.runningCount)}" else "") +
                     (state.storageSpace.warning?.let { " · ${state.storageSpace.pressure.title}" } ?: "")))
             }
         }
         scope.launch {
             TerminalStore.state.map { it.running }.distinctUntilChanged().drop(1).collect { running ->
                 if (!running && operations.isEmpty() && !RuntimeStore.state.value.busy && idle()) stopSelf()
-            }
-        }
-        scope.launch {
-            UserTaskStore.state.map { it.active }.distinctUntilChanged().drop(1).collect { active ->
-                if (!active && operations.isEmpty() && !RuntimeStore.state.value.busy && idle()) stopSelf()
             }
         }
     }
@@ -153,8 +144,7 @@ class RuntimeService : Service() {
     override fun onBind(intent: Intent?): IBinder? = null
 
     private fun idle() = RuntimeStore.state.value.services.values.none { it.desiredRunning } &&
-        !SshStore.state.value.running && !CpolarStore.state.value.running && !TerminalStore.state.value.running &&
-        !HarnessStore.state.value.active && !UserTaskStore.state.value.active
+        !SshStore.state.value.running && !CpolarStore.state.value.running && !TerminalStore.state.value.running
 
     override fun onDestroy() {
         lifecycleEvent("destroyed")
@@ -185,8 +175,6 @@ class RuntimeService : Service() {
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
         val stopTerminal = PendingIntent.getService(this, 4, Intent(this, RuntimeService::class.java).putExtra("operation", "terminal-stop-all"),
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
-        val stopTasks = PendingIntent.getService(this, 6, Intent(this, RuntimeService::class.java).putExtra("operation", "task-stop-all"),
-            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
         return Notification.Builder(this, CHANNEL).setSmallIcon(R.drawable.ic_notification)
             .setColor(Color.rgb(56, 103, 255))
             .setContentTitle(AppText.get(R.string.ui_hermes_manager)).setContentText(detail).setContentIntent(open)
@@ -196,7 +184,6 @@ class RuntimeService : Service() {
                 if (RuntimeStore.state.value.services.getValue(ServiceId.HERMES).desiredRunning)
                     addAction(Notification.Action.Builder(null, AppText.get(R.string.platform_stop_hermes), stop).build())
                 if (TerminalStore.state.value.running) addAction(Notification.Action.Builder(null, AppText.get(R.string.terminal_end_all), stopTerminal).build())
-                if (UserTaskStore.state.value.active) addAction(Notification.Action.Builder(null, AppText.get(R.string.tasks_stop_all), stopTasks).build())
                 if (SshStore.state.value.running) addAction(Notification.Action.Builder(null, AppText.get(R.string.ui_stop_ssh), stopSsh).build())
                 if (CpolarStore.state.value.running) addAction(Notification.Action.Builder(null, AppText.get(R.string.cpolar_stop), stopCpolar).build())
             }.build()

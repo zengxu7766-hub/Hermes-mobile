@@ -34,27 +34,4 @@ Uses a private local socket, with no LAN listener. Turn it off here or in the no
     <string name="device_share_exported">File exported</string>
     <string name="device_share_failed">Transfer failed. Check free space and file permissions.</string>
     <string name="device_share_empty">No files available to export</string>
-    <string name="harness_stage_verify">Verifying download</string>
-    <string name="harness_stage_extract">Extracting runtime</string>
-    <string name="harness_stage_system">Preparing system dependencies</string>
-    <string name="harness_stage_packages">Installing program dependencies</string>
-    <string name="harness_stage_check">Verifying installation</string>
-    <string name="harness_stage_finished">Installation complete</string>
-    <string name="harness_step">Stage %1$d / 6 · Elapsed %2$s</string>
-    <string name="harness_stage_time">Stage time %1$s · Last output %2$d seconds ago</string>
-    <string name="harness_dependency_hint">The first installation can take several minutes, especially when compiling dependencies. Actual stages and activity are shown; remaining time cannot be predicted reliably.</string>
-    <string name="harness_activity_fetch">Fetching dependencies · %1$d requests completed</string>
-    <string name="harness_activity_compile">Compiling dependencies</string>
-    <string name="harness_activity_working">Processing dependencies</string>
-    <string name="harness_activity_waiting">Waiting for installer output</string>
-    <string name="harness_extract_entries">Extracted %1$d / %2$d entries</string>
-    <string name="harness_network_title">Access addresses</string>
-    <string name="harness_lan">Allow LAN access</string>
-    <string name="harness_lan_detail">Bind the current Wi-Fi address. Changing this restarts Harness. Use the authenticated link from the same network.</string>
-    <string name="harness_lan_confirm">Devices with the link can operate the Harness workspace. Enable only on a trusted network. Harness will restart.</string>
-    <string name="harness_no_lan">No available Wi-Fi or Ethernet connection</string>
-    <string name="harness_copy_link">Copy access link</string>
-    <string name="harness_link_copied">Copied a link containing login credentials. Keep it private.</string>
-    <string name="harness_local_only">Accessible only on this device</string>
-    <string name="harness_wifi_ip">Current LAN IP: %1$s</string>
 </resources>
