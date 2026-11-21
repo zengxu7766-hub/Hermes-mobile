@@ -54,7 +54,7 @@ object OfficialBackup {
     /** 创建完整备份。返回输出信息（含产物文件名）。 */
     suspend fun create(context: Context): Pair<Boolean, String> {
         val (code, out) = run(context, "cd /root && hermes backup 2>&1", 300)
-        return code == 0 to out.takeLast(2000)
+        return (code == 0) to out.takeLast(2000)
     }
 
     /** 删除一个官方备份 zip（按文件名，防路径穿越；通过 guest 命令）。 */
@@ -70,6 +70,6 @@ object OfficialBackup {
         val name = File(path).name
         if (!name.matches(Regex("hermes-backup-[A-Za-z0-9._-]+\\.zip"))) return false to "Invalid backup file"
         val (code, out) = run(context, "hermes import --force '$path' 2>&1", 600)
-        return code == 0 to out.takeLast(2000)
+        return (code == 0) to out.takeLast(2000)
     }
 }
