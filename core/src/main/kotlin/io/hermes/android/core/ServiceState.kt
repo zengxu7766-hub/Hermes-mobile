@@ -5,8 +5,6 @@ enum class ServiceId(val label: String, val defaultPort: Int) {
 }
 enum class ProcessState { STOPPED, STARTING, RUNNING, STOPPING, CRASHED }
 enum class HealthState { UNKNOWN, WAITING, AVAILABLE, RECHECKING, UNRESPONSIVE, DISABLED }
-enum class QqState { UNKNOWN, LOGGED_OUT, ONLINE, OFFLINE, VERIFICATION_REQUIRED }
-enum class OneBotState { UNKNOWN, UNCONFIGURED, CONNECTING, CONNECTED, DISCONNECTED }
 enum class MaintenanceState { IDLE, INSTALLING, BACKING_UP, UPDATING, RESTORING }
 
 /** Stable status identity; UI layers supply translations. */
@@ -19,16 +17,7 @@ enum class ServiceSummary(val defaultText: String) {
     RECHECKING("后台复查中"),
     UNRESPONSIVE("后台无响应"),
     WAITING("等待后台就绪"),
-    AVAILABLE("后台可访问"),
-    QQ_LOGIN("QQ 需要登录"),
-    QQ_VERIFY("QQ 需要验证"),
-    QQ_OFFLINE("QQ 已离线"),
-    QQ_UNKNOWN("QQ 状态待确认"),
-    ONEBOT_CONFIG("等待配置 OneBot"),
-    CONNECTED("QQ 在线，OneBot 已连接"),
-    ONEBOT_OFFLINE("OneBot 已断开"),
-    ONEBOT_CONNECTING("OneBot 连接中"),
-    ONEBOT_UNKNOWN("OneBot 状态待确认");
+    AVAILABLE("后台可访问");
 }
 
 data class ServiceStatus(
@@ -36,8 +25,6 @@ data class ServiceStatus(
     val desiredRunning: Boolean = false,
     val process: ProcessState = ProcessState.STOPPED,
     val health: HealthState = HealthState.UNKNOWN,
-    val qq: QqState = QqState.UNKNOWN,
-    val oneBot: OneBotState = OneBotState.UNKNOWN,
     val checkedAtMillis: Long? = null,
     val detail: String = "",
     val processGeneration: Long = 0,
@@ -60,23 +47,13 @@ data class ServiceStatus(
         health == HealthState.RECHECKING -> ServiceSummary.RECHECKING
         health == HealthState.UNRESPONSIVE -> ServiceSummary.UNRESPONSIVE
         health != HealthState.AVAILABLE -> ServiceSummary.WAITING
-        id == ServiceId.HERMES -> ServiceSummary.AVAILABLE
-        qq == QqState.LOGGED_OUT -> ServiceSummary.QQ_LOGIN
-        qq == QqState.VERIFICATION_REQUIRED -> ServiceSummary.QQ_VERIFY
-        qq == QqState.OFFLINE -> ServiceSummary.QQ_OFFLINE
-        qq == QqState.UNKNOWN -> ServiceSummary.QQ_UNKNOWN
-        oneBot == OneBotState.UNCONFIGURED -> ServiceSummary.ONEBOT_CONFIG
-        oneBot == OneBotState.CONNECTED -> ServiceSummary.CONNECTED
-        oneBot == OneBotState.DISCONNECTED -> ServiceSummary.ONEBOT_OFFLINE
-        oneBot == OneBotState.CONNECTING -> ServiceSummary.ONEBOT_CONNECTING
-        else -> ServiceSummary.ONEBOT_UNKNOWN
+        else -> ServiceSummary.AVAILABLE
     }
 
     fun summary(): String = summaryKind().defaultText
 
     /** Reopening the app must never turn persisted business observations into fresh evidence. */
     fun awaitingReconciliation() = copy(
-        health = HealthState.UNKNOWN, qq = QqState.UNKNOWN,
-        oneBot = OneBotState.UNKNOWN, checkedAtMillis = null,
+        health = HealthState.UNKNOWN, checkedAtMillis = null,
     )
 }

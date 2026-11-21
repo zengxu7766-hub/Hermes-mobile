@@ -13,13 +13,4 @@ internal fun ServiceStatus.localizedSummary(): String = AppText.get(when (summar
     ServiceSummary.UNRESPONSIVE -> R.string.status_unresponsive
     ServiceSummary.WAITING -> R.string.status_waiting
     ServiceSummary.AVAILABLE -> R.string.status_available
-    ServiceSummary.QQ_LOGIN -> R.string.status_qq_login
-    ServiceSummary.QQ_VERIFY -> R.string.status_qq_verify
-    ServiceSummary.QQ_OFFLINE -> R.string.status_qq_offline
-    ServiceSummary.QQ_UNKNOWN -> R.string.status_qq_unknown
-    ServiceSummary.ONEBOT_CONFIG -> R.string.status_onebot_config
-    ServiceSummary.CONNECTED -> R.string.status_connected
-    ServiceSummary.ONEBOT_OFFLINE -> R.string.status_onebot_offline
-    ServiceSummary.ONEBOT_CONNECTING -> R.string.status_onebot_connecting
-    ServiceSummary.ONEBOT_UNKNOWN -> R.string.status_onebot_unknown
 })

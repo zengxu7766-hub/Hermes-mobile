@@ -55,10 +55,6 @@ import io.hermes.android.runtime.*
               onNotice(AppText.get(R.string.ui_history, id.label), AppText.get(R.string.ui_last_checked_n_nlast_issue_n_nlast_recovery_n, time(status.checkedAtMillis), record(status.history.lastAnomaly), record(status.history.lastRecovery)))
           }.semantics { contentDescription = AppText.get(R.string.ui_history, id.label) }.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             if (status.detail.isNotBlank()) Text(status.detail, style = MaterialTheme.typography.bodySmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            Text("OneBot：${when (status.oneBot) {
-                OneBotState.UNCONFIGURED -> AppText.get(R.string.ui_not_configured); OneBotState.CONNECTING -> AppText.get(R.string.ui_connecting); OneBotState.CONNECTED -> AppText.get(R.string.ui_connected)
-                OneBotState.DISCONNECTED -> AppText.get(R.string.ui_disconnected); OneBotState.UNKNOWN -> AppText.get(R.string.ui_pending)
-            }}", style = MaterialTheme.typography.bodySmall)
             Text(AppText.get(R.string.ui_last_check, time(status.checkedAtMillis)), style = MaterialTheme.typography.bodySmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
             Text(AppText.get(R.string.ui_last_recovery, record(status.history.lastRecovery)), style = MaterialTheme.typography.bodySmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
             Text(AppText.get(R.string.ui_last_issue, record(status.history.lastAnomaly)), style = MaterialTheme.typography.bodySmall, maxLines = 1, overflow = TextOverflow.Ellipsis)

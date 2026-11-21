@@ -32,5 +32,4 @@ import io.hermes.android.runtime.BackupSelection
 
 internal fun portableScopeLabel(scopes: List<String>): String = buildList {
     if ("hermes" in scopes) add(AppText.get(R.string.backup_scope_hermes))
-    if ("napcat/config" in scopes) add(AppText.get(R.string.backup_scope_legacy))
 }.joinToString(" · ")

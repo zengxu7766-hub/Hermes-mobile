@@ -25,7 +25,7 @@ class ProcessSupervisor(
         data class Stop(val reply: CompletableDeferred<Unit>) : Event
         data class Exited(val generation: Long, val exitCode: Int) : Event
         data class Retry(val generation: Long) : Event
-        data class Observe(val generation: Long, val health: HealthState, val qq: QqState, val oneBot: OneBotState, val timestamp: Long) : Event
+        data class Observe(val generation: Long, val health: HealthState, val timestamp: Long) : Event
         data class Maintenance(val state: MaintenanceState, val reply: CompletableDeferred<Unit>) : Event
     }
 
@@ -50,9 +50,9 @@ class ProcessSupervisor(
                 }
                 is Event.Maintenance -> { maintenance = event.state; event.reply.complete(Unit) }
                 is Event.Observe -> if (event.generation == generation && mutableState.value.process == ProcessState.RUNNING) {
-                    history.observe(event.health, event.qq, event.oneBot, event.timestamp)
-                    mutableState.value = mutableState.value.copy(health = event.health, qq = event.qq,
-                        oneBot = event.oneBot, checkedAtMillis = event.timestamp, history = history.history)
+                    history.observe(event.health, event.timestamp)
+                    mutableState.value = mutableState.value.copy(health = event.health,
+                        checkedAtMillis = event.timestamp, history = history.history)
                 }
             }
         }
@@ -63,8 +63,8 @@ class ProcessSupervisor(
     suspend fun setMaintenance(value: MaintenanceState) {
         val reply = CompletableDeferred<Unit>(); events.send(Event.Maintenance(value, reply)); reply.await()
     }
-    suspend fun observe(expectedGeneration: Long, health: HealthState, qq: QqState = QqState.UNKNOWN, oneBot: OneBotState = OneBotState.UNKNOWN, timestamp: Long) {
-        events.send(Event.Observe(expectedGeneration, health, qq, oneBot, timestamp))
+    suspend fun observe(expectedGeneration: Long, health: HealthState, timestamp: Long) {
+        events.send(Event.Observe(expectedGeneration, health, timestamp))
     }
     suspend fun close() { stop(); events.close(); actor.join() }
 
@@ -125,7 +125,7 @@ class ProcessSupervisor(
         process = null
         if (maintenance == MaintenanceState.IDLE && runCatching { expectedRestart(event.exitCode) }.getOrDefault(false)) {
             mutableState.value = mutableState.value.copy(process = ProcessState.STARTING, health = HealthState.WAITING,
-                qq = QqState.UNKNOWN, oneBot = OneBotState.UNKNOWN, checkedAtMillis = null, detail = "上游请求重启，正在恢复服务")
+                checkedAtMillis = null, detail = "上游请求重启，正在恢复服务")
             onLog("${id.label} 上游请求重启，已清理旧进程组，正在重新启动")
             scope.launch { delay(500); events.trySend(Event.Retry(event.generation)) }
             return
@@ -133,7 +133,7 @@ class ProcessSupervisor(
         val blocked = terminalFailure(event.exitCode)
         history.processFailed(blocked ?: "进程意外退出，代码 ${event.exitCode}", wallClockMillis())
         mutableState.value = mutableState.value.copy(process = ProcessState.CRASHED,
-            health = HealthState.UNKNOWN, qq = QqState.UNKNOWN, oneBot = OneBotState.UNKNOWN,
+            health = HealthState.UNKNOWN,
             checkedAtMillis = null, detail = blocked ?: "进程退出，代码 ${event.exitCode}", history = history.history)
         if (blocked != null) {
             onLog("${id.label} $blocked")

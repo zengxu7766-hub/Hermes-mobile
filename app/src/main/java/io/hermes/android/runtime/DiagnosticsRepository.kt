@@ -159,7 +159,7 @@ class DiagnosticsRepository(private val context: Context) {
             val state = snapshot.services.getValue(id)
             val connection = snapshot.webUis.getValue(id)
             services.put(id.name, JSONObject().put("desiredRunning", state.desiredRunning).put("process", state.process.name)
-                .put("health", state.health.name).put("qq", state.qq.name).put("oneBot", state.oneBot.name)
+                .put("health", state.health.name)
                 .put("checkedAt", state.checkedAtMillis ?: JSONObject.NULL)
                 .put("lastAnomaly", state.history.lastAnomaly?.let { JSONObject().put("atMillis", it.atMillis).put("summary", safe(it.summary)) } ?: JSONObject.NULL)
                 .put("lastRecovery", state.history.lastRecovery?.let { JSONObject().put("atMillis", it.atMillis).put("summary", safe(it.summary)) } ?: JSONObject.NULL)

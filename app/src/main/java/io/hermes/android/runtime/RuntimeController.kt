@@ -86,7 +86,6 @@ object RuntimeStore {
         state.update { it.copy(pendingRequests = it.pendingRequests - requestId) }
     }
     suspend fun refreshInstallation(context: Context) = withContext(Dispatchers.IO) {
-        LegacyIntegrationMigration.apply(context)
         val root = File(context.filesDir, "runtime-data/ubuntu")
         // Hermes Mobile 兼容修复：终端 / SSH / 任务等原项目守卫读取 .hermes-bootstrap.json，
         // 而分步安装器只写 .hermes-rootfs.json / .hermes-bootstrap.json。若 Hermes rootfs
@@ -185,7 +184,6 @@ class RuntimeController(private val context: Context, private val scope: Corouti
     private val personas = PersonaRepository(context)
     private val client = OkHttpClient.Builder().connectTimeout(2, TimeUnit.SECONDS)
         .readTimeout(3, TimeUnit.SECONDS).callTimeout(5, TimeUnit.SECONDS).followRedirects(false).build()
-    private val oneBotObservation = OneBotObservation(context)
     private val hermesStartup = HermesStartup(context)
     private val versionWatcher = VersionInspectionWatcher(context.filesDir)
     private val logRetention = UpstreamLogRetention(context.filesDir)
@@ -197,7 +195,7 @@ class RuntimeController(private val context: Context, private val scope: Corouti
             val connection = configuration.requireValidDashboard()
             activeConnections[id] = connection
             updateState { it.copy(webUis = it.webUis + (id to connection)) }
-            val launchNonce = if (id == ServiceId.HERMES) oneBotObservation.prepareLaunch() else null
+            val launchNonce = if (id == ServiceId.HERMES) java.util.UUID.randomUUID().toString() else null
             if (launchNonce != null) {
                 updateState { it.copy(platformObservationNonce = launchNonce) }
                 hermesStartup.prepare(launchNonce)
@@ -305,8 +303,7 @@ class RuntimeController(private val context: Context, private val scope: Corouti
                         val displayed = if (connection != configured) connection.copy(note = AppText.get(R.string.ui_webui_configuration_changed_restart_this_service_to_apply_it)) else connection
                         updateState { it.copy(webUis = it.webUis + (id to displayed)) }
                         val health = interfaceHealth.observe(connection.enabled, available, android.os.SystemClock.elapsedRealtime())
-                        supervisor.observe(before.processGeneration, health,
-                            QqState.UNKNOWN, OneBotState.UNKNOWN, System.currentTimeMillis())
+                        supervisor.observe(before.processGeneration, health, System.currentTimeMillis())
                         completedAt = android.os.SystemClock.elapsedRealtime()
                         completedGeneration = before.processGeneration
                     }

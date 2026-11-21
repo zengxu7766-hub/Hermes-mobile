@@ -118,7 +118,6 @@ internal class StorageUsageRepository(private val context: Context,
             Category(id, title, scope, paths.map { File(context.filesDir, it) })
         val categories = listOf(
             category("hermes", AppText.get(R.string.ui_hermes_data), AppText.get(R.string.ui_configuration_plugins_databases_trace_data_and_upstream_logs), "persistent/hermes"),
-            category("legacy-data", AppText.get(R.string.backup_scope_legacy), AppText.get(R.string.ui_dashboard_configuration_and_upstream_logs), "persistent/napcat"),
             category("backups", AppText.get(R.string.ui_local_backups), AppText.get(R.string.ui_manual_backups_and_automatic_snapshots_including_protected_snapshots), "backups"),
             category("staging", AppText.get(R.string.ui_update_and_import_staging), AppText.get(R.string.ui_downloaded_apks_programs_and_backups_awaiting_import), "staging"),
             category("extensions", AppText.get(R.string.cpolar_extension_storage), AppText.get(R.string.cpolar_extension_storage_hint), "extensions", "manager/extensions"),

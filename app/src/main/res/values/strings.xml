@@ -180,7 +180,6 @@
     <string name="ui_service_details">"%1$s 服务详情"</string>
     <string name="ui_initialize_the_runtime_to_use_the_webui" formatted="false">"初始化后可使用后台"</string>
     <string name="ui_manage_models_platforms_and_plugins_in_the_webui" formatted="false">"模型、平台与插件，请进入后台管理"</string>
-    <string name="ui_onebot_to_hermes" formatted="false">"OneBot 与 Hermes："</string>
     <string name="ui_not_configured" formatted="false">"尚未配置"</string>
     <string name="ui_connecting" formatted="false">"连接中"</string>
     <string name="ui_connected" formatted="false">"已连接"</string>
@@ -710,7 +709,6 @@
     <string name="ui_hermes_data" formatted="false">"Hermes 数据"</string>
     <string name="ui_configuration_plugins_databases_trace_data_and_upstream_logs" formatted="false">"配置、插件、数据库、追踪数据及上游日志"</string>
 
-    <string name="ui_dashboard_configuration_and_upstream_logs" formatted="false">"后台配置及上游日志"</string>
     <string name="ui_manual_backups_and_automatic_snapshots_including_protected_snapshots" formatted="false">"手动备份和自动快照；受保护快照也计入"</string>
     <string name="ui_update_and_import_staging" formatted="false">"更新与导入暂存"</string>
     <string name="ui_downloaded_apks_programs_and_backups_awaiting_import" formatted="false">"下载的 APK、程序及待导入备份"</string>
@@ -931,7 +929,6 @@
 
     <string name="ui_stable_update" formatted="false">"稳定更新"</string>
 
-    <string name="ui_the_connection_observer_plugin_is_missing_or_modified_connection" formatted="false">"连接观察插件未安装或已被修改，连接状态可能显示未知；现有插件及启用设置已保留"</string>
     <string name="ui_this_apk_has_no_online_update_url_configured_import" formatted="false">"此安装包尚未配置在线更新地址，可导入可信更新包或安装新版 APK"</string>
     <string name="ui_checking_the_signed_update_catalog" formatted="false">"正在检查签名更新目录"</string>
     <string name="ui_this_apk_has_no_online_update_url_configured" formatted="false">"当前安装包尚未配置在线更新地址"</string>
@@ -1107,15 +1104,6 @@
     <string name="status_unresponsive" formatted="false">"后台无响应"</string>
     <string name="status_waiting" formatted="false">"等待后台就绪"</string>
     <string name="status_available" formatted="false">"后台可访问"</string>
-    <string name="status_qq_login" formatted="false">"QQ 需要登录"</string>
-    <string name="status_qq_verify" formatted="false">"QQ 需要验证"</string>
-    <string name="status_qq_offline" formatted="false">"QQ 已离线"</string>
-    <string name="status_qq_unknown" formatted="false">"QQ 状态待确认"</string>
-    <string name="status_onebot_config" formatted="false">"等待配置 OneBot"</string>
-    <string name="status_connected" formatted="false">"QQ 在线，OneBot 已连接"</string>
-    <string name="status_onebot_offline" formatted="false">"OneBot 已断开"</string>
-    <string name="status_onebot_connecting" formatted="false">"OneBot 连接中"</string>
-    <string name="status_onebot_unknown" formatted="false">"OneBot 状态待确认"</string>
     <string name="runtime_storage_warning_title">存储空间提醒</string>
     <string name="runtime_storage_warning_message">当前应用可用 %1$d MiB，准备运行环境建议预留 %2$d MiB。\n\n这是保守预估，你可以选择仍然继续。空间耗尽可能导致本次操作失败，并影响手机或其他应用正常使用；建议先清理存储。</string>
     <string name="runtime_storage_continue">仍然继续</string>
@@ -1182,7 +1170,6 @@
 
 
 
-    <string name="onebot_ipv4_compat_corrected">"已将原始默认 OneBot 连接切换为 ws://127.0.0.1:6199/ws，避免 localhost 解析到 IPv6 后无法连接。原配置保留在 persistent/manager/onebot-ipv4-backup/。"</string>
     <string name="ui_hermes_update_available">"发现新版本：Hermes v%1$s"</string>
     <string name="ui_hermes_update_not_checked">"尚未检查更新，请先点「检查 Hermes 更新」。"</string>
     <string name="ui_hermes_update_up_to_date">"Hermes 已是最新版本（v%1$s）"</string>

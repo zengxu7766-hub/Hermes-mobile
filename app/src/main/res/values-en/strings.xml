@@ -180,7 +180,6 @@
     <string name="ui_service_details">"%1$s service details"</string>
     <string name="ui_initialize_the_runtime_to_use_the_webui" formatted="false">"Initialize the runtime to use the WebUI"</string>
     <string name="ui_manage_models_platforms_and_plugins_in_the_webui" formatted="false">"Manage models, platforms and plugins in the WebUI"</string>
-    <string name="ui_onebot_to_hermes" formatted="false">"OneBot to Hermes: "</string>
     <string name="ui_not_configured" formatted="false">"Not configured"</string>
     <string name="ui_connecting" formatted="false">"Connecting"</string>
     <string name="ui_connected" formatted="false">"Connected"</string>
@@ -710,7 +709,6 @@
     <string name="ui_hermes_data" formatted="false">"Hermes data"</string>
     <string name="ui_configuration_plugins_databases_trace_data_and_upstream_logs" formatted="false">"Configuration, plugins, databases, trace data and upstream logs"</string>
 
-    <string name="ui_dashboard_configuration_and_upstream_logs" formatted="false">"Dashboard configuration and upstream logs"</string>
     <string name="ui_manual_backups_and_automatic_snapshots_including_protected_snapshots" formatted="false">"Manual backups and automatic snapshots, including protected snapshots"</string>
     <string name="ui_update_and_import_staging" formatted="false">"Update and import staging"</string>
     <string name="ui_downloaded_apks_programs_and_backups_awaiting_import" formatted="false">"Downloaded APKs, programs and backups awaiting import"</string>
@@ -929,7 +927,6 @@
 
     <string name="ui_stable_update" formatted="false">"stable update"</string>
 
-    <string name="ui_the_connection_observer_plugin_is_missing_or_modified_connection" formatted="false">"The connection observer plugin is missing or modified. Connection status may be unknown. Existing plugins and enable settings are preserved."</string>
     <string name="ui_this_apk_has_no_online_update_url_configured_import" formatted="false">"This APK has no online update URL configured. Import a trusted update package or install a newer APK."</string>
     <string name="ui_checking_the_signed_update_catalog" formatted="false">"Checking the signed update catalog"</string>
     <string name="ui_this_apk_has_no_online_update_url_configured" formatted="false">"This APK has no online update URL configured"</string>
@@ -1105,15 +1102,6 @@
     <string name="status_unresponsive" formatted="false">"Dashboard unresponsive"</string>
     <string name="status_waiting" formatted="false">"Waiting for dashboard"</string>
     <string name="status_available" formatted="false">"Dashboard available"</string>
-    <string name="status_qq_login" formatted="false">"QQ login required"</string>
-    <string name="status_qq_verify" formatted="false">"QQ verification required"</string>
-    <string name="status_qq_offline" formatted="false">"QQ offline"</string>
-    <string name="status_qq_unknown" formatted="false">"QQ status unknown"</string>
-    <string name="status_onebot_config" formatted="false">"Configure OneBot"</string>
-    <string name="status_connected" formatted="false">"QQ online · OneBot connected"</string>
-    <string name="status_onebot_offline" formatted="false">"OneBot disconnected"</string>
-    <string name="status_onebot_connecting" formatted="false">"OneBot connecting"</string>
-    <string name="status_onebot_unknown" formatted="false">"OneBot status unknown"</string>
     <string name="runtime_storage_warning_title">Storage space warning</string>
     <string name="runtime_storage_warning_message">The app has %1$d MiB available. Preparing the runtime is recommended to have %2$d MiB free.\n\nThis is a conservative estimate. You can still continue. Running out of space may cause this operation to fail and affect your phone or other apps. Freeing up storage first is recommended.</string>
     <string name="runtime_storage_continue">Continue anyway</string>
@@ -1180,7 +1168,6 @@
 
 
 
-    <string name="onebot_ipv4_compat_corrected">"Switched the original default OneBot connection to ws://127.0.0.1:6199/ws to avoid IPv6 localhost resolution failures. Original files are kept in persistent/manager/onebot-ipv4-backup/."</string>
     <string name="ui_hermes_update_available">"New version available: Hermes v%1$s"</string>
     <string name="ui_hermes_update_not_checked">"No update check yet. Tap \"Check Hermes updates\" first."</string>
     <string name="ui_hermes_update_up_to_date">"Hermes is up to date (v%1$s)"</string>
