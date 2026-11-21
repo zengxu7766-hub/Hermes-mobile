@@ -35,6 +35,7 @@
     <string name="harness_workspace">Workspace: /manager/extensions/harness/workspace. Configuration uses a separate home directory. Regular bot backups do not include this extension.</string>
     <string name="group_normal_permissions">Normal Permissions</string>
     <string name="perm_location_title">Location permission</string>
+    <string name="perm_location_detail">Used by android-device location to read GPS location (returns only the last known position, no continuous background tracking).</string>
     <string name="perm_storage_title">Full file management permission</string>
     <string name="perm_granted">Granted</string>
     <string name="perm_not_granted">Not granted</string>

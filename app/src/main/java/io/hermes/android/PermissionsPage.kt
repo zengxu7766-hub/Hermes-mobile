@@ -28,8 +28,8 @@ internal fun PermissionsPage(
     onBatteryChange: (Boolean) -> Unit, onLimitChange: (Boolean) -> Unit,
     onRefresh: () -> Unit, onCopy: () -> Unit,
     onDeviceAccess: () -> Unit,
-    onLocationSettings: () -> Unit, onStorageSettings: () -> Unit,
-    locationGranted: Boolean, storageGranted: Boolean,
+    onStorageSettings: () -> Unit,
+    storageGranted: Boolean,
 ) {
     var help by remember { mutableStateOf<String?>(null) }
     val ready = status == DebugAccess.Status.READY
@@ -81,13 +81,6 @@ internal fun PermissionsPage(
                 }
                 }
                 ManagerSection(AppText.get(R.string.group_normal_permissions), padded = false) {
-                    PermissionCard(AppText.get(R.string.perm_location_title), R.drawable.ic_settings, { help = "normalperm" },
-                        subtitle = AppText.get(if (locationGranted) R.string.perm_granted else R.string.perm_not_granted)) {
-                        Button(onClick = onLocationSettings, modifier = Modifier.fillMaxWidth()) {
-                            Text(AppText.get(if (locationGranted) R.string.perm_manage else R.string.perm_request))
-                        }
-                    }
-                    HorizontalDivider(Modifier.padding(horizontal = 14.dp), color = MaterialTheme.colorScheme.outlineVariant)
                     PermissionCard(AppText.get(R.string.perm_storage_title), R.drawable.ic_backup, { help = "normalperm" },
                         subtitle = AppText.get(if (storageGranted) R.string.perm_granted else R.string.perm_not_granted)) {
                         Button(onClick = onStorageSettings, modifier = Modifier.fillMaxWidth()) {

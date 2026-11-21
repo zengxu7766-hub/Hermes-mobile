@@ -156,11 +156,6 @@ class DebugAccessActivity : LocalizedActivity() {
                     if (status == DebugAccess.Status.READY) readOrApply()
                 },
                 onDeviceAccess = { startActivity(Intent(this@DebugAccessActivity, DeviceAccessActivity::class.java)) },
-                onLocationSettings = {
-                    runCatching {
-                        open(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:$packageName")))
-                    }.onFailure { error = AppText.get(R.string.debug_open_failed) }
-                },
                 onStorageSettings = {
                     runCatching {
                         if (Build.VERSION.SDK_INT >= 30) {
@@ -169,9 +164,6 @@ class DebugAccessActivity : LocalizedActivity() {
                         } else open(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:$packageName")))
                     }.onFailure { error = AppText.get(R.string.debug_open_failed) }
                 },
-                locationGranted = androidx.core.content.ContextCompat.checkSelfPermission(
-                    this@DebugAccessActivity, android.Manifest.permission.ACCESS_FINE_LOCATION
-                ) == android.content.pm.PackageManager.PERMISSION_GRANTED,
                 storageGranted = Build.VERSION.SDK_INT < 30 || android.os.Environment.isExternalStorageManager(),
                 onCopy = {
                     val diagnostic = JSONObject().put("device", "${Build.MANUFACTURER} ${Build.MODEL}").put("android", Build.VERSION.RELEASE)

@@ -28,7 +28,17 @@ class DeviceBridgeService : Service() {
     override fun onBind(intent: Intent?): IBinder? = null
     override fun onDestroy() { DeviceBridge.stop(this); scope.cancel(); super.onDestroy() }
     companion object {
+        private const val PREF = "device-access"
+        private const val KEY_ENABLED = "enabled"
+        /** 记住开关状态，供 App 冷启动后恢复。 */
+        fun persistEnabled(context: Context, enabled: Boolean) {
+            context.getSharedPreferences(PREF, Context.MODE_PRIVATE).edit().putBoolean(KEY_ENABLED, enabled).apply()
+        }
+        fun savedEnabled(context: Context): Boolean =
+            context.getSharedPreferences(PREF, Context.MODE_PRIVATE).getBoolean(KEY_ENABLED, false)
+
         fun setEnabled(context: Context, enabled: Boolean) {
+            persistEnabled(context, enabled)
             val intent = Intent(context, DeviceBridgeService::class.java).setAction(if (enabled) "start" else "stop")
             if (enabled) context.startForegroundService(intent) else context.startService(intent)
         }

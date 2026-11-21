@@ -29,6 +29,16 @@ import java.io.File
 class DeviceAccessActivity : LocalizedActivity() {
     private var transferBusy by mutableStateOf(false)
     private var exporting: File? = null
+    // 位置权限（android-device location 需要）：运行时申请，入口从调试授权页移到这里。
+    private var locationGranted by mutableStateOf(false)
+    private val requestLocation = registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+        locationGranted = granted
+    }
+    private fun refreshLocation() {
+        locationGranted = androidx.core.content.ContextCompat.checkSelfPermission(
+            this, android.Manifest.permission.ACCESS_FINE_LOCATION
+        ) == android.content.pm.PackageManager.PERMISSION_GRANTED
+    }
     private fun shared() = File(getExternalFilesDir(null) ?: filesDir, "shared").apply { mkdirs() }
     private val importFile = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) lifecycleScope.launch {
@@ -79,8 +89,10 @@ class DeviceAccessActivity : LocalizedActivity() {
                 val observer = LifecycleEventObserver { _, event -> if (event == Lifecycle.Event.ON_RESUME) {
                     backend = DebugAccess.status(this@DeviceAccessActivity) == DebugAccess.Status.READY
                     accessibility = DeviceAccessibility.instance != null
+                    refreshLocation()
                 } }
                 lifecycle.addObserver(observer)
+                refreshLocation()
                 onDispose { lifecycle.removeObserver(observer) }
             }
             Scaffold(topBar = {
@@ -104,6 +116,26 @@ class DeviceAccessActivity : LocalizedActivity() {
                             DeviceBridge.permissions(control = it)
                         }
                         if (state.enabled) Text(AppText.get(R.string.device_access_requests, state.requests), style = MaterialTheme.typography.labelSmall)
+                    }
+                    ManagerSection(AppText.get(R.string.group_normal_permissions), padded = false) {
+                        Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                                Icon(painterResource(R.drawable.ic_settings), null, Modifier.size(20.dp))
+                                Column(Modifier.weight(1f)) {
+                                    Text(AppText.get(R.string.perm_location_title), style = MaterialTheme.typography.bodyMedium)
+                                    Text(AppText.get(if (locationGranted) R.string.perm_granted else R.string.perm_not_granted),
+                                        style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                }
+                            }
+                            Text(AppText.get(R.string.perm_location_detail), style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            Button(onClick = {
+                                if (locationGranted) startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:$packageName")))
+                                else requestLocation.launch(android.Manifest.permission.ACCESS_FINE_LOCATION)
+                            }, modifier = Modifier.fillMaxWidth()) {
+                                Text(AppText.get(if (locationGranted) R.string.perm_manage else R.string.perm_request))
+                            }
+                        }
                     }
                     ManagerSection(AppText.get(R.string.group_privilege)) {
                         Text("Shizuku · ${AppText.get(if (backend) R.string.debug_state_ready else R.string.device_backend_unavailable)}", style = MaterialTheme.typography.bodyMedium)

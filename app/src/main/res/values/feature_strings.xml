@@ -35,6 +35,7 @@
     <string name="harness_workspace">工作目录：/manager/extensions/harness/workspace；配置在独立 home 目录。普通机器人备份不包含此扩展的数据。</string>
     <string name="group_normal_permissions">普通权限</string>
     <string name="perm_location_title">位置权限</string>
+    <string name="perm_location_detail">用于 android-device location 读取 GPS 位置（仅返回最后已知位置，不后台持续定位）。</string>
     <string name="perm_storage_title">完整文件管理权限</string>
     <string name="perm_granted">已授予</string>
     <string name="perm_not_granted">未授予</string>

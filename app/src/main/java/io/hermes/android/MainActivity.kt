@@ -95,6 +95,10 @@ class MainActivity : LocalizedActivity() {
                     withContext(Dispatchers.IO) { runCatching { HermesGateway.start(this@MainActivity) } }
                 } else HermesGateway.refresh(this@MainActivity)
             } else HermesGateway.refresh(this@MainActivity)
+            // 设备访问开关：若之前开着，App 重启后自动恢复（用户明确要求继承状态）。
+            if (io.hermes.android.device.DeviceBridgeService.savedEnabled(this@MainActivity)) {
+                runCatching { io.hermes.android.device.DeviceBridgeService.setEnabled(this@MainActivity, true) }
+            }
         }
     }
 
@@ -135,9 +139,11 @@ class MainActivity : LocalizedActivity() {
         var showEnvironmentCheck by rememberSaveable { mutableStateOf(false) }
         var showBackups by remember { mutableStateOf(false) }
         var showDataRetention by rememberSaveable { mutableStateOf(false) }
-        var editBackupLimits by remember { mutableStateOf(false) }
-        var restoreBackup by remember { mutableStateOf<BackupInfo?>(null) }
-        var deleteBackup by remember { mutableStateOf<BackupInfo?>(null) }
+        var officialBackups by remember { mutableStateOf<List<OfficialBackup.BackupFile>>(emptyList()) }
+        var backupBusy by remember { mutableStateOf(false) }
+        var backupMessage by remember { mutableStateOf<String?>(null) }
+        var restoreBackup by remember { mutableStateOf<OfficialBackup.BackupFile?>(null) }
+        var deleteBackup by remember { mutableStateOf<OfficialBackup.BackupFile?>(null) }
         var confirmUpdate by remember { mutableStateOf(false) }
         var confirmRollback by remember { mutableStateOf(false) }
         var confirmRuntime by remember { mutableStateOf<String?>(null) }
@@ -286,10 +292,19 @@ class MainActivity : LocalizedActivity() {
                 SettingAction.ROLLBACK -> { confirmRollback = true }
                 SettingAction.APPLY_RUNTIME -> confirmRuntime = "apply-runtime"
                 SettingAction.ROLLBACK_RUNTIME -> confirmRuntime = "rollback-runtime"
-                SettingAction.CREATE_BACKUP -> command("backup")
-                SettingAction.BACKUPS -> showBackups = true
+                SettingAction.CREATE_BACKUP -> lifecycleScope.launch {
+                    backupBusy = true; backupMessage = null
+                    val (ok, out) = withContext(Dispatchers.IO) { OfficialBackup.create(this@MainActivity) }
+                    backupMessage = if (ok) AppText.get(R.string.backup_export_complete) else out
+                    backupBusy = false
+                }
+                SettingAction.BACKUPS -> lifecycleScope.launch {
+                    backupBusy = true
+                    officialBackups = withContext(Dispatchers.IO) { OfficialBackup.list(this@MainActivity) }
+                    showBackups = true
+                    backupBusy = false
+                }
                 SettingAction.DATA_RETENTION -> showDataRetention = true
-                SettingAction.BACKUP_LIMITS -> editBackupLimits = true
                 SettingAction.EXPORT_PORTABLE -> confirmPortableExport = true
                 SettingAction.IMPORT_PORTABLE -> importPortable.launch(arrayOf("application/zip", "application/octet-stream", "application/x-zip-compressed"))
                 SettingAction.PORTABLE_SCOPE -> confirmPortableImport = true
@@ -494,42 +509,21 @@ class MainActivity : LocalizedActivity() {
                 confirmButton = { TextButton(onClick = { confirmPortableImport = false; command("apply-backup") }) { Text(AppText.get(R.string.ui_back_up_and_import)) } },
                 dismissButton = { TextButton(onClick = { confirmPortableImport = false }) { Text(AppText.get(R.string.ui_cancel)) } })
         }
-        if (editBackupLimits) {
-            var countText by remember { mutableStateOf(state.backupLimits.automaticCount.toString()) }
-            var sizeText by remember { mutableStateOf((state.backupLimits.automaticBytes / 1024 / 1024).toString()) }
-            val count = countText.toIntOrNull()
-            val size = sizeText.toIntOrNull()
-            val valid = count != null && count in 1..100 && size != null && size in 64..65536
-            AlertDialog(onDismissRequest = { editBackupLimits = false }, title = { Text(AppText.get(R.string.ui_automatic_snapshot_limits)) }, text = {
-                Column(Modifier.heightIn(max = 420.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Text(AppText.get(R.string.ui_when_creating_a_snapshot_before_an_update_or_restore))
-                    OutlinedTextField(value = countText, onValueChange = { countText = it.take(4) }, label = { Text(AppText.get(R.string.ui_maximum_snapshots)) },
-                        supportingText = { Text(AppText.get(R.string.ui_1_to_100_snapshots)) }, singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number))
-                    OutlinedTextField(value = sizeText, onValueChange = { sizeText = it.take(6) }, label = { Text(AppText.get(R.string.ui_storage_limit_mib)) },
-                        supportingText = { Text(AppText.get(R.string.ui_64_to_65536_mib_1024_mib_1_gib)) }, singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number))
-                    Text(AppText.get(R.string.ui_manual_backups_are_excluded_and_are_never_deleted_automatically), style = MaterialTheme.typography.bodySmall)
-                }
-            }, confirmButton = { TextButton(enabled = valid && !state.busy, onClick = {
-                editBackupLimits = false
-                RuntimeService.command(this@MainActivity, "save-backup-limits", backupLimitCount = requireNotNull(count), backupLimitMiB = requireNotNull(size))
-            }) { Text(AppText.get(R.string.ui_save)) } }, dismissButton = { TextButton(onClick = { editBackupLimits = false }) { Text(AppText.get(R.string.ui_cancel)) } })
-        }
+        backupMessage?.let { msg -> AlertDialog(onDismissRequest = { backupMessage = null }, title = { Text(AppText.get(R.string.ui_local_backups)) },
+            text = { Text(msg) }, confirmButton = { TextButton(onClick = { backupMessage = null }) { Text(AppText.get(R.string.ui_ok)) } }) }
         if (showBackups) AlertDialog(onDismissRequest = { showBackups = false }, title = { Text(AppText.get(R.string.ui_local_backups)) }, text = {
             Column(Modifier.heightIn(max = 460.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                val automatic = state.backups.filter { it.kind != "manual" }
-                Text(AppText.get(R.string.ui_total_backup_size, Formatter.formatFileSize(this@MainActivity, state.backups.sumOf { it.storedBytes })))
-                Text(AppText.get(R.string.ui_automatic_snapshots_mib, automatic.size, state.backupLimits.automaticCount, Formatter.formatFileSize(this@MainActivity, automatic.sumOf { it.storedBytes }), state.backupLimits.automaticBytes / 1024 / 1024),
-                    style = MaterialTheme.typography.bodySmall)
-                if (state.backups.isEmpty()) Text(AppText.get(R.string.ui_no_backups_yet))
-                state.backups.forEach { backup ->
+                Text(AppText.get(R.string.backup_contents_hint), style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant)
+                if (backupBusy) LinearProgressIndicator(Modifier.fillMaxWidth())
+                if (officialBackups.isEmpty() && !backupBusy) Text(AppText.get(R.string.ui_no_backups_yet))
+                officialBackups.forEach { backup ->
                     val date = java.text.DateFormat.getDateTimeInstance(java.text.DateFormat.DEFAULT, java.text.DateFormat.DEFAULT, AppText.locale).format(java.util.Date(backup.createdAt))
                     Text(date, style = MaterialTheme.typography.titleSmall)
-                    Text(AppText.get(R.string.ui_mb_entries, when (backup.kind) { "manual" -> AppText.get(R.string.ui_manual_backup); "before-restore" -> AppText.get(R.string.ui_pre_restore_snapshot); else -> AppText.get(R.string.ui_pre_update_snapshot) }, backup.bytes / 1024 / 1024, backup.count))
-                    Text("Hermes ${backup.versions["Hermes"] ?: AppText.get(R.string.ui_unknown)}", style = MaterialTheme.typography.bodySmall)
-                    if (backup.id in state.protectedBackupIds) Text(AppText.get(R.string.ui_required_for_rollback_protected), color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.bodySmall)
+                    Text(AppText.get(R.string.ui_mb_entries, AppText.get(R.string.backup_scope_hermes), backup.sizeBytes / 1024 / 1024, 1), style = MaterialTheme.typography.bodySmall)
                     Row {
-                        TextButton(onClick = { restoreBackup = backup }, enabled = !state.busy) { Text(AppText.get(R.string.ui_restore)) }
-                        TextButton(onClick = { deleteBackup = backup }, enabled = !state.busy && backup.id !in state.protectedBackupIds) { Text(AppText.get(R.string.ui_delete)) }
+                        TextButton(onClick = { restoreBackup = backup }, enabled = !backupBusy) { Text(AppText.get(R.string.ui_restore)) }
+                        TextButton(onClick = { deleteBackup = backup }, enabled = !backupBusy) { Text(AppText.get(R.string.ui_delete)) }
                     }
                     HorizontalDivider()
                 }
@@ -537,14 +531,30 @@ class MainActivity : LocalizedActivity() {
         }, confirmButton = { TextButton(onClick = { showBackups = false }) { Text(AppText.get(R.string.ui_close)) } })
         restoreBackup?.let { backup ->
             AlertDialog(onDismissRequest = { restoreBackup = null }, title = { Text(AppText.get(R.string.ui_restore_this_backup)) },
-                text = { Text(AppText.get(R.string.ui_both_services_will_stop_briefly_current_data_is_backed)) },
-                confirmButton = { TextButton(onClick = { restoreBackup = null; showBackups = false; command("restore", backupId = backup.id) }) { Text(AppText.get(R.string.ui_back_up_and_restore)) } },
+                text = { Text(AppText.get(R.string.backup_cross_version_hint)) },
+                confirmButton = { TextButton(onClick = {
+                    val path = backup.path; restoreBackup = null; showBackups = false
+                    lifecycleScope.launch {
+                        backupBusy = true
+                        val (ok, out) = withContext(Dispatchers.IO) { OfficialBackup.restore(this@MainActivity, path) }
+                        backupBusy = false
+                        backupMessage = if (ok) AppText.get(R.string.backup_import_complete) else out.takeLast(300)
+                    }
+                }) { Text(AppText.get(R.string.ui_back_up_and_import)) } },
                 dismissButton = { TextButton(onClick = { restoreBackup = null }) { Text(AppText.get(R.string.ui_cancel)) } })
         }
         deleteBackup?.let { backup ->
             AlertDialog(onDismissRequest = { deleteBackup = null }, title = { Text(AppText.get(R.string.ui_delete_this_local_backup)) },
                 text = { Text(AppText.get(R.string.ui_only_the_selected_backup_file_is_deleted_data_currently)) },
-                confirmButton = { TextButton(onClick = { deleteBackup = null; command("delete-backup", backupId = backup.id) }) { Text(AppText.get(R.string.ui_delete)) } },
+                confirmButton = { TextButton(onClick = {
+                    val name = backup.name; deleteBackup = null
+                    lifecycleScope.launch {
+                        backupBusy = true
+                        OfficialBackup.delete(this@MainActivity, name)
+                        officialBackups = withContext(Dispatchers.IO) { OfficialBackup.list(this@MainActivity) }
+                        backupBusy = false
+                    }
+                }) { Text(AppText.get(R.string.ui_delete)) } },
                 dismissButton = { TextButton(onClick = { deleteBackup = null }) { Text(AppText.get(R.string.ui_cancel)) } })
         }
         val updateLabel = "Hermes"

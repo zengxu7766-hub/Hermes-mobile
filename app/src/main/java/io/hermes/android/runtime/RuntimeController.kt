@@ -601,11 +601,6 @@ class RuntimeController(private val context: Context, private val scope: Corouti
                     updateState { it.copy(notice = AppText.get(R.string.logs_cleared)) }
                 }
                 "backup", "backup-apk", "restore" -> maintain(action, backupId)
-                "save-backup-limits" -> {
-                    val limits = BackupLimits(backupLimitCount, backupLimitMiB.toLong() * 1024 * 1024)
-                    withContext(Dispatchers.IO) { BackupCapacitySettings(context).save(limits) }
-                    updateState { it.copy(notice = AppText.get(R.string.ui_automatic_snapshot_limits_saved_future_snapshots_will_remove_the)) }
-                }
                 "export-backup", "share-backup", "apply-backup" -> maintainPortable(action, sourceUri, BackupSelection.fromMask(backupSelectionMask))
                 "prepare-backup" -> {
                     install()

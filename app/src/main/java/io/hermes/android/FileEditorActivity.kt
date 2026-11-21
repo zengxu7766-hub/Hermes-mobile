@@ -79,7 +79,7 @@ class FileEditorActivity : LocalizedActivity() {
                             CircularProgressIndicator()
                         }
                     } else {
-                        Column(Modifier.fillMaxSize().padding(pad).padding(horizontal = 12.dp, vertical = 8.dp)) {
+                        Column(Modifier.fillMaxSize().padding(pad).padding(start = 12.dp, end = 12.dp, top = 2.dp, bottom = 14.dp)) {
                             TextField(
                                 text, { text = it }, modifier = Modifier.fillMaxSize().weight(1f),
                                 textStyle = androidx.compose.ui.text.TextStyle(fontFamily = FontFamily.Monospace),
