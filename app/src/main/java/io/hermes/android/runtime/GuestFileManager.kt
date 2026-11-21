@@ -59,6 +59,12 @@ object GuestFileManager {
         exec(context, "cat -- ${q(path)}", timeoutSec = 20)
     }
 
+    /** 读取文件修改时间（epoch 秒）；文件不存在或读取失败返回 null。 */
+    suspend fun mtime(context: Context, path: String): Long? = withContext(Dispatchers.IO) {
+        exec(context, "[ -f ${q(path)} ] && stat -c %Y -- ${q(path)} || echo __NO_FILE__")
+            .output.trim().let { if (it == "__NO_FILE__") null else it.toLongOrNull() }
+    }
+
     suspend fun write(context: Context, path: String, content: String): Result = withContext(Dispatchers.IO) {
         val parent = path.substringBeforeLast('/').ifEmpty { "/" }
         val proc = BootstrapRuntime(context).processBuilder("/bin/bash", "-lc",
