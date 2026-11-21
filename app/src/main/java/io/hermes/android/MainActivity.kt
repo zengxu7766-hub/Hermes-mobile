@@ -83,9 +83,13 @@ class MainActivity : LocalizedActivity() {
             if (RuntimeStore.state.value.hermesConfigured) {
                 withContext(Dispatchers.IO) { runCatching { HermesPeerFix.patch(this@MainActivity) } }
             }
-            // RuntimeService 常驻前台服务：只要 App 在前台，就确保它已启动并激活通知栏。
-            // reconcile 幂等：按已保存的 desired 状态对齐实际状态，重复调用无害。
-            if (RuntimeStore.owner == null) RuntimeService.command(this@MainActivity, "reconcile")
+            // RuntimeService 常驻前台服务：打开 App 就无条件启动并激活通知栏。
+            // 不能再依赖 RuntimeStore.owner == null：owner 是 controller 的所有权标识，
+            // 只要服务曾创建过就非 null（进程内静态残留/controller 曾启动），会导致打开 App 时
+            // 跳过启动、通知栏不出现。startForegroundService + reconcile 幂等，重复调用无害；
+            // reconcile 只按 manager prefs 的 desired_* 恢复旧服务/ssh/cpolar，不碰 HermesGateway
+            // （网关由下方 gateway_desired 独立控制，停止按钮写 false 后不会被重新拉起）。
+            RuntimeService.command(this@MainActivity, "reconcile")
             // Hermes 网关：实际探测进程（App 重启后内存句柄会丢失，不能只看 active）。
             // 只有期望运行且确实没探测到网关进程时才自动恢复，避免重复拉起。
             if (HermesGateway.desired(this@MainActivity) && RuntimeStore.state.value.hermesConfigured) {

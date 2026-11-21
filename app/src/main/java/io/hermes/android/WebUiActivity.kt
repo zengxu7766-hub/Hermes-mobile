@@ -324,7 +324,9 @@ class WebUiActivity : LocalizedActivity() {
             val wanted = getSharedPreferences("manager", MODE_PRIVATE).let { preferences ->
                 ServiceId.entries.any { preferences.getBoolean("desired_${it.name}", false) }
             }
-            if (wanted && RuntimeStore.owner == null) RuntimeService.command(this@WebUiActivity, "reconcile")
+            // 进入控制台也视为「打开应用」：无条件拉起 RuntimeService 以激活常驻通知栏。
+            // reconcile 幂等，且只按 desired_* 对齐，不影响用户已停止的服务。
+            RuntimeService.command(this@WebUiActivity, "reconcile")
         }
     }
 
