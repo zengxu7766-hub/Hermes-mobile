@@ -51,17 +51,11 @@ import kotlinx.coroutines.withContext
         loading = false
     }
 
-    val enabledCount = jobs.count {
-        it.enabled || it.state.equals("enabled", true) || it.state.equals("scheduled", true) || it.state.equals("active", true)
-    }
+    val enabledCount = jobs.count { jobIsEnabled(it) }
     val pausedCount = jobs.size - enabledCount
     val filtered = when (tab) {
-        1 -> jobs.filter {
-            it.enabled || it.state.equals("enabled", true) || it.state.equals("scheduled", true) || it.state.equals("active", true)
-        }
-        2 -> jobs.filter {
-            !it.enabled && !it.state.equals("enabled", true) && !it.state.equals("scheduled", true) && !it.state.equals("active", true)
-        }
+        1 -> jobs.filter { jobIsEnabled(it) }
+        2 -> jobs.filter { !jobIsEnabled(it) }
         else -> jobs
     }
     val bg = Color(0xFFF5F7FB)
@@ -71,7 +65,7 @@ import kotlinx.coroutines.withContext
     val green = Color(0xFF34B37E)
 
     fun toggle(job: HermesCron.Job) {
-        val nowEnabled = job.enabled || job.state.equals("scheduled", true) || job.state.equals("active", true)
+        val nowEnabled = jobIsEnabled(job)
         scope.launch {
             val (ok, _) = HermesCron.setEnabled(context, job, !nowEnabled)
             toast = if (ok) null else AppText.get(R.string.cron_toggle_failed)
@@ -86,31 +80,33 @@ import kotlinx.coroutines.withContext
         }
     }
 
-    Box(modifier.fillMaxSize().background(bg)) {
+    Column(modifier.fillMaxSize().background(bg)) {
+        // ===== 固定标题 + 副标题 + 刷新（不随列表滚动，顶部留状态栏空间）=====
+        Row(
+            Modifier.fillMaxWidth().statusBarsPadding().padding(horizontal = 20.dp, vertical = 12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Text(AppText.get(R.string.cron_title), color = titleColor,
+                    fontSize = 30.sp, fontWeight = FontWeight.Bold)
+                Text(AppText.get(R.string.cron_intro), color = muted, fontSize = 12.sp)
+            }
+            Box(
+                Modifier.size(40.dp).clip(CircleShape).background(Color.White)
+                    .clickable(enabled = !loading) { attempt++ },
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(painterResource(R.drawable.ic_restart), AppText.get(R.string.cron_refresh),
+                    Modifier.size(20.dp), tint = primary)
+            }
+        }
+
+        Box(Modifier.fillMaxSize().weight(1f)) {
         LazyColumn(
             Modifier.fillMaxSize(),
             verticalArrangement = Arrangement.spacedBy(12.dp),
-            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 24.dp),
+            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 24.dp),
         ) {
-            // ===== 标题 + 副标题 + 刷新 =====
-            item {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                        Text(AppText.get(R.string.cron_title), color = titleColor,
-                            fontSize = 30.sp, fontWeight = FontWeight.Bold)
-                        Text(AppText.get(R.string.cron_intro), color = muted, fontSize = 12.sp)
-                    }
-                    Box(
-                        Modifier.size(40.dp).clip(CircleShape).background(Color.White)
-                            .clickable(enabled = !loading) { attempt++ },
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        Icon(painterResource(R.drawable.ic_restart), AppText.get(R.string.cron_refresh),
-                            Modifier.size(20.dp), tint = primary)
-                    }
-                }
-            }
-
             if (!configured) item { InfoCard(AppText.get(R.string.cron_not_configured)) }
             error?.let { err -> item { InfoCard("${AppText.get(R.string.cron_error)}: $err") } }
 
@@ -165,6 +161,7 @@ import kotlinx.coroutines.withContext
                 action = { TextButton(onClick = { toast = null }) { Text(AppText.get(R.string.cron_refresh)) } }) {
                 Text(msg)
             }
+        }
         }
     }
 }
@@ -221,8 +218,7 @@ import kotlinx.coroutines.withContext
 @Composable private fun CronCard(
     job: HermesCron.Job, onToggle: () -> Unit, onRunNow: () -> Unit,
 ) {
-    val enabled = job.enabled || job.state.equals("enabled", true) ||
-        job.state.equals("scheduled", true) || job.state.equals("active", true)
+    val enabled = jobIsEnabled(job)
     val kind = scheduleKind(job.schedule)
     val upcoming = HermesCron.upcomingFromCron(job.schedule, 3)
     val daysLeft = daysUntil(job.nextRunAt)
@@ -337,6 +333,11 @@ import kotlinx.coroutines.withContext
         }
     }
 }
+
+/** 统一的启停判断：scheduled/active/enabled 都算启用（paused 才是暂停）。 */
+private fun jobIsEnabled(job: HermesCron.Job): Boolean =
+    job.enabled || job.state.equals("enabled", true) ||
+        job.state.equals("scheduled", true) || job.state.equals("active", true)
 
 /** 把 cron 表达式翻译成人类可读的周期描述。 */
 private fun scheduleKind(expr: String): String = when {

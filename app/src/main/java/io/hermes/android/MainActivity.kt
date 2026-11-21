@@ -364,8 +364,8 @@ class MainActivity : LocalizedActivity() {
             }
         }
         Scaffold(
-            contentWindowInsets = if (page == ManagerPage.TERMINAL) WindowInsets(0, 0, 0, 0) else ScaffoldDefaults.contentWindowInsets,
-            topBar = { if (page != ManagerPage.TERMINAL) ManagerHeader(page, state,
+            contentWindowInsets = if (page == ManagerPage.TERMINAL || page == ManagerPage.WEBSITES || page == ManagerPage.TASKS) WindowInsets(0, 0, 0, 0) else ScaffoldDefaults.contentWindowInsets,
+            topBar = { if (page != ManagerPage.TERMINAL && page != ManagerPage.WEBSITES && page != ManagerPage.TASKS) ManagerHeader(page, state,
                 title = if (logViewerVisible) AppText.get(R.string.ui_logs, logService.label) else selectedService?.let { "${it.label} · ${serviceRoute.title}" }
                     ?: settingsRoute.takeIf { page == ManagerPage.SETTINGS && it != SettingsRoute.ROOT }?.title,
                 onBack = if (showBackButton) ({ back() }) else null) },
