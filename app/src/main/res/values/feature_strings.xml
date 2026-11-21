@@ -66,7 +66,7 @@
     <string name="channel_discard">放弃修改</string>
     <string name="channel_continue_edit">继续编辑</string>
     <string name="memory_title">记忆</string>
-    <string name="memory_desc">Agent 的长期记忆与用户画像，&#10;分别保存在 ~/.hermes/memories/ 下。</string>
+    <string name="memory_desc" formatted="false">Agent 的长期记忆与用户画像，\n分别保存在 ~/.hermes/memories/ 下。</string>
     <string name="memory_unsaved">未保存</string>
     <string name="memory_saved">已保存</string>
     <string name="memory_lines">共 %1$d 行</string>
