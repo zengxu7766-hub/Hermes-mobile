@@ -89,6 +89,10 @@ class MainActivity : LocalizedActivity() {
 
     override fun onStart() {
         super.onStart()
+        // 打开 App 第一件事就拉起 RuntimeService 激活通知栏：绝不能排在 operationLock 之后，
+        // 否则服务正持锁执行长操作时，reconcile 会一直排队，通知永远激活不了。
+        // startForegroundService + reconcile 幂等；reconcile 只按 desired_* 对齐，不碰网关。
+        startRuntimeForForeground()
         lifecycleScope.launch {
             RuntimeStore.operationLock.withLock { RuntimeStore.refreshInstallation(this@MainActivity) }
             // Hermes PRoot 修复：对齐 gateway control socket 的 peer uid 判定，否则终端/gateway
@@ -96,13 +100,6 @@ class MainActivity : LocalizedActivity() {
             if (RuntimeStore.state.value.hermesConfigured) {
                 withContext(Dispatchers.IO) { runCatching { HermesPeerFix.patch(this@MainActivity) } }
             }
-            // RuntimeService 常驻前台服务：打开 App 就无条件启动并激活通知栏。
-            // 不能再依赖 RuntimeStore.owner == null：owner 是 controller 的所有权标识，
-            // 只要服务曾创建过就非 null（进程内静态残留/controller 曾启动），会导致打开 App 时
-            // 跳过启动、通知栏不出现。startForegroundService + reconcile 幂等，重复调用无害；
-            // reconcile 只按 manager prefs 的 desired_* 恢复旧服务/ssh/cpolar，不碰 HermesGateway
-            // （网关由下方 gateway_desired 独立控制，停止按钮写 false 后不会被重新拉起）。
-            startRuntimeForForeground()
             // Hermes 网关：实际探测进程（App 重启后内存句柄会丢失，不能只看 active）。
             // 只有期望运行且确实没探测到网关进程时才自动恢复，避免重复拉起。
             if (HermesGateway.desired(this@MainActivity) && RuntimeStore.state.value.hermesConfigured) {

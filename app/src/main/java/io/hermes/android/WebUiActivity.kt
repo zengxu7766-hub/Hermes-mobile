@@ -321,20 +321,17 @@ class WebUiActivity : LocalizedActivity() {
 
     override fun onStart() {
         super.onStart()
+        // 进入控制台也视为「打开应用」：第一件事就拉起 RuntimeService 激活通知栏，
+        // 不能排在重 IO 之后（锁排队会让 reconcile 永远发不出去）。reconcile 幂等，
+        // 且只按 desired_* 对齐，不影响用户已停止的服务或网关。
+        if (Build.VERSION.SDK_INT >= 33 &&
+            checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS) != android.content.pm.PackageManager.PERMISSION_GRANTED) {
+            startupNotificationPermission.launch(android.Manifest.permission.POST_NOTIFICATIONS)
+        }
+        RuntimeService.command(this@WebUiActivity, "reconcile")
         // Android can restore the browser directly after losing the process.
         lifecycleScope.launch {
             if (!RuntimeStore.state.value.environmentInstalled && RuntimeStore.owner == null) RuntimeStore.refreshInstallation(this@WebUiActivity)
-            val wanted = getSharedPreferences("manager", MODE_PRIVATE).let { preferences ->
-                ServiceId.entries.any { preferences.getBoolean("desired_${it.name}", false) }
-            }
-            // 进入控制台也视为「打开应用」：无条件拉起 RuntimeService 以激活常驻通知栏。
-            // 先申请通知权限（原路径直调伴生 command 会绕过权限申请）；reconcile 幂等，
-            // 且只按 desired_* 对齐，不影响用户已停止的服务或网关。
-            if (Build.VERSION.SDK_INT >= 33 &&
-                checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS) != android.content.pm.PackageManager.PERMISSION_GRANTED) {
-                startupNotificationPermission.launch(android.Manifest.permission.POST_NOTIFICATIONS)
-            }
-            RuntimeService.command(this@WebUiActivity, "reconcile")
         }
     }
 

@@ -90,7 +90,12 @@ class RuntimeService : Service() {
         // 服务常驻时通知被上划清除后不会自动回来（startForeground 原本只在 onCreate 调一次）。
         // 每次 command 进来都重建一次前台通知，保证打开 App / reconcile 也能让通知重新显示。
         // 只重建通知，不改任何服务或网关状态。
-        runCatching { startForeground(NOTIFICATION_ID, notification(AppText.get(R.string.ui_preparing_runtime_tasks))) }
+        val preparing = notification(AppText.get(R.string.ui_preparing_runtime_tasks))
+        startForeground(NOTIFICATION_ID, preparing)
+        // 前台通知发一次就可能被系统丢弃且不自动补发。立刻再 notify 一次
+        // （与 SSH/终端状态变化时同一投递方式），确保 reconcile 这类不产生状态变化的
+        // 启动路径也能把通知贴回状态栏。
+        getSystemService(NotificationManager::class.java).notify(NOTIFICATION_ID, preparing)
         val action = intent?.getStringExtra("operation") ?: "reconcile"
         val id = intent?.getStringExtra("serviceId")?.let { raw -> ServiceId.entries.firstOrNull { it.name == raw } }
         // A notification or shortcut saved by an older APK must never control another service.
@@ -171,6 +176,9 @@ class RuntimeService : Service() {
             .setStyle(Notification.BigTextStyle().bigText(detail))
             .setOngoing(true)
             .apply {
+                // API 31+ 声明前台服务通知立即显示，绕开 Android 12+ 的约 10 秒延迟。
+                if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.S)
+                    setForegroundServiceBehavior(Notification.FOREGROUND_SERVICE_IMMEDIATE)
                 if (RuntimeStore.state.value.services.getValue(ServiceId.HERMES).desiredRunning)
                     addAction(Notification.Action.Builder(null, AppText.get(R.string.platform_stop_hermes), stop).build())
                 if (TerminalStore.state.value.running) addAction(Notification.Action.Builder(null, AppText.get(R.string.terminal_end_all), stopTerminal).build())
