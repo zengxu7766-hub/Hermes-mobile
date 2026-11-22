@@ -25,8 +25,10 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
+import android.widget.Toast
 import io.hermes.android.runtime.ModelConfigRepo
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 /** 模型配置弹窗：从 config.yaml/.env/模型缓存读取当前值展示；拉取/测试/保存为 UI 占位，不接真实动作。 */
@@ -39,6 +41,10 @@ import kotlinx.coroutines.withContext
     var loaded by remember { mutableStateOf(false) }
     var keyVisible by remember { mutableStateOf(false) }
     var expanded by remember { mutableStateOf(false) }
+    var busy by remember { mutableStateOf(false) }
+    var latency by remember { mutableStateOf<Int?>(null) }
+    var error by remember { mutableStateOf<String?>(null) }
+    val scope = rememberCoroutineScope()
 
     LaunchedEffect(Unit) {
         val cfg = withContext(Dispatchers.IO) { ModelConfigRepo.read(context) }
@@ -95,7 +101,18 @@ import kotlinx.coroutines.withContext
                     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                         Text(AppText.get(R.string.model_endpoint), Modifier.weight(1f),
                             color = Color(0xFF1B2233), fontSize = 12.sp)
-                        Text(AppText.get(R.string.model_fetch), color = Color(0xFF4468EF), fontSize = 11.sp)
+                        Text(if (busy) AppText.get(R.string.model_fetching) else AppText.get(R.string.model_fetch),
+                            color = Color(0xFF4468EF), fontSize = 11.sp,
+                            modifier = Modifier.clickable(enabled = !busy) {
+                                error = null
+                                scope.launch {
+                                    busy = true
+                                    val result = ModelConfigRepo.fetchModels(context, endpoint, apiKey)
+                                    busy = false
+                                    result.onSuccess { models = it }
+                                        .onFailure { error = AppText.get(R.string.model_fetch_failed, it.message ?: "") }
+                                }
+                            })
                     }
                     Spacer(Modifier.height(6.dp))
                     OutlinedTextField(
@@ -133,7 +150,10 @@ import kotlinx.coroutines.withContext
                             cursorColor = Color(0xFF4468EF)),
                         shape = RoundedCornerShape(12.dp),
                     )
-                    Spacer(Modifier.height(12.dp))
+                    Spacer(Modifier.height(4.dp))
+                    Text(AppText.get(R.string.model_key_env_hint, ModelConfigRepo.KEY_ENV),
+                        color = Color(0xFF8E94A4), fontSize = 10.sp)
+                    Spacer(Modifier.height(8.dp))
                     // 模型（DropdownMenu 锚在按钮上）
                     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                         Text(AppText.get(R.string.model_list), Modifier.weight(1f),
@@ -181,28 +201,53 @@ import kotlinx.coroutines.withContext
                     Spacer(Modifier.height(14.dp))
                     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                         OutlinedButton(
-                            onClick = { /* UI 占位：暂不接真实测试连接 */ },
+                            onClick = {
+                                error = null
+                                scope.launch {
+                                    busy = true
+                                    val result = ModelConfigRepo.testConnection(context, endpoint, apiKey)
+                                    busy = false
+                                    result.onSuccess { latency = it }
+                                        .onFailure { error = AppText.get(R.string.model_test_failed, it.message ?: "") }
+                                }
+                            },
+                            enabled = !busy,
                             shape = RoundedCornerShape(20.dp),
                             colors = ButtonDefaults.outlinedButtonColors(contentColor = Color(0xFF4468EF)),
                             modifier = Modifier.height(36.dp),
                         ) {
-                            Text(AppText.get(R.string.model_test), fontSize = 12.sp)
+                            Text(if (busy) AppText.get(R.string.model_testing) else AppText.get(R.string.model_test), fontSize = 12.sp)
                         }
                         Spacer(Modifier.weight(1f))
                         Row(verticalAlignment = Alignment.CenterVertically) {
-                            Box(Modifier.size(6.dp).clip(CircleShape).background(Color(0xFF34B37E)))
+                            Box(Modifier.size(6.dp).clip(CircleShape).background(
+                                if (latency != null) Color(0xFF34B37E) else Color(0xFFB0B6C4)))
                             Spacer(Modifier.width(5.dp))
-                            Text(AppText.get(R.string.model_connected, 328), color = Color(0xFF34B37E), fontSize = 10.sp)
+                            Text(latency?.let { AppText.get(R.string.model_connected, it) }
+                                ?: AppText.get(R.string.model_not_tested),
+                                color = if (latency != null) Color(0xFF34B37E) else Color(0xFFB0B6C4), fontSize = 10.sp)
                         }
                     }
                     Spacer(Modifier.height(14.dp))
                     Button(
-                        onClick = { /* UI 占位：暂不写回配置 */ },
+                        onClick = {
+                            error = null
+                            scope.launch {
+                                busy = true
+                                val (ok, msg) = ModelConfigRepo.saveAndApply(context, endpoint, apiKey, selectedModel)
+                                busy = false
+                                if (ok) {
+                                    Toast.makeText(context, AppText.get(R.string.model_saved), Toast.LENGTH_SHORT).show()
+                                    onDismiss()
+                                } else error = AppText.get(R.string.model_save_failed, msg)
+                            }
+                        },
+                        enabled = !busy && selectedModel.isNotBlank(),
                         modifier = Modifier.fillMaxWidth().height(46.dp),
                         shape = RoundedCornerShape(23.dp),
                         colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF4468EF)),
                     ) {
-                        Text(AppText.get(R.string.model_save_apply), fontSize = 14.sp)
+                        Text(if (busy) AppText.get(R.string.model_saving) else AppText.get(R.string.model_save_apply), fontSize = 14.sp)
                     }
                     Spacer(Modifier.height(10.dp))
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center,
@@ -210,6 +255,10 @@ import kotlinx.coroutines.withContext
                         Box(Modifier.size(5.dp).clip(CircleShape).background(Color(0xFFFF9F0A)))
                         Spacer(Modifier.width(5.dp))
                         Text(AppText.get(R.string.model_unsaved_hint), color = Color(0xFF8E94A4), fontSize = 10.sp)
+                    }
+                    error?.let { msg ->
+                        Spacer(Modifier.height(6.dp))
+                        Text(msg, color = Color(0xFFD93025), fontSize = 11.sp, modifier = Modifier.fillMaxWidth())
                     }
                 }
             }
