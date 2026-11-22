@@ -7,7 +7,6 @@ import android.net.LocalSocket
 import android.os.Build
 import android.system.Os
 import io.hermes.android.BuildConfig
-import io.hermes.android.debug.DebugAccess
 import io.hermes.android.runtime.*
 import kotlinx.coroutines.*
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -152,11 +151,9 @@ internal object DeviceBridge {
             operation == "key" && args.optString("key") in setOf("back", "home", "recents"))) {
             return withTimeout(12000) { accessibility!!.perform(operation, args) }.put("backend", "accessibility")
         }
-        check(DebugAccess.status(context) == DebugAccess.Status.READY) { "Authorize and start Shizuku first" }
-        return DebugAccess.deviceOperation(context, operation, args) {
-            state.value.enabled && (if (operation in setOf("tree", "screenshot")) state.value.screen else state.value.control) &&
-                !context.getSystemService(KeyguardManager::class.java).isDeviceLocked
-        }.put("backend", "shizuku")
+        if (operation == "screenshot") return JSONObject().put("available", false)
+            .put("error", "Screenshot is not available in this build")
+        error("Operation not available: $operation")
     }
 
     @Synchronized fun prepareGuest(context: Context) {

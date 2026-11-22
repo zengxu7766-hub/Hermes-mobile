@@ -42,9 +42,9 @@ import kotlinx.coroutines.*
 }
 
 internal val MessagePlatform.title: String get() = when (this) {
-    MessagePlatform.QQ -> "QQ"
-    MessagePlatform.WECHAT -> "微信"
-    MessagePlatform.FEISHU -> "飞书"
+    MessagePlatform.QQ -> AppText.get(R.string.channel_name_qq)
+    MessagePlatform.WECHAT -> AppText.get(R.string.channel_name_wechat)
+    MessagePlatform.FEISHU -> AppText.get(R.string.channel_name_feishu)
 }
 internal fun MessagePlatformStatus.summary(): String {
     val status = when (state) {

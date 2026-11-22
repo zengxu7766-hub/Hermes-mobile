@@ -91,11 +91,11 @@ class DeviceAccessibility : AccessibilityService() {
                 }
             }
             "key" -> {
-                val key = when (args.getString("key")) { "back" -> GLOBAL_ACTION_BACK; "home" -> GLOBAL_ACTION_HOME; "recents" -> GLOBAL_ACTION_RECENTS; else -> error("This key requires Shizuku") }
+                val key = when (args.getString("key")) { "back" -> GLOBAL_ACTION_BACK; "home" -> GLOBAL_ACTION_HOME; "recents" -> GLOBAL_ACTION_RECENTS; else -> error("Key not supported by accessibility") }
                 check(performGlobalAction(key)) { "Key was refused" }
                 JSONObject().put("performed", true)
             }
-            else -> error("This operation requires Shizuku")
+            else -> error("Operation not supported by accessibility")
         }
     }
 

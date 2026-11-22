@@ -132,8 +132,6 @@ dependencies {
     implementation("org.commonmark:commonmark:0.24.0")
     implementation("org.apache.sshd:sshd-core:2.20.0")
     implementation("org.slf4j:slf4j-nop:2.0.17")
-    implementation("dev.rikka.shizuku:api:13.1.5")
-    implementation("dev.rikka.shizuku:provider:13.1.5")
     androidTestImplementation("androidx.test.ext:junit:1.2.1")
     androidTestImplementation("androidx.test:runner:1.6.2")
     androidTestImplementation("com.squareup.okhttp3:mockwebserver:4.12.0")

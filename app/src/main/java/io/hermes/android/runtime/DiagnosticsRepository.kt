@@ -7,7 +7,6 @@ import io.hermes.android.requireNotNullLocalized
 import io.hermes.android.AppText
 import io.hermes.android.R
 import io.hermes.android.SharedExports
-import io.hermes.android.debug.DebugAccess
 
 import android.app.ActivityManager
 import android.content.Context
@@ -205,8 +204,6 @@ class DiagnosticsRepository(private val context: Context) {
             .put("dashboardAssets", assets).put("environmentCheck", environmentCheck ?: JSONObject.NULL)
             .put("environmentCheckStatus", if (environmentCheck == null) "not-run" else "last-check")
             .put("processExits", JSONObject().put("supported", Build.VERSION.SDK_INT >= 30).put("status", exitStatus).put("records", exits))
-            .put("permissionBackend", JSONObject().put("shizuku", DebugAccess.status(context).name)
-                .put("processLimits", DebugAccess.lastInspection ?: JSONObject.NULL))
             .put("terminals", JSONArray().also { sessions -> terminal.sessions.forEach {
                 sessions.put(JSONObject().put("id", it.id).put("running", it.running).put("exitCode", it.exitCode ?: JSONObject.NULL))
             } })
