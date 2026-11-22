@@ -1,0 +1,10 @@
+<resources>
+    <string name="skills_title">Skills</string>
+    <string name="skills_desc">Skills under ~/.hermes/skills, toggle anytime.</string>
+    <string name="skills_enabled_count">%1$d of %2$d enabled</string>
+    <string name="skills_rescan">Rescan</string>
+    <string name="skills_scanned">Rescanned</string>
+    <string name="skills_auto_saved">Changes are saved and applied instantly</string>
+    <string name="skills_save_failed">Save failed, please retry</string>
+    <string name="skills_not_found">No skills found</string>
+</resources>

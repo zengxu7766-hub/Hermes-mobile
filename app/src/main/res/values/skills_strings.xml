@@ -1,0 +1,10 @@
+<resources>
+    <string name="skills_title">技能</string>
+    <string name="skills_desc">读取 ~/.hermes/skills 下的技能，可随时启停。</string>
+    <string name="skills_enabled_count">已启用 %1$d / 共 %2$d 个</string>
+    <string name="skills_rescan">重新扫描</string>
+    <string name="skills_scanned">已重新扫描</string>
+    <string name="skills_auto_saved">开关即时保存并生效</string>
+    <string name="skills_save_failed">保存失败，请重试</string>
+    <string name="skills_not_found">暂未获取到技能列表</string>
+</resources>
