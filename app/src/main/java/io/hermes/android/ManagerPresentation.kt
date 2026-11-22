@@ -7,6 +7,7 @@ import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
@@ -79,20 +80,27 @@ internal enum class ManagerPage(private val labelResource: Int, val icon: Int) {
         content = content)
 }
 
-@Composable internal fun ManagerHeader(page: ManagerPage, state: ManagerState, title: String? = null, onBack: (() -> Unit)? = null) {
+@Composable internal fun ManagerHeader(page: ManagerPage, state: ManagerState, title: String? = null, onBack: (() -> Unit)? = null,
+    onOpenSettings: () -> Unit = {}) {
     Column(Modifier.fillMaxWidth().statusBarsPadding().padding(horizontal = if (onBack == null) 20.dp else 8.dp, vertical = if (onBack == null) 12.dp else 8.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             if (onBack != null) IconButton(onClick = onBack) { Icon(painterResource(R.drawable.ic_back), AppText.get(R.string.ui_go_back), Modifier.size(20.dp)) }
-            if (page == ManagerPage.HOME && title == null) ManagerAppLogo(Modifier.size(30.dp))
-            Text(title ?: if (page == ManagerPage.HOME) "Hermes" else page.label, maxLines = 1, overflow = TextOverflow.Ellipsis,
-                style = if (title == null) MaterialTheme.typography.headlineSmall else MaterialTheme.typography.titleLarge)
-            if (page == ManagerPage.HOME && title == null) Text(AppText.get(R.string.ui_manager), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             if (page == ManagerPage.HOME && title == null) {
-                Spacer(Modifier.weight(1f))
-                Surface(shape = MaterialTheme.shapes.small, color = MaterialTheme.colorScheme.primaryContainer) {
-                    Text("v${BuildConfig.VERSION_NAME}", Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
-                        style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onPrimaryContainer)
+                // 首页顶栏：左图标 + 两行标题（Hermes / 运行管理 · vX），右圆形齿轮进设置。
+                ManagerAppLogo(Modifier.size(30.dp))
+                Column(Modifier.weight(1f)) {
+                    Text("Hermes", maxLines = 1, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.headlineSmall)
+                    Text("${AppText.get(R.string.ui_manager)} · v${BuildConfig.VERSION_NAME}", maxLines = 1,
+                        overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
+                Surface(shape = CircleShape, color = Color.White, shadowElevation = 3.dp, onClick = onOpenSettings) {
+                    Icon(painterResource(R.drawable.ic_settings), AppText.get(R.string.ui_settings),
+                        Modifier.padding(12.dp).size(22.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+            } else {
+                Text(title ?: page.label, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                    style = if (title == null) MaterialTheme.typography.headlineSmall else MaterialTheme.typography.titleLarge)
             }
         }
         if (state.busy) {

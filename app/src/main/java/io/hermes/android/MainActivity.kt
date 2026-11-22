@@ -383,7 +383,8 @@ class MainActivity : LocalizedActivity() {
             topBar = { if (page != ManagerPage.TERMINAL && page != ManagerPage.WEBSITES && page != ManagerPage.TASKS) ManagerHeader(page, state,
                 title = if (logViewerVisible) AppText.get(R.string.ui_logs, logService.label) else selectedService?.let { "${it.label} · ${serviceRoute.title}" }
                     ?: settingsRoute.takeIf { page == ManagerPage.SETTINGS && it != SettingsRoute.ROOT }?.title,
-                onBack = if (showBackButton) ({ back() }) else null) },
+                onBack = if (showBackButton) ({ back() }) else null,
+                onOpenSettings = { page = ManagerPage.SETTINGS; settingsRoute = SettingsRoute.ROOT }) },
             bottomBar = { if (selectedService != null) ServiceBottomBar(if (logViewerVisible) ServiceRoute.LOGS else serviceRoute) { route ->
                 if (route == ServiceRoute.LOGS) openLogs(LogCategory.valueOf(requireNotNull(selectedService).name))
                 else { logViewerVisible = false; logText = ""; serviceRoute = route }
