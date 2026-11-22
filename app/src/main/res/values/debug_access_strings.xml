@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="debug_battery_title">息屏省电白名单</string>
-    <string name="debug_battery_detail">仅针对本应用，减少 Android 休眠时对 CPU 和网络的限制，由你主动开启。部分手机的“后台耗电无限制”会同步到同一份白名单，属于重复入口；厂商自己的后台策略仍可能需要单独设置。“自启动”控制自动拉起许可，“后台子进程上限”控制数量，均与此不同。
+    <string name="debug_battery_detail">仅针对本应用，放宽休眠限制，但无法杜绝厂商清理。
 应用已有前台服务和唤醒锁；白名单不保证阻止厂商清理、内存回收或子进程终止。</string>
 </resources>

@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="debug_battery_title">Screen-off battery exemption</string>
-    <string name="debug_battery_detail">Manually exempts only this app from Android idle CPU and network restrictions. Some phones synchronize Unrestricted battery use to this same whitelist, so the two entries overlap; vendor background policies may still need separate configuration. Auto-start controls permission to launch automatically, while the child-process limit controls a count.
+    <string name="debug_battery_detail">Relaxes idle restrictions for this app only, but cannot stop vendor cleanup.
 The app already uses a foreground service and wake lock. Exemption cannot guarantee protection from vendor cleanup, memory pressure or child-process termination.</string>
 </resources>
