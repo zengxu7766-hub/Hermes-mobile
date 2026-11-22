@@ -7,8 +7,6 @@
     <string name="group_privilege">Privileged backend</string>
     <string name="group_background">Background operation</string>
     <string name="group_device_bridge">Terminal device access</string>
-    <string name="group_accessibility">Accessibility · optional</string>
-    <string name="group_shared_files">File exchange</string>
     <string name="device_access_title">Android device access</string>
     <string name="device_access_active">Android device access is enabled</string>
     <string name="device_access_private">Only local tools within this App can connect. Turning this off revokes access.</string>
@@ -17,21 +15,8 @@
     <string name="device_access_control">Allow clicks and input</string>
     <string name="device_access_control_detail">Tap, swipe, press keys and enter text in the focused field.</string>
     <string name="device_access_requests">%1$d requests completed in this session</string>
-    <string name="device_backend_unavailable">Not ready</string>
-    <string name="device_backend_detail">Shizuku provides screenshots and keys. Screen reading and input require Shizuku or the optional accessibility service below; screenshots require Shizuku.</string>
     <string name="device_accessibility_title">Terminal device assistance</string>
-    <string name="device_accessibility_on">Connected · UI reading, taps and Unicode input</string>
-    <string name="device_accessibility_detail">Optional: enable Unicode input and more reliable UI reading.</string>
     <string name="device_accessibility_description">Only when Android device access and its corresponding toggles are enabled, allows this App’s local terminal tools to read the current UI, tap and enter text. Does not run tasks automatically, access password fields or operate while locked.</string>
     <string name="device_access_confirm">Local terminals, extensions and agent tools within this App can read device and App state. Screen reading and input require separate toggles below.
 Uses a private local socket, with no LAN listener. Turn it off here or in the notification at any time. Access must be enabled again after the App process restarts.</string>
-    <string name="device_cli_title">Use from Ubuntu</string>
-    <string name="device_cli_detail">Open a new terminal to use android-device; existing terminals can run /manager/bin/android-device. Ask dsh to read android-device --help and invoke it with its terminal tool. Coordinates use the screen pixels returned by info. Screenshots are resized; convert using screenWidth / screenHeight.</string>
-    <string name="device_share_detail">Ubuntu and dsh can read and write this shared directory. Use the buttons below to exchange Android files; imports are limited to 512 MB each. Other apps’ private data is not exposed. Uninstalling this App deletes these files.</string>
-    <string name="device_share_import">Import file</string>
-    <string name="device_share_export">Export file</string>
-    <string name="device_share_imported">Imported to /android-share</string>
-    <string name="device_share_exported">File exported</string>
-    <string name="device_share_failed">Transfer failed. Check free space and file permissions.</string>
-    <string name="device_share_empty">No files available to export</string>
 </resources>

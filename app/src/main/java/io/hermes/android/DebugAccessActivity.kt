@@ -167,7 +167,7 @@ class DebugAccessActivity : LocalizedActivity() {
                     refreshStatus()
                     if (status == DebugAccess.Status.READY) readOrApply()
                 },
-                onDeviceAccess = { startActivity(Intent(this@DebugAccessActivity, DeviceAccessActivity::class.java)) },
+                deviceBackendReady = status == DebugAccess.Status.READY,
                 onStorageSettings = {
                     runCatching {
                         if (Build.VERSION.SDK_INT >= 30) {

@@ -51,7 +51,6 @@
         <activity android:name=".ManagerUpdateActivity" android:exported="false" />
         <activity android:name=".StorageUsageActivity" android:exported="false" />
         <activity android:name=".DebugAccessActivity" android:exported="false" />
-        <activity android:name=".DeviceAccessActivity" android:exported="false" />
         <service android:name=".device.DeviceBridgeService" android:exported="false" android:foregroundServiceType="specialUse">
             <property android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE" android:value="User-enabled private Android device bridge for local terminal tools, with screen and input toggles and an explicit stop action" />
         </service>

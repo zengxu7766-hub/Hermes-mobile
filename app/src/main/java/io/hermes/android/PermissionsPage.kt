@@ -9,12 +9,17 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.hermes.android.debug.DebugAccess
+import io.hermes.android.device.DeviceAccessibility
+import io.hermes.android.device.DeviceBridge
+import io.hermes.android.device.DeviceBridgeService
 import org.json.JSONObject
 import java.text.DateFormat
 import java.util.Date
@@ -28,13 +33,16 @@ internal fun PermissionsPage(
     onDeveloperSettings: () -> Unit, onOfficialSite: () -> Unit, onBatterySettings: () -> Unit,
     onBatteryChange: (Boolean) -> Unit, onLimitChange: (Boolean) -> Unit,
     onRefresh: () -> Unit, onCopy: () -> Unit,
-    onDeviceAccess: () -> Unit,
+    deviceBackendReady: Boolean,
     onStorageSettings: () -> Unit,
     storageGranted: Boolean,
     locationGranted: Boolean,
     onLocationSettings: () -> Unit,
 ) {
+    val context = LocalContext.current
     var help by remember { mutableStateOf<String?>(null) }
+    var deviceConfirm by remember { mutableStateOf(false) }
+    val bridgeState by DeviceBridge.state.collectAsStateWithLifecycle()
     val ready = status == DebugAccess.Status.READY
     val working = busy || installerBusy
     val counts = report?.optJSONObject("children")
@@ -159,8 +167,29 @@ internal fun PermissionsPage(
                 }
                 }
                 ManagerSection(AppText.get(R.string.group_device_bridge), padded = false) {
-                    ManagerSettingsRow(AppText.get(R.string.device_access_title), R.drawable.ic_terminal,
-                        AppText.get(R.string.device_access_screen) + " · " + AppText.get(R.string.device_access_control), divider = false, onClick = onDeviceAccess)
+                    Surface(Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.large,
+                        color = MaterialTheme.colorScheme.surfaceContainerLow) {
+                        Column(Modifier.padding(horizontal = 16.dp, vertical = 4.dp)) {
+                            DeviceToggle(AppText.get(R.string.device_access_title), AppText.get(R.string.device_access_private),
+                                bridgeState.enabled, true) {
+                                if (it) deviceConfirm = true else DeviceBridgeService.setEnabled(context, false)
+                            }
+                            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                            DeviceToggle(AppText.get(R.string.device_access_screen), AppText.get(R.string.device_access_screen_detail),
+                                bridgeState.screen, bridgeState.enabled && (deviceBackendReady || DeviceAccessibility.instance != null)) {
+                                DeviceBridge.permissions(screen = it)
+                            }
+                            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                            DeviceToggle(AppText.get(R.string.device_access_control), AppText.get(R.string.device_access_control_detail),
+                                bridgeState.control, bridgeState.enabled && (deviceBackendReady || DeviceAccessibility.instance != null)) {
+                                DeviceBridge.permissions(control = it)
+                            }
+                            if (bridgeState.enabled) Text(AppText.get(R.string.device_access_requests, bridgeState.requests),
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.padding(bottom = 10.dp))
+                        }
+                    }
                 }
                 if (working) LinearProgressIndicator(Modifier.fillMaxWidth())
                 message?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.primary) }
@@ -208,6 +237,13 @@ internal fun PermissionsPage(
                 }
             }, confirmButton = { TextButton(onClick = { help = null }) { Text(AppText.get(R.string.ui_ok)) } })
     }
+    if (deviceConfirm) AlertDialog(onDismissRequest = { deviceConfirm = false },
+        title = { Text(AppText.get(R.string.device_access_title)) },
+        text = { Text(AppText.get(R.string.device_access_confirm)) },
+        confirmButton = { TextButton(onClick = {
+            deviceConfirm = false; DeviceBridgeService.setEnabled(context, true)
+        }) { Text(AppText.get(R.string.ui_ok)) } },
+        dismissButton = { TextButton(onClick = { deviceConfirm = false }) { Text(AppText.get(R.string.ui_cancel)) } })
 }
 
 @Composable
@@ -229,6 +265,19 @@ private fun PermissionCard(title: String, icon: Int, onHelp: () -> Unit, subtitl
             }
             content()
         }
+    }
+}
+
+/** 设备访问开关行：标题+描述在左，右侧 Switch。 */
+@Composable
+private fun DeviceToggle(title: String, detail: String, checked: Boolean, enabled: Boolean, changed: (Boolean) -> Unit) {
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp),
+        modifier = Modifier.fillMaxWidth().padding(vertical = 10.dp)) {
+        Column(Modifier.weight(1f)) {
+            Text(title, style = MaterialTheme.typography.bodyMedium)
+            Text(detail, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+        Switch(checked = checked, onCheckedChange = changed, enabled = enabled)
     }
 }
 
