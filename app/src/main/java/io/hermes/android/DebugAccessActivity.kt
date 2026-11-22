@@ -29,6 +29,16 @@ class DebugAccessActivity : LocalizedActivity() {
     private var installerBusy by mutableStateOf(false)
     private var installerError by mutableStateOf<String?>(null)
     private var pendingInstaller = false
+    // 位置权限（android-device location 需要）：入口在权限页，运行时申请。
+    private var locationGranted by mutableStateOf(false)
+    private val requestLocation = registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+        locationGranted = granted
+    }
+    private fun refreshLocation() {
+        locationGranted = androidx.core.content.ContextCompat.checkSelfPermission(
+            this, android.Manifest.permission.ACCESS_FINE_LOCATION
+        ) == android.content.pm.PackageManager.PERMISSION_GRANTED
+    }
     private val installationPermission = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) {
         if (pendingInstaller && packageManager.canRequestPackageInstalls()) installManager()
         else installerError = AppText.get(R.string.manager_update_permission_denied)
@@ -119,9 +129,11 @@ class DebugAccessActivity : LocalizedActivity() {
                 Shizuku.addRequestPermissionResultListener(permission)
                 val observer = LifecycleEventObserver { _, event -> if (event == Lifecycle.Event.ON_RESUME) {
                     refreshStatus()
+                    refreshLocation()
                     if (status == DebugAccess.Status.READY) readOrApply()
                 } }
                 lifecycle.addObserver(observer)
+                refreshLocation()
                 onDispose {
                     lifecycle.removeObserver(observer)
                     Shizuku.removeBinderReceivedListener(received)
@@ -165,6 +177,13 @@ class DebugAccessActivity : LocalizedActivity() {
                     }.onFailure { error = AppText.get(R.string.debug_open_failed) }
                 },
                 storageGranted = Build.VERSION.SDK_INT < 30 || android.os.Environment.isExternalStorageManager(),
+                locationGranted = locationGranted,
+                onLocationSettings = {
+                    if (locationGranted) {
+                        runCatching { open(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:$packageName"))) }
+                            .onFailure { error = AppText.get(R.string.debug_open_failed) }
+                    } else requestLocation.launch(android.Manifest.permission.ACCESS_FINE_LOCATION)
+                },
                 onCopy = {
                     val diagnostic = JSONObject().put("device", "${Build.MANUFACTURER} ${Build.MODEL}").put("android", Build.VERSION.RELEASE)
                         .put("sdk", Build.VERSION.SDK_INT).put("connection", status.name).put("report", report ?: JSONObject.NULL)

@@ -1,6 +1,7 @@
 package io.hermes.android
 
 import android.os.Build
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -30,6 +31,8 @@ internal fun PermissionsPage(
     onDeviceAccess: () -> Unit,
     onStorageSettings: () -> Unit,
     storageGranted: Boolean,
+    locationGranted: Boolean,
+    onLocationSettings: () -> Unit,
 ) {
     var help by remember { mutableStateOf<String?>(null) }
     val ready = status == DebugAccess.Status.READY
@@ -81,13 +84,23 @@ internal fun PermissionsPage(
                 }
                 }
                 ManagerSection(AppText.get(R.string.group_normal_permissions), padded = false) {
-                    PermissionCard(AppText.get(R.string.perm_storage_title), R.drawable.ic_backup, { help = "normalperm" },
-                        subtitle = AppText.get(if (storageGranted) R.string.perm_granted else R.string.perm_not_granted)) {
-                        Button(onClick = onStorageSettings, modifier = Modifier.fillMaxWidth()) {
-                            Text(AppText.get(if (storageGranted) R.string.perm_manage else R.string.perm_request))
+                    Surface(Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.large,
+                        color = MaterialTheme.colorScheme.surfaceContainerLow) {
+                        Column(Modifier.padding(horizontal = 16.dp, vertical = 4.dp)) {
+                            PermissionStatusRow(
+                                title = AppText.get(R.string.perm_location_title),
+                                detail = AppText.get(R.string.perm_location_detail),
+                                granted = locationGranted,
+                                onClick = onLocationSettings,
+                            )
+                            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                            PermissionStatusRow(
+                                title = AppText.get(R.string.perm_storage_title),
+                                detail = AppText.get(R.string.perm_storage_hint),
+                                granted = storageGranted,
+                                onClick = onStorageSettings,
+                            )
                         }
-                        Text(AppText.get(R.string.perm_storage_hint), style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                 }
                 ManagerSection(AppText.get(R.string.group_background), padded = false) {
@@ -215,6 +228,28 @@ private fun PermissionCard(title: String, icon: Int, onHelp: () -> Unit, subtitl
                 }
             }
             content()
+        }
+    }
+}
+
+/** 示例图样式：标题+描述在左，右侧状态标签，整行可点击跳系统设置。 */
+@Composable
+private fun PermissionStatusRow(title: String, detail: String, granted: Boolean, onClick: () -> Unit) {
+    Row(
+        Modifier.fillMaxWidth().clickable(onClick = onClick).padding(vertical = 14.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+            Text(title, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurface)
+            Text(detail, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+        Spacer(Modifier.width(12.dp))
+        Surface(shape = MaterialTheme.shapes.small,
+            color = if (granted) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceVariant) {
+            Text(AppText.get(if (granted) R.string.perm_granted else R.string.perm_not_granted),
+                Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
+                style = MaterialTheme.typography.labelMedium,
+                color = if (granted) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }
 }
