@@ -116,7 +116,7 @@ private data class MemoryDocState(
             Column(
                 Modifier.align(Alignment.Center)
                     .fillMaxWidth().padding(horizontal = 20.dp)
-                    .wrapContentHeight()
+                    .fillMaxHeight(0.9f)
                     .shadow(28.dp, RoundedCornerShape(22.dp), ambientColor = Color(0x550A122A))
                     .clip(RoundedCornerShape(22.dp))
                     .border(1.dp, Color.White, RoundedCornerShape(22.dp))
@@ -191,7 +191,7 @@ private data class MemoryDocState(
                     OutlinedTextField(
                         value = doc.text,
                         onValueChange = { v -> updateDoc(selected) { text = v } },
-                        modifier = Modifier.fillMaxWidth().heightIn(min = 300.dp),
+                        modifier = Modifier.fillMaxWidth().weight(1f),
                         textStyle = TextStyle(fontSize = 12.5.sp, lineHeight = 19.sp,
                             fontFamily = FontFamily.Monospace, color = Color(0xFF1B2233)),
                         keyboardOptions = KeyboardOptions(imeAction = ImeAction.Default),
