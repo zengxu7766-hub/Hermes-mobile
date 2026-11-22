@@ -87,6 +87,10 @@ class RuntimeService : Service() {
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+        // 服务常驻时通知被上划清除后不会自动回来（startForeground 原本只在 onCreate 调一次）。
+        // 每次 command 进来都重建一次前台通知，保证打开 App / reconcile 也能让通知重新显示。
+        // 只重建通知，不改任何服务或网关状态。
+        runCatching { startForeground(NOTIFICATION_ID, notification(AppText.get(R.string.ui_preparing_runtime_tasks))) }
         val action = intent?.getStringExtra("operation") ?: "reconcile"
         val id = intent?.getStringExtra("serviceId")?.let { raw -> ServiceId.entries.firstOrNull { it.name == raw } }
         // A notification or shortcut saved by an older APK must never control another service.

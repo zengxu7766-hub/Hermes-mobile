@@ -66,13 +66,8 @@ import kotlinx.coroutines.withContext
             ) {
                 Box(Modifier.fillMaxWidth()) {
                     Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
-                        Box(
-                            Modifier.size(46.dp).clip(RoundedCornerShape(14.dp)).background(Color(0xFF3B82F6)),
-                            contentAlignment = Alignment.Center,
-                        ) {
-                            Icon(painterResource(R.drawable.ic_entry_model), null,
-                                Modifier.size(30.dp), tint = Color.Unspecified)
-                        }
+                        Icon(painterResource(R.drawable.ic_entry_model), null,
+                            Modifier.size(46.dp), tint = Color.Unspecified)
                     }
                     Box(
                         Modifier.size(26.dp).clip(CircleShape).background(Color(0xFFF0F2F6))

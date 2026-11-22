@@ -51,7 +51,6 @@ private data class MemoryDocState(
     )
     val tabNames = if (personaMode) listOf("SOUL.md") else listOf("MEMORY.md", "USER.md")
     val iconRes = if (personaMode) R.drawable.ic_entry_persona else R.drawable.ic_entry_memory
-    val iconBg = if (personaMode) Color(0xFFFFB74D) else Color(0xFF8E5FD6)
     val title = AppText.get(if (personaMode) R.string.persona_title else R.string.memory_title)
     val desc = AppText.get(if (personaMode) R.string.persona_desc else R.string.memory_desc)
     var selected by remember { mutableStateOf(0) }
@@ -127,13 +126,8 @@ private data class MemoryDocState(
                 // 顶部图标 + 关闭
                 Box(Modifier.fillMaxWidth()) {
                     Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
-                        Box(
-                            Modifier.size(46.dp).clip(RoundedCornerShape(14.dp)).background(iconBg),
-                            contentAlignment = Alignment.Center,
-                        ) {
-                            Icon(painterResource(iconRes), null,
-                                Modifier.size(30.dp), tint = Color.Unspecified)
-                        }
+                        Icon(painterResource(iconRes), null,
+                            Modifier.size(46.dp), tint = Color.Unspecified)
                     }
                     Box(
                         Modifier.size(26.dp).clip(CircleShape).background(Color(0xFFF0F2F6))

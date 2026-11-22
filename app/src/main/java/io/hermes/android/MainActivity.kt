@@ -61,6 +61,19 @@ import java.io.File
 
 class MainActivity : LocalizedActivity() {
     private var requestedPage by mutableStateOf<ManagerPage?>(null)
+    // 打开 App 自动激活通知栏：先申请 POST_NOTIFICATIONS，拿到结果后再发 reconcile。
+    // Composable 内的 permission launcher 只服务于用户点按钮路径，onStart 用不到，故单独注册。
+    private val startupNotificationPermission = registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+        // 用户刚授予通知权限时服务可能已在运行（此前通知被系统抑制），补发一次让 onStartCommand 重建通知。
+        if (granted) RuntimeService.command(this, "reconcile")
+    }
+    private fun startRuntimeForForeground() {
+        if (Build.VERSION.SDK_INT >= 33 &&
+            checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != android.content.pm.PackageManager.PERMISSION_GRANTED) {
+            startupNotificationPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
+        }
+        RuntimeService.command(this, "reconcile")
+    }
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         requestedPage = ManagerPage.entries.firstOrNull { it.name == intent.getStringExtra("openPage") }
@@ -89,7 +102,7 @@ class MainActivity : LocalizedActivity() {
             // 跳过启动、通知栏不出现。startForegroundService + reconcile 幂等，重复调用无害；
             // reconcile 只按 manager prefs 的 desired_* 恢复旧服务/ssh/cpolar，不碰 HermesGateway
             // （网关由下方 gateway_desired 独立控制，停止按钮写 false 后不会被重新拉起）。
-            RuntimeService.command(this@MainActivity, "reconcile")
+            startRuntimeForForeground()
             // Hermes 网关：实际探测进程（App 重启后内存句柄会丢失，不能只看 active）。
             // 只有期望运行且确实没探测到网关进程时才自动恢复，避免重复拉起。
             if (HermesGateway.desired(this@MainActivity) && RuntimeStore.state.value.hermesConfigured) {

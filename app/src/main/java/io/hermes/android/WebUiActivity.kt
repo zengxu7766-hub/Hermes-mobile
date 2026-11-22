@@ -71,6 +71,9 @@ class WebUiActivity : LocalizedActivity() {
     private var downloadNonce: String? = null
     private val blobReaderKey = "__hermesBlob_" + UUID.randomUUID().toString().replace("-", "")
     private val notificationPermission = registerForActivityResult(ActivityResultContracts.RequestPermission()) { }
+    private val startupNotificationPermission = registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+        if (granted) RuntimeService.command(this, "reconcile")
+    }
     private val saveImage = registerForActivityResult(ActivityResultContracts.CreateDocument("image/png")) { uri ->
         completeExport(uri, image = true)
     }
@@ -325,7 +328,12 @@ class WebUiActivity : LocalizedActivity() {
                 ServiceId.entries.any { preferences.getBoolean("desired_${it.name}", false) }
             }
             // 进入控制台也视为「打开应用」：无条件拉起 RuntimeService 以激活常驻通知栏。
-            // reconcile 幂等，且只按 desired_* 对齐，不影响用户已停止的服务。
+            // 先申请通知权限（原路径直调伴生 command 会绕过权限申请）；reconcile 幂等，
+            // 且只按 desired_* 对齐，不影响用户已停止的服务或网关。
+            if (Build.VERSION.SDK_INT >= 33 &&
+                checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS) != android.content.pm.PackageManager.PERMISSION_GRANTED) {
+                startupNotificationPermission.launch(android.Manifest.permission.POST_NOTIFICATIONS)
+            }
             RuntimeService.command(this@WebUiActivity, "reconcile")
         }
     }
