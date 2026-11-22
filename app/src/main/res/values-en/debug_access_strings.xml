@@ -1,6 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="debug_battery_title">Screen-off battery exemption</string>
-    <string name="debug_battery_detail">Relaxes idle restrictions for this app only, but cannot stop vendor cleanup.
-The app already uses a foreground service and wake lock. Exemption cannot guarantee protection from vendor cleanup, memory pressure or child-process termination.</string>
+    <string name="debug_battery_detail">Relaxes idle restrictions for this app only, but cannot stop vendor cleanup.</string>
 </resources>

@@ -1,6 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="debug_battery_title">息屏省电白名单</string>
-    <string name="debug_battery_detail">仅针对本应用，放宽休眠限制，但无法杜绝厂商清理。
-应用已有前台服务和唤醒锁；白名单不保证阻止厂商清理、内存回收或子进程终止。</string>
+    <string name="debug_battery_detail">仅针对本应用，放宽休眠限制，但无法杜绝厂商清理。</string>
 </resources>

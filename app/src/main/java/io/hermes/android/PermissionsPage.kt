@@ -62,12 +62,14 @@ internal fun PermissionsPage(
                 ManagerSection(AppText.get(R.string.group_background), padded = false) {
                     Surface(Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.large,
                         color = MaterialTheme.colorScheme.surfaceContainerLow) {
-                        PermissionStatusRow(
-                            title = AppText.get(R.string.debug_battery_title),
-                            detail = AppText.get(R.string.debug_battery_detail),
-                            granted = batteryExempt,
-                            onClick = onBatterySettings,
-                        )
+                        Column(Modifier.padding(horizontal = 16.dp, vertical = 4.dp)) {
+                            PermissionStatusRow(
+                                title = AppText.get(R.string.debug_battery_title),
+                                detail = AppText.get(R.string.debug_battery_detail),
+                                granted = batteryExempt,
+                                onClick = onBatterySettings,
+                            )
+                        }
                     }
                 }
                 ManagerSection(AppText.get(R.string.group_device_bridge), padded = false) {
