@@ -1,0 +1,14 @@
+<resources>
+    <string name="model_title">模型配置</string>
+    <string name="model_desc">兼容 OpenAI 接口格式，可接入官方或任意中转服务。</string>
+    <string name="model_endpoint">接口地址</string>
+    <string name="model_fetch">拉取模型</string>
+    <string name="model_api_key">API 密钥</string>
+    <string name="model_key_local">本地加密存储</string>
+    <string name="model_list">模型</string>
+    <string name="model_fetched">已拉取 %1$d 个</string>
+    <string name="model_test">测试连接</string>
+    <string name="model_connected">连接正常 %1$d ms</string>
+    <string name="model_save_apply">保存并应用</string>
+    <string name="model_unsaved_hint">配置尚未保存：保存后写入本地并立即生效</string>
+</resources>

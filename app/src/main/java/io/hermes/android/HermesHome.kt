@@ -22,6 +22,7 @@ import io.hermes.android.runtime.*
     onSetupHermes: () -> Unit = {}, onOpenDashboard: () -> Unit = {},
     onOpenMemory: () -> Unit = {},
     onOpenPersona: () -> Unit = {},
+    onOpenModel: () -> Unit = {},
     gatewayState: HermesGatewayState = HermesGatewayState(),
     onStartGateway: () -> Unit = {}, onStopGateway: () -> Unit = {}, onRestartGateway: () -> Unit = {}) {
     val status = state.services.getValue(ServiceId.HERMES)
@@ -87,7 +88,7 @@ import io.hermes.android.runtime.*
             }
         }
         ManagerResources(resources, compact = true)
-        HomeEntryCards(onOpenMemory, onOpenPersona)
+        HomeEntryCards(onOpenMemory, onOpenPersona, onOpenModel)
         PlatformSummaryCards(platforms, onPlatforms)
         if (network.state != InternetState.VALIDATED) Text(network.title + " · " + network.detail,
             style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -95,7 +96,7 @@ import io.hermes.android.runtime.*
 }
 
 /** 首页四个快捷入口（记忆/人设/模型配置/MCP）：当前仅 UI 占位，不绑定跳转。 */
-@Composable private fun HomeEntryCards(onOpenMemory: () -> Unit, onOpenPersona: () -> Unit) {
+@Composable private fun HomeEntryCards(onOpenMemory: () -> Unit, onOpenPersona: () -> Unit, onOpenModel: () -> Unit) {
     val entries = listOf(
         R.drawable.ic_entry_memory to R.string.home_entry_memory,
         R.drawable.ic_entry_persona to R.string.home_entry_persona,
@@ -111,6 +112,7 @@ import io.hermes.android.runtime.*
                     modifier = when (index) {
                         0 -> Modifier.clickable { onOpenMemory() }
                         1 -> Modifier.clickable { onOpenPersona() }
+                        2 -> Modifier.clickable { onOpenModel() }
                         else -> Modifier
                     }) {
                     Image(painterResource(icon), contentDescription = null,

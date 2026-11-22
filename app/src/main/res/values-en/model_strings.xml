@@ -1,0 +1,14 @@
+<resources>
+    <string name="model_title">Model Configuration</string>
+    <string name="model_desc">OpenAI-compatible API format. Connect to the official service or any gateway.</string>
+    <string name="model_endpoint">Endpoint URL</string>
+    <string name="model_fetch">Fetch models</string>
+    <string name="model_api_key">API key</string>
+    <string name="model_key_local">Stored locally, encrypted</string>
+    <string name="model_list">Models</string>
+    <string name="model_fetched">%1$d fetched</string>
+    <string name="model_test">Test connection</string>
+    <string name="model_connected">Connected, %1$d ms</string>
+    <string name="model_save_apply">Save and apply</string>
+    <string name="model_unsaved_hint">Unsaved: saving writes locally and applies immediately</string>
+</resources>

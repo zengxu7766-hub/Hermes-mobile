@@ -1,0 +1,223 @@
+package io.hermes.android
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.text.input.VisualTransformation
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
+import io.hermes.android.runtime.ModelConfigRepo
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+
+/** 模型配置弹窗：从 config.yaml/.env/模型缓存读取当前值展示；拉取/测试/保存为 UI 占位，不接真实动作。 */
+@Composable fun ModelConfigDialog(onDismiss: () -> Unit) {
+    val context = LocalContext.current
+    var endpoint by remember { mutableStateOf("") }
+    var apiKey by remember { mutableStateOf("") }
+    var selectedModel by remember { mutableStateOf("") }
+    var models by remember { mutableStateOf<List<ModelConfigRepo.ModelEntry>>(emptyList()) }
+    var loaded by remember { mutableStateOf(false) }
+    var keyVisible by remember { mutableStateOf(false) }
+    var expanded by remember { mutableStateOf(false) }
+
+    LaunchedEffect(Unit) {
+        val cfg = withContext(Dispatchers.IO) { ModelConfigRepo.read(context) }
+        endpoint = cfg.baseUrl
+        apiKey = cfg.apiKey
+        selectedModel = cfg.model
+        models = cfg.models
+        loaded = true
+    }
+
+    Dialog(
+        onDismissRequest = onDismiss,
+        properties = DialogProperties(usePlatformDefaultWidth = false, dismissOnBackPress = true, dismissOnClickOutside = true),
+    ) {
+        Box(Modifier.fillMaxSize().background(Color(0x4D0E1426))) {
+            Column(
+                Modifier.align(Alignment.Center)
+                    .fillMaxWidth().padding(horizontal = 20.dp)
+                    .wrapContentHeight()
+                    .shadow(28.dp, RoundedCornerShape(22.dp), ambientColor = Color(0x550A122A))
+                    .clip(RoundedCornerShape(22.dp))
+                    .border(1.dp, Color.White, RoundedCornerShape(22.dp))
+                    .background(Color.White)
+                    .padding(horizontal = 20.dp, vertical = 20.dp)
+            ) {
+                Box(Modifier.fillMaxWidth()) {
+                    Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
+                        Box(
+                            Modifier.size(46.dp).clip(RoundedCornerShape(14.dp)).background(Color(0xFF3B82F6)),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Icon(painterResource(R.drawable.ic_entry_model), null,
+                                Modifier.size(30.dp), tint = Color.Unspecified)
+                        }
+                    }
+                    Box(
+                        Modifier.size(26.dp).clip(CircleShape).background(Color(0xFFF0F2F6))
+                            .clickable { onDismiss() }.align(Alignment.TopEnd),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Icon(painterResource(R.drawable.ic_close), AppText.get(R.string.ui_close),
+                            Modifier.size(14.dp), tint = Color(0xFF8E94A4))
+                    }
+                }
+                Spacer(Modifier.height(10.dp))
+                Text(AppText.get(R.string.model_title), Modifier.fillMaxWidth(), textAlign = TextAlign.Center,
+                    color = Color(0xFF1B2233), fontSize = 16.5.sp, style = MaterialTheme.typography.titleMedium)
+                Spacer(Modifier.height(6.dp))
+                Text(AppText.get(R.string.model_desc), Modifier.fillMaxWidth(), textAlign = TextAlign.Center,
+                    color = Color(0xFF8E94A4), fontSize = 10.5.sp, lineHeight = 16.sp)
+
+                Spacer(Modifier.height(16.dp))
+                if (!loaded) {
+                    Box(Modifier.fillMaxWidth().height(280.dp), contentAlignment = Alignment.Center) {
+                        CircularProgressIndicator(color = Color(0xFF4468EF))
+                    }
+                } else {
+                    // 接口地址
+                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                        Text(AppText.get(R.string.model_endpoint), Modifier.weight(1f),
+                            color = Color(0xFF1B2233), fontSize = 12.sp)
+                        Text(AppText.get(R.string.model_fetch), color = Color(0xFF4468EF), fontSize = 11.sp)
+                    }
+                    Spacer(Modifier.height(6.dp))
+                    OutlinedTextField(
+                        value = endpoint, onValueChange = { endpoint = it },
+                        modifier = Modifier.fillMaxWidth().height(48.dp),
+                        textStyle = TextStyle(fontSize = 12.5.sp, color = Color(0xFF1B2233)),
+                        singleLine = true,
+                        colors = OutlinedTextFieldDefaults.colors(
+                            focusedBorderColor = Color(0xFFA9BEF8), unfocusedBorderColor = Color(0xFFE3E7F0),
+                            cursorColor = Color(0xFF4468EF)),
+                        shape = RoundedCornerShape(12.dp),
+                    )
+                    Spacer(Modifier.height(12.dp))
+                    // API 密钥
+                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                        Text(AppText.get(R.string.model_api_key), Modifier.weight(1f),
+                            color = Color(0xFF1B2233), fontSize = 12.sp)
+                        Text(AppText.get(R.string.model_key_local), color = Color(0xFFB0B6C4), fontSize = 10.sp)
+                    }
+                    Spacer(Modifier.height(6.dp))
+                    OutlinedTextField(
+                        value = apiKey, onValueChange = { apiKey = it },
+                        modifier = Modifier.fillMaxWidth().height(48.dp),
+                        textStyle = TextStyle(fontSize = 12.5.sp, color = Color(0xFF1B2233)),
+                        singleLine = true,
+                        visualTransformation = if (keyVisible) VisualTransformation.None else PasswordVisualTransformation(),
+                        trailingIcon = {
+                            Icon(painterResource(if (keyVisible) R.drawable.ic_visibility_off else R.drawable.ic_visibility),
+                                null, Modifier.size(18.dp).clickable { keyVisible = !keyVisible },
+                                tint = Color(0xFF8E94A4))
+                        },
+                        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Default),
+                        colors = OutlinedTextFieldDefaults.colors(
+                            focusedBorderColor = Color(0xFFA9BEF8), unfocusedBorderColor = Color(0xFFE3E7F0),
+                            cursorColor = Color(0xFF4468EF)),
+                        shape = RoundedCornerShape(12.dp),
+                    )
+                    Spacer(Modifier.height(12.dp))
+                    // 模型（DropdownMenu 锚在按钮上）
+                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                        Text(AppText.get(R.string.model_list), Modifier.weight(1f),
+                            color = Color(0xFF1B2233), fontSize = 12.sp)
+                        Text(AppText.get(R.string.model_fetched, models.size), color = Color(0xFF34B37E), fontSize = 11.sp)
+                    }
+                    Spacer(Modifier.height(6.dp))
+                    Box(Modifier.fillMaxWidth()) {
+                        OutlinedTextField(
+                            value = selectedModel, onValueChange = {}, readOnly = true,
+                            modifier = Modifier.fillMaxWidth().height(48.dp).clickable { expanded = true },
+                            textStyle = TextStyle(fontSize = 12.5.sp, color = Color(0xFF1B2233)),
+                            trailingIcon = {
+                                Icon(painterResource(R.drawable.ic_chevron), null, Modifier.size(16.dp),
+                                    tint = Color(0xFF8E94A4))
+                            },
+                            colors = OutlinedTextFieldDefaults.colors(
+                                focusedBorderColor = Color(0xFF4468EF), unfocusedBorderColor = Color(0xFF4468EF),
+                                disabledBorderColor = Color(0xFF4468EF)),
+                            shape = RoundedCornerShape(12.dp),
+                            enabled = false,
+                        )
+                        DropdownMenu(
+                            expanded = expanded, onDismissRequest = { expanded = false },
+                            modifier = Modifier.fillMaxWidth(0.9f).background(Color.White),
+                        ) {
+                            models.forEach { m ->
+                                val ctxLabel = if (m.contextLength >= 1_000_000) "${m.contextLength / 1_000_000}M"
+                                    else if (m.contextLength >= 1000) "${m.contextLength / 1000}K" else ""
+                                DropdownMenuItem(
+                                    text = {
+                                        Row(verticalAlignment = Alignment.CenterVertically) {
+                                            Text(m.name, fontSize = 12.sp, color = Color(0xFF1B2233),
+                                                modifier = Modifier.weight(1f))
+                                            if (ctxLabel.isNotEmpty()) Text(ctxLabel, fontSize = 10.sp, color = Color(0xFF8E94A4))
+                                            if (m.name == selectedModel) Icon(painterResource(R.drawable.ic_tasks), null,
+                                                Modifier.size(14.dp), tint = Color(0xFF4468EF))
+                                        }
+                                    },
+                                    onClick = { selectedModel = m.name; expanded = false },
+                                )
+                            }
+                        }
+                    }
+                    Spacer(Modifier.height(14.dp))
+                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                        OutlinedButton(
+                            onClick = { /* UI 占位：暂不接真实测试连接 */ },
+                            shape = RoundedCornerShape(20.dp),
+                            colors = ButtonDefaults.outlinedButtonColors(contentColor = Color(0xFF4468EF)),
+                            modifier = Modifier.height(36.dp),
+                        ) {
+                            Text(AppText.get(R.string.model_test), fontSize = 12.sp)
+                        }
+                        Spacer(Modifier.weight(1f))
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Box(Modifier.size(6.dp).clip(CircleShape).background(Color(0xFF34B37E)))
+                            Spacer(Modifier.width(5.dp))
+                            Text(AppText.get(R.string.model_connected, 328), color = Color(0xFF34B37E), fontSize = 10.sp)
+                        }
+                    }
+                    Spacer(Modifier.height(14.dp))
+                    Button(
+                        onClick = { /* UI 占位：暂不写回配置 */ },
+                        modifier = Modifier.fillMaxWidth().height(46.dp),
+                        shape = RoundedCornerShape(23.dp),
+                        colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF4468EF)),
+                    ) {
+                        Text(AppText.get(R.string.model_save_apply), fontSize = 14.sp)
+                    }
+                    Spacer(Modifier.height(10.dp))
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center,
+                        verticalAlignment = Alignment.CenterVertically) {
+                        Box(Modifier.size(5.dp).clip(CircleShape).background(Color(0xFFFF9F0A)))
+                        Spacer(Modifier.width(5.dp))
+                        Text(AppText.get(R.string.model_unsaved_hint), color = Color(0xFF8E94A4), fontSize = 10.sp)
+                    }
+                }
+            }
+        }
+    }
+}
