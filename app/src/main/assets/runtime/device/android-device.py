@@ -27,6 +27,8 @@ def main():
     text.add_argument('text', nargs='?', help='Text to insert. Omit to read from stdin.')
     key = commands.add_parser('key')
     key.add_argument('key', choices=('back', 'home', 'recents', 'enter', 'tab', 'up', 'down', 'left', 'right', 'delete'))
+    start = commands.add_parser('start', help='Launch an installed app by package name')
+    start.add_argument('package')
     args = vars(parser.parse_args())
     operation = args.pop('operation')
     output = args.pop('output', None)

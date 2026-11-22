@@ -2,6 +2,7 @@ package io.hermes.android.device
 
 import android.app.KeyguardManager
 import android.content.Context
+import android.content.Intent
 import android.net.LocalServerSocket
 import android.net.LocalSocket
 import android.os.Build
@@ -133,7 +134,7 @@ internal object DeviceBridge {
                 JSONObject().put("available", false).put("error", "Location permission not granted")
             }
         }
-        require(operation in setOf("tree", "screenshot", "tap", "swipe", "input", "key")) { "Unsupported operation" }
+        require(operation in setOf("tree", "screenshot", "tap", "swipe", "input", "key", "start")) { "Unsupported operation" }
         check(!context.getSystemService(KeyguardManager::class.java).isDeviceLocked) { "Unlock the phone before screen access" }
         if (operation in setOf("tree", "screenshot")) check(state.value.screen) { "Screen access disabled" }
         else check(state.value.control) { "Device control disabled" }
@@ -146,6 +147,18 @@ internal object DeviceBridge {
         }
         if (operation == "input") require(args.getString("text").length in 1..2000) { "Invalid text length" }
         if (operation == "key") require(args.getString("key") in DeviceCommands.keys) { "Unsupported key" }
+        if (operation == "start") {
+            val pkg = args.optString("package").ifBlank { error("missing package") }
+            val intent = context.packageManager.getLaunchIntentForPackage(pkg)
+                ?: error("未安装或不可启动: $pkg")
+            intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            return try {
+                context.startActivity(intent)
+                JSONObject().put("package", pkg).put("started", true)
+            } catch (e: android.content.ActivityNotFoundException) {
+                error("无启动入口: $pkg")
+            }
+        }
         val accessibility = DeviceAccessibility.instance
         if (accessibility != null && (operation in setOf("tree", "input", "tap", "swipe") ||
             operation == "key" && args.optString("key") in setOf("back", "home", "recents"))) {
