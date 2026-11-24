@@ -18,6 +18,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.semantics.*
 import androidx.compose.ui.text.TextStyle
@@ -214,14 +215,18 @@ internal enum class ManagerPage(private val labelResource: Int, val icon: Int) {
     }
 }
 
-@Composable internal fun ManagerResources(snapshot: ResourceSnapshot, compact: Boolean = false) {
+@Composable internal fun ManagerResources(snapshot: ResourceSnapshot, compact: Boolean = false, homeStyle: Boolean = false) {
     val context = LocalContext.current
     var details by remember { mutableStateOf(false) }
     fun size(bytes: Long?) = bytes?.let { Formatter.formatShortFileSize(context, it) } ?: "—"
     val memory = snapshot.memory
     val amount = memory.totalKiB ?: memory.partialKiB
-    Surface(Modifier.fillMaxWidth().clickable { details = true }, shape = MaterialTheme.shapes.large,
-        color = MaterialTheme.colorScheme.surfaceContainerLow) {
+    val cardShape = if (homeStyle) RoundedCornerShape(18.dp) else MaterialTheme.shapes.large
+    val cardModifier = Modifier.fillMaxWidth().clickable { details = true }
+        .then(if (homeStyle) Modifier.shadow(12.dp, cardShape, clip = false,
+            ambientColor = UiTokens.Semantic.HOME_CARD_SHADOW, spotColor = UiTokens.Semantic.HOME_CARD_SHADOW) else Modifier)
+    Surface(cardModifier, shape = cardShape,
+        color = if (homeStyle) UiTokens.Semantic.HOME_CARD else MaterialTheme.colorScheme.surfaceContainerLow) {
         Column(Modifier.padding(if (compact) 12.dp else 16.dp), verticalArrangement = Arrangement.spacedBy(if (compact) 4.dp else 10.dp)) {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {

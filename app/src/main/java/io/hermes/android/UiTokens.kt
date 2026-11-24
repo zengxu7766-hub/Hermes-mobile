@@ -108,6 +108,32 @@ internal object UiTokens {
         val SCRIM_DIALOG_ALT = Color(0x550A122A) // 弹窗遮罩alt
         val SHADOW_BLACK = Color(0x14000000) // 卡片阴影
         val TOAST_BG_INK = Color(0xCC1B2233) // 提示条底
+        // —— 首页改版（浅灰雾面 + 蓝紫渐变 + 柔和三态）——
+        val HOME_BG_TOP = Color(0xFFF7F8FB) // 首页背景顶：浅灰白
+        val HOME_BG_BOTTOM = Color(0xFFE8ECF3) // 首页背景底：冷灰雾
+        val HOME_WAVE = Color(0xFFDDE3EE) // 首页底部水波纹理色
+        val HOME_CARD = Color(0xFFFFFFFF) // 首页卡片：白
+        val HOME_CARD_SHADOW = Color(0x1A2A3A52) // 首页卡片柔影
+        val HOME_PRIMARY_FROM = Color(0xFF2E6BE6) // 主按钮渐变起：蓝
+        val HOME_PRIMARY_TO = Color(0xFF7B3FE4) // 主按钮渐变止：紫
+        val HOME_BTN_DISABLED = Color(0xFFE4E7ED) // 禁用按钮底：浅灰
+        val HOME_BTN_DISABLED_FG = Color(0xFF9AA1AF) // 禁用按钮字：灰
+        val HOME_BTN_STOP_BG = Color(0xFFFDECEC) // 停止按钮底：粉红
+        val HOME_BTN_STOP_FG = Color(0xFFD64545) // 停止按钮字：红
+        val HOME_BTN_RESTART_BG = Color(0xFFFFF3DC) // 重启按钮底：米黄
+        val HOME_BTN_RESTART_FG = Color(0xFFA76A0E) // 重启按钮字：琥珀
+        val HOME_POWER_FROM = Color(0xFF4F8BF0) // 电源图标底渐变起
+        val HOME_POWER_TO = Color(0xFF2E6BE6) // 电源图标底渐变止
+        val HOME_BADGE_OK_BG = Color(0xFFE4F5EC) // 运行中徽标底：浅绿
+        val HOME_BADGE_OK_FG = Color(0xFF159B71) // 运行中徽标字：绿
+        val HOME_TILE_PURPLE_TOP = Color(0xFFC9B6EC) // 入口紫渐变起
+        val HOME_TILE_PURPLE_BOT = Color(0xFFA88FDB) // 入口紫渐变止
+        val HOME_TILE_ORANGE_TOP = Color(0xFFFFD9A8) // 入口橙渐变起
+        val HOME_TILE_ORANGE_BOT = Color(0xFFF5B36A) // 入口橙渐变止
+        val HOME_TILE_BLUE_TOP = Color(0xFFAFD2F5) // 入口蓝渐变起
+        val HOME_TILE_BLUE_BOT = Color(0xFF7FB0EA) // 入口蓝渐变止
+        val HOME_TILE_GREEN_TOP = Color(0xFFBFE6C8) // 入口绿渐变起
+        val HOME_TILE_GREEN_BOT = Color(0xFF8FD0A2) // 入口绿渐变止
     }
 
     /** 第二层 · 语义角色。页面唯一可引用层（改这里一处，全 App 生效）。 */
@@ -152,6 +178,32 @@ internal object UiTokens {
         val UNFOCUS_BORDER_ALT get() = Palette.BORDER_GREY_ALT
         val WARN get() = Palette.ORANGE_500
         val WHITE get() = Palette.WHITE
+        // —— 首页改版（语义角色）——
+        val HOME_BG_TOP get() = Palette.HOME_BG_TOP
+        val HOME_BG_BOTTOM get() = Palette.HOME_BG_BOTTOM
+        val HOME_WAVE get() = Palette.HOME_WAVE
+        val HOME_CARD get() = Palette.HOME_CARD
+        val HOME_CARD_SHADOW get() = Palette.HOME_CARD_SHADOW
+        val HOME_PRIMARY_FROM get() = Palette.HOME_PRIMARY_FROM
+        val HOME_PRIMARY_TO get() = Palette.HOME_PRIMARY_TO
+        val HOME_BTN_DISABLED get() = Palette.HOME_BTN_DISABLED
+        val HOME_BTN_DISABLED_FG get() = Palette.HOME_BTN_DISABLED_FG
+        val HOME_BTN_STOP_BG get() = Palette.HOME_BTN_STOP_BG
+        val HOME_BTN_STOP_FG get() = Palette.HOME_BTN_STOP_FG
+        val HOME_BTN_RESTART_BG get() = Palette.HOME_BTN_RESTART_BG
+        val HOME_BTN_RESTART_FG get() = Palette.HOME_BTN_RESTART_FG
+        val HOME_POWER_FROM get() = Palette.HOME_POWER_FROM
+        val HOME_POWER_TO get() = Palette.HOME_POWER_TO
+        val HOME_BADGE_OK_BG get() = Palette.HOME_BADGE_OK_BG
+        val HOME_BADGE_OK_FG get() = Palette.HOME_BADGE_OK_FG
+        val HOME_TILE_PURPLE_TOP get() = Palette.HOME_TILE_PURPLE_TOP
+        val HOME_TILE_PURPLE_BOT get() = Palette.HOME_TILE_PURPLE_BOT
+        val HOME_TILE_ORANGE_TOP get() = Palette.HOME_TILE_ORANGE_TOP
+        val HOME_TILE_ORANGE_BOT get() = Palette.HOME_TILE_ORANGE_BOT
+        val HOME_TILE_BLUE_TOP get() = Palette.HOME_TILE_BLUE_TOP
+        val HOME_TILE_BLUE_BOT get() = Palette.HOME_TILE_BLUE_BOT
+        val HOME_TILE_GREEN_TOP get() = Palette.HOME_TILE_GREEN_TOP
+        val HOME_TILE_GREEN_BOT get() = Palette.HOME_TILE_GREEN_BOT
         val BLUE_60 get() = Palette.BLUE_60
         val BLUE_600 get() = Palette.BLUE_600
         val BLUE_700 get() = Palette.BLUE_700
