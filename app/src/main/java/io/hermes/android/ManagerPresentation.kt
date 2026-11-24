@@ -171,7 +171,7 @@ internal enum class ManagerPage(private val labelResource: Int, val icon: Int) {
 /** 全 App 统一卡片：60% 冷灰雾填充 + 柔灰细边 + 蓝灰柔影，对齐 DSH 模式（偏灰不泛白）。 */
 @Composable internal fun AppCard(modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
     val shape = RoundedCornerShape(16.dp)
-    Surface(modifier.shadow(14.dp, shape, clip = false,
+    Surface(modifier.shadow(20.dp, shape, clip = false,
         ambientColor = UiTokens.Semantic.HOME_CARD_SHADOW, spotColor = UiTokens.Semantic.HOME_CARD_SHADOW),
         shape = shape, color = UiTokens.Semantic.HOME_CARD,
         border = BorderStroke(1.dp, UiTokens.Semantic.HOME_CARD_BORDER),
@@ -236,7 +236,7 @@ internal enum class ManagerPage(private val labelResource: Int, val icon: Int) {
     val amount = memory.totalKiB ?: memory.partialKiB
     val cardShape = RoundedCornerShape(16.dp)
     val cardModifier = Modifier.fillMaxWidth().clickable { details = true }
-        .shadow(14.dp, cardShape, clip = false,
+        .shadow(20.dp, cardShape, clip = false,
             ambientColor = UiTokens.Semantic.HOME_CARD_SHADOW, spotColor = UiTokens.Semantic.HOME_CARD_SHADOW)
     Surface(cardModifier, shape = cardShape, color = UiTokens.Semantic.HOME_CARD,
         border = BorderStroke(1.dp, UiTokens.Semantic.HOME_CARD_BORDER)) {

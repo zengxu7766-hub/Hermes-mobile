@@ -85,7 +85,7 @@ internal fun MessagePlatformStatus.summary(): String {
         Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
             values.forEach { value ->
                 val cardShape = RoundedCornerShape(16.dp)
-                val cardModifier = Modifier.fillMaxWidth().shadow(14.dp, cardShape, clip = false,
+                val cardModifier = Modifier.fillMaxWidth().shadow(20.dp, cardShape, clip = false,
                     ambientColor = UiTokens.Semantic.HOME_CARD_SHADOW, spotColor = UiTokens.Semantic.HOME_CARD_SHADOW)
                 Surface(onClick = { onOpen(value.platform) }, modifier = cardModifier, shape = cardShape,
                     color = UiTokens.Semantic.HOME_CARD, border = BorderStroke(1.dp, UiTokens.Semantic.HOME_CARD_BORDER)) {

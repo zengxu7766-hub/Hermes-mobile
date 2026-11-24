@@ -401,8 +401,10 @@ class MainActivity : LocalizedActivity() {
                 modifier = Modifier.fillMaxSize().padding(insets).consumeWindowInsets(insets)
                     .padding(horizontal = 16.dp).padding(bottom = 12.dp))
             else when (page) {
-                ManagerPage.HOME -> Box(Modifier.fillMaxSize().padding(insets).consumeWindowInsets(insets)
-                    .padding(horizontal = 16.dp).padding(bottom = 12.dp)) {
+                ManagerPage.HOME -> Box(Modifier.fillMaxSize().background(UiTokens.backgroundBrush())) {
+                    HomeWaveBackdrop()
+                    Box(Modifier.fillMaxSize().padding(insets).consumeWindowInsets(insets)
+                        .padding(horizontal = 16.dp).padding(bottom = 12.dp)) {
                     val id = selectedService
                     if (id == null) HermesHome(state, network, resources, platformStatuses,
                         onCommand = { operation -> command(operation, ServiceId.HERMES) },
@@ -438,6 +440,7 @@ class MainActivity : LocalizedActivity() {
                     if (personaDialog) MemoryDialog(personaMode = true, onDismiss = { personaDialog = false })
                     if (modelDialog) ModelConfigDialog(onDismiss = { modelDialog = false })
                     if (skillsDialog) SkillsDialog(onDismiss = { skillsDialog = false })
+                    }
                 }
                 ManagerPage.TERMINAL -> terminal.Screen(Modifier.fillMaxSize().padding(insets).consumeWindowInsets(insets))
                 ManagerPage.TASKS -> HermesCronScreen(Modifier.fillMaxSize().padding(insets).consumeWindowInsets(insets)

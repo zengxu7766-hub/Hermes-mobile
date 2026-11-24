@@ -14,10 +14,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -36,8 +34,7 @@ import io.hermes.android.runtime.*
     onStartGateway: () -> Unit = {}, onStopGateway: () -> Unit = {}, onRestartGateway: () -> Unit = {}) {
     val status = state.services.getValue(ServiceId.HERMES)
     val stop = status.desiredRunning || status.process != ProcessState.STOPPED
-    Box(Modifier.fillMaxSize().background(UiTokens.backgroundBrush())) {
-        HomeWaveBackdrop()
+    Box(Modifier.fillMaxSize()) {
         Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(16.dp)) {
             ManagerStatusStrip(state, onNotice)
             HomeCard {
@@ -107,17 +104,26 @@ import io.hermes.android.runtime.*
     }
 }
 
-/** 首页底部柔和的水波纹理：几层半透明同心弧线，纯绘制不依赖图片素材。 */
-@Composable private fun HomeWaveBackdrop() {
+/** 首页底部大面积白色绸缎水波：多层平滑贝塞尔曲线填充，纯绘制不依赖图片素材。 */
+@Composable internal fun HomeWaveBackdrop() {
     val wave = UiTokens.Semantic.HOME_WAVE
     Canvas(Modifier.fillMaxSize()) {
         val w = size.width; val h = size.height
-        val baseY = h * 0.92f
-        for (i in 0..3) {
-            drawArc(color = wave.copy(alpha = 0.20f - i * 0.04f),
-                startAngle = 200f, sweepAngle = 140f, useCenter = false,
-                topLeft = Offset(-w * 0.15f + i * 12f, baseY - 90f - i * 26f),
-                size = Size(w * 1.3f, 220f + i * 40f), style = Stroke(width = 10f))
+        // 三层波浪，从后到前逐层变亮变浅；占底部约 1/3，清晰可见
+        val layers = listOf(
+            Triple(0.76f, wave.copy(alpha = 0.55f), 0f),
+            Triple(0.82f, UiTokens.Semantic.HOME_WAVE_LIGHT, 26f),
+            Triple(0.88f, UiTokens.Semantic.WHITE, 0f),
+        )
+        layers.forEach { (topF, color, lift) ->
+            val top = h * topF + lift
+            val p = Path().apply {
+                moveTo(0f, top)
+                cubicTo(w * 0.28f, top - 42f, w * 0.55f, top + 46f, w * 0.78f, top - 18f)
+                cubicTo(w * 0.90f, top - 40f, w * 0.97f, top + 8f, w, top - 12f)
+                lineTo(w, h); lineTo(0f, h); close()
+            }
+            drawPath(p, color)
         }
     }
 }

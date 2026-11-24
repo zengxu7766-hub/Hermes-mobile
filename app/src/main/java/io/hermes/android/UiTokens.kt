@@ -115,10 +115,11 @@ internal object UiTokens {
         val HOME_BG_TOP = Color(0xFFF7F8FC) // 背景顶：效果图取色 #F7F8FC
         val HOME_BG_BOTTOM = Color(0xFFE8ECF5) // 背景底：效果图底部取色 #E8ECF5
         val HOME_WAVE = Color(0xFFE2E7F0) // 底部水波纹理色：贴效果图浅灰雾
+        val HOME_WAVE_LIGHT = Color(0xFFF4F6FB) // 水波中层浅雾色
         val HOME_CARD = Color(0xFFF6F7F9) // 卡片：效果图主色 #F6F7F9，不透明浅灰白（去半透明偏灰暗）
         val CARD_SOLID = Color(0xFFF6F7F9) // 零散小卡片：与主卡同色，全 App 一致
         val HOME_CARD_BORDER = Color(0x33DDE2EC) // 卡片柔边：淡化，贴效果图极淡边
-        val HOME_CARD_SHADOW = Color(0x332A4673) // 卡片：蓝灰柔影（对齐 DSH 模式）
+        val HOME_CARD_SHADOW = Color(0x592A4673) // 卡片：蓝灰柔影，35% 透明度（加强可见度）
         val HOME_PRIMARY_FROM = Color(0xFF3269E7) // 主按钮渐变起：蓝
         val HOME_PRIMARY_TO = Color(0xFF7642E4) // 主按钮渐变止：紫
         val HOME_BTN_DISABLED = Color(0xFFEFF0F4) // 禁用按钮底：浅灰
@@ -184,6 +185,7 @@ internal object UiTokens {
         val HOME_BG_TOP get() = Palette.HOME_BG_TOP
         val HOME_BG_BOTTOM get() = Palette.HOME_BG_BOTTOM
         val HOME_WAVE get() = Palette.HOME_WAVE
+        val HOME_WAVE_LIGHT get() = Palette.HOME_WAVE_LIGHT
         val HOME_CARD get() = Palette.HOME_CARD
         val CARD_SURFACE get() = Palette.CARD_SOLID // 零散小卡片通用填充（不透明冷灰雾），任何底色上都稳定
         val HOME_CARD_BORDER get() = Palette.HOME_CARD_BORDER
