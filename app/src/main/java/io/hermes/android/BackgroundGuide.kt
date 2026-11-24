@@ -244,7 +244,7 @@ internal object BackgroundGuide {
                 }
             }
         }
-        Surface(shape = MaterialTheme.shapes.medium, color = MaterialTheme.colorScheme.surfaceContainerLow) {
+        Surface(shape = MaterialTheme.shapes.medium, color = UiTokens.Semantic.CARD_SURFACE) {
             Row(Modifier.fillMaxWidth().toggleable(hideRecents, role = Role.Switch, onValueChange = { hidden ->
                 if (RecentTaskVisibility.setHidden(context, hidden)) hideRecents = hidden
                 else Toast.makeText(context, AppText.get(R.string.background_hide_recents_failed), Toast.LENGTH_LONG).show()
@@ -257,7 +257,7 @@ internal object BackgroundGuide {
                 Switch(checked = hideRecents, onCheckedChange = null)
             }
         }
-        Surface(shape = MaterialTheme.shapes.medium, color = MaterialTheme.colorScheme.surfaceContainerLow) {
+        Surface(shape = MaterialTheme.shapes.medium, color = UiTokens.Semantic.CARD_SURFACE) {
             Row(Modifier.fillMaxWidth().clickable(onClick = onAssistance).padding(horizontal = 12.dp, vertical = 12.dp),
                 verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 ManagerGlyph(R.drawable.ic_settings, MaterialTheme.colorScheme.primary)
@@ -271,7 +271,7 @@ internal object BackgroundGuide {
         }
         Text(AppText.get(R.string.background_system_group), Modifier.padding(horizontal = 4.dp, vertical = 4.dp),
             style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        Surface(shape = MaterialTheme.shapes.medium, color = MaterialTheme.colorScheme.surfaceContainerLow) {
+        Surface(shape = MaterialTheme.shapes.medium, color = UiTokens.Semantic.CARD_SURFACE) {
             Column {
                 items.forEachIndexed { index, item ->
                     Row(Modifier.fillMaxWidth().clickable(onClick = item.onClick).heightIn(min = 48.dp)

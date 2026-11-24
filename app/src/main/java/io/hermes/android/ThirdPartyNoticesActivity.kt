@@ -95,7 +95,7 @@ class ThirdPartyNoticesActivity : LocalizedActivity() {
                 Text(AppText.get(R.string.ui_files, filtered.size), Modifier.padding(start = 4.dp), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 LazyColumn(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp), contentPadding = PaddingValues(bottom = 16.dp)) {
                     items(filtered, key = { it }) { name ->
-                        Surface(shape = MaterialTheme.shapes.medium, color = MaterialTheme.colorScheme.surfaceContainerLow) {
+                        Surface(shape = MaterialTheme.shapes.medium, color = UiTokens.Semantic.CARD_SURFACE) {
                             ManagerSettingsRow(name, R.drawable.ic_document, divider = false) { selected = name }
                         }
                     }
@@ -114,7 +114,7 @@ class ThirdPartyNoticesActivity : LocalizedActivity() {
                         Text(AppText.get(R.string.ui_page_a43ad, page + 1, pages), style = MaterialTheme.typography.bodySmall)
                         TextButton(onClick = { page++ }, enabled = page + 1 < pages) { Text(AppText.get(R.string.ui_next)) }
                     }
-                    Surface(Modifier.weight(1f).padding(bottom = 12.dp), shape = MaterialTheme.shapes.medium, color = MaterialTheme.colorScheme.surfaceContainerLow) {
+                    Surface(Modifier.weight(1f).padding(bottom = 12.dp), shape = MaterialTheme.shapes.medium, color = UiTokens.Semantic.CARD_SURFACE) {
                         SelectionContainer(Modifier.fillMaxSize().verticalScroll(scroll).padding(14.dp)) {
                             Text(content.substring(page * PAGE_SIZE, minOf(content.length, (page + 1) * PAGE_SIZE)), style = MaterialTheme.typography.bodySmall)
                         }

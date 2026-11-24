@@ -66,7 +66,7 @@ class ManagerUpdateActivity : LocalizedActivity() {
                             }
                         }
                     }
-                    Surface(Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.medium, color = MaterialTheme.colorScheme.surfaceContainerLow) {
+                    Surface(Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.medium, color = UiTokens.Semantic.CARD_SURFACE) {
                         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                             Text(AppText.get(R.string.ui_manager_b28f4, BuildConfig.VERSION_NAME), style = MaterialTheme.typography.titleMedium)
                             Text(status.message, style = MaterialTheme.typography.bodySmall)

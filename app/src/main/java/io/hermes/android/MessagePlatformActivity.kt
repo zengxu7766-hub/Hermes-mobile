@@ -123,7 +123,7 @@ class MessagePlatformActivity : LocalizedActivity() {
             Column(Modifier.fillMaxSize().padding(insets).consumeWindowInsets(insets).navigationBarsPadding()
                 .padding(horizontal = 16.dp).verticalScroll(rememberScrollState()).padding(bottom = 16.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                Surface(shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.surfaceContainerLow) {
+                Surface(shape = MaterialTheme.shapes.large, color = UiTokens.Semantic.CARD_SURFACE) {
                     Row(Modifier.fillMaxWidth().padding(16.dp), verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                         PlatformIcon(platform)
@@ -315,7 +315,7 @@ class MessagePlatformActivity : LocalizedActivity() {
     val credentialsReady = if (startScan && !manual) loginResult != null
         else if (platform == MessagePlatform.QQ) appid.isNotBlank() && secret.isNotBlank()
         else loginResult != null || config.optString("weixin_oc_token").isNotBlank()
-    Surface(shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.surfaceContainerLow) {
+    Surface(shape = MaterialTheme.shapes.large, color = UiTokens.Semantic.CARD_SURFACE) {
         Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Text(AppText.get(if (creating) R.string.platform_scan_bind else if (startScan) R.string.platform_rebind else R.string.platform_more_options),
                 style = MaterialTheme.typography.titleMedium)

@@ -40,64 +40,53 @@ internal fun PermissionsPage(
             Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 16.dp)
                 .padding(bottom = 12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 ManagerSection(AppText.get(R.string.group_normal_permissions), padded = false) {
-                    Surface(Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.large,
-                        color = MaterialTheme.colorScheme.surfaceContainerLow) {
-                        Column(Modifier.padding(horizontal = 16.dp, vertical = 4.dp)) {
-                            PermissionStatusRow(
-                                title = AppText.get(R.string.perm_location_title),
-                                detail = AppText.get(R.string.perm_location_detail),
-                                granted = locationGranted,
-                                onClick = onLocationSettings,
-                            )
-                            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-                            PermissionStatusRow(
-                                title = AppText.get(R.string.perm_storage_title),
-                                detail = AppText.get(R.string.perm_storage_hint),
-                                granted = storageGranted,
-                                onClick = onStorageSettings,
-                            )
-                        }
+                    Column(Modifier.padding(horizontal = 16.dp, vertical = 4.dp)) {
+                        PermissionStatusRow(
+                            title = AppText.get(R.string.perm_location_title),
+                            detail = AppText.get(R.string.perm_location_detail),
+                            granted = locationGranted,
+                            onClick = onLocationSettings,
+                        )
+                        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                        PermissionStatusRow(
+                            title = AppText.get(R.string.perm_storage_title),
+                            detail = AppText.get(R.string.perm_storage_hint),
+                            granted = storageGranted,
+                            onClick = onStorageSettings,
+                        )
                     }
                 }
                 ManagerSection(AppText.get(R.string.group_background), padded = false) {
-                    Surface(Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.large,
-                        color = MaterialTheme.colorScheme.surfaceContainerLow) {
-                        Column(Modifier.padding(horizontal = 16.dp, vertical = 4.dp)) {
-                            PermissionStatusRow(
-                                title = AppText.get(R.string.debug_battery_title),
-                                detail = AppText.get(R.string.debug_battery_detail),
-                                granted = batteryExempt,
-                                onClick = onBatterySettings,
-                            )
-                        }
+                    Column(Modifier.padding(horizontal = 16.dp, vertical = 4.dp)) {
+                        PermissionStatusRow(
+                            title = AppText.get(R.string.debug_battery_title),
+                            detail = AppText.get(R.string.debug_battery_detail),
+                            granted = batteryExempt,
+                            onClick = onBatterySettings,
+                        )
                     }
                 }
                 ManagerSection(AppText.get(R.string.group_device_bridge), padded = false) {
-                    Surface(Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.large,
-                        color = MaterialTheme.colorScheme.surfaceContainerLow) {
-                        Column(Modifier.padding(horizontal = 16.dp, vertical = 4.dp)) {
-                            DeviceToggle(AppText.get(R.string.device_access_title), AppText.get(R.string.device_access_private),
-                                bridgeState.enabled, true) {
-                                if (it) deviceConfirm = true else DeviceBridgeService.setEnabled(context, false)
-                            }
-                            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-                            DeviceToggle(AppText.get(R.string.device_access_screen), AppText.get(R.string.device_access_screen_detail),
-                                bridgeState.screen, bridgeState.enabled && DeviceAccessibility.instance != null) {
-                                DeviceBridge.permissions(screen = it)
-                            }
-                            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-                            DeviceToggle(AppText.get(R.string.device_access_control), AppText.get(R.string.device_access_control_detail),
-                                bridgeState.control, bridgeState.enabled && DeviceAccessibility.instance != null) {
-                                DeviceBridge.permissions(control = it)
-                            }
-                            if (bridgeState.enabled) Text(AppText.get(R.string.device_access_requests, bridgeState.requests),
-                                style = MaterialTheme.typography.labelSmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                modifier = Modifier.padding(bottom = 10.dp))
+                    Column(Modifier.padding(horizontal = 16.dp, vertical = 4.dp)) {
+                        DeviceToggle(AppText.get(R.string.device_access_title), AppText.get(R.string.device_access_private),
+                            bridgeState.enabled, true) {
+                            if (it) deviceConfirm = true else DeviceBridgeService.setEnabled(context, false)
                         }
-                    }
-                    Surface(Modifier.fillMaxWidth().padding(top = 10.dp), shape = MaterialTheme.shapes.large,
-                        color = MaterialTheme.colorScheme.surfaceContainerLow) {
+                        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                        DeviceToggle(AppText.get(R.string.device_access_screen), AppText.get(R.string.device_access_screen_detail),
+                            bridgeState.screen, bridgeState.enabled && DeviceAccessibility.instance != null) {
+                            DeviceBridge.permissions(screen = it)
+                        }
+                        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                        DeviceToggle(AppText.get(R.string.device_access_control), AppText.get(R.string.device_access_control_detail),
+                            bridgeState.control, bridgeState.enabled && DeviceAccessibility.instance != null) {
+                            DeviceBridge.permissions(control = it)
+                        }
+                        if (bridgeState.enabled) Text(AppText.get(R.string.device_access_requests, bridgeState.requests),
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.padding(bottom = 10.dp))
+                        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                         ManagerSettingsRow(AppText.get(R.string.device_accessibility_title), R.drawable.ic_settings,
                             AppText.get(if (DeviceAccessibility.instance != null) R.string.device_accessibility_on else R.string.device_accessibility_detail),
                             divider = false, onClick = onAccessibilitySettings)

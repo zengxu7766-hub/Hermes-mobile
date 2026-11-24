@@ -36,8 +36,7 @@ import io.hermes.android.runtime.*
     onStartGateway: () -> Unit = {}, onStopGateway: () -> Unit = {}, onRestartGateway: () -> Unit = {}) {
     val status = state.services.getValue(ServiceId.HERMES)
     val stop = status.desiredRunning || status.process != ProcessState.STOPPED
-    Box(Modifier.fillMaxSize().background(Brush.verticalGradient(
-        listOf(UiTokens.Semantic.HOME_BG_TOP, UiTokens.Semantic.HOME_BG_BOTTOM)))) {
+    Box(Modifier.fillMaxSize().background(UiTokens.backgroundBrush())) {
         HomeWaveBackdrop()
         Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(16.dp)) {
             ManagerStatusStrip(state, onNotice)
@@ -99,9 +98,9 @@ import io.hermes.android.runtime.*
                     }
                 }
             }
-            ManagerResources(resources, compact = true, homeStyle = true)
+            ManagerResources(resources, compact = true)
             HomeEntryCards(onOpenMemory, onOpenPersona, onOpenModel, onOpenSkills)
-            PlatformSummaryCards(platforms, onPlatforms, homeStyle = true)
+            PlatformSummaryCards(platforms, onPlatforms)
             if (network.state != InternetState.VALIDATED) Text(network.title + " · " + network.detail,
                 style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
@@ -123,15 +122,9 @@ import io.hermes.android.runtime.*
     }
 }
 
-/** 首页统一白色圆角柔影卡片。 */
-@Composable private fun HomeCard(content: @Composable ColumnScope.() -> Unit) {
-    val shape = RoundedCornerShape(18.dp)
-    Surface(modifier = Modifier.fillMaxWidth().shadow(12.dp, shape, clip = false,
-        ambientColor = UiTokens.Semantic.HOME_CARD_SHADOW, spotColor = UiTokens.Semantic.HOME_CARD_SHADOW),
-        shape = shape, color = UiTokens.Semantic.HOME_CARD) {
-        Column(content = content)
-    }
-}
+/** 首页卡片：复用全 App 统一的冷灰雾面 AppCard。 */
+@Composable private fun HomeCard(content: @Composable ColumnScope.() -> Unit) =
+    AppCard(Modifier.fillMaxWidth(), content = content)
 
 /** 首页主按钮：蓝紫渐变、带柔和投影。 */
 @Composable private fun HomeGradientButton(label: String, onClick: () -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true) {

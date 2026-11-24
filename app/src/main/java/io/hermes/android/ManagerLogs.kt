@@ -57,7 +57,7 @@ import kotlinx.coroutines.launch
             if (!compact) Text(if (paused) AppText.get(R.string.ui_paused_select_text_to_copy) else AppText.get(R.string.ui_following_latest_logs_refreshing_every_2_seconds),
                 style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             Surface(Modifier.fillMaxWidth().weight(1f).semantics { contentDescription = AppText.get(R.string.ui_log_content) },
-                shape = MaterialTheme.shapes.medium, color = MaterialTheme.colorScheme.surfaceContainerLow) {
+                shape = MaterialTheme.shapes.medium, color = UiTokens.Semantic.CARD_SURFACE) {
                 SelectionContainer {
                     Text(text.ifBlank { AppText.get(R.string.ui_no_logs_yet) }, Modifier.fillMaxSize().verticalScroll(scroll).padding(14.dp),
                         style = MaterialTheme.typography.bodySmall, fontFamily = FontFamily.Monospace)

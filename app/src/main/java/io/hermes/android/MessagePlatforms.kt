@@ -1,5 +1,6 @@
 package io.hermes.android
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
@@ -77,18 +78,17 @@ internal fun MessagePlatformStatus.summary(): String {
     }
 }
 
-@Composable internal fun PlatformSummaryCards(values: List<MessagePlatformStatus>, onOpen: (MessagePlatform) -> Unit, homeStyle: Boolean = false) {
+@Composable internal fun PlatformSummaryCards(values: List<MessagePlatformStatus>, onOpen: (MessagePlatform) -> Unit) {
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Text(AppText.get(R.string.platform_title), Modifier.padding(start = 4.dp, top = 4.dp),
             style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
         Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
             values.forEach { value ->
-                val cardShape = if (homeStyle) RoundedCornerShape(18.dp) else MaterialTheme.shapes.large
-                val cardModifier = Modifier.fillMaxWidth()
-                    .then(if (homeStyle) Modifier.shadow(12.dp, cardShape, clip = false,
-                        ambientColor = UiTokens.Semantic.HOME_CARD_SHADOW, spotColor = UiTokens.Semantic.HOME_CARD_SHADOW) else Modifier)
+                val cardShape = RoundedCornerShape(16.dp)
+                val cardModifier = Modifier.fillMaxWidth().shadow(14.dp, cardShape, clip = false,
+                    ambientColor = UiTokens.Semantic.HOME_CARD_SHADOW, spotColor = UiTokens.Semantic.HOME_CARD_SHADOW)
                 Surface(onClick = { onOpen(value.platform) }, modifier = cardModifier, shape = cardShape,
-                    color = if (homeStyle) UiTokens.Semantic.HOME_CARD else MaterialTheme.colorScheme.surfaceContainerLow) {
+                    color = UiTokens.Semantic.HOME_CARD, border = BorderStroke(1.dp, UiTokens.Semantic.HOME_CARD_BORDER)) {
                     Row(Modifier.fillMaxWidth().heightIn(min = 72.dp).padding(horizontal = 16.dp, vertical = 12.dp),
                         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                         PlatformIcon(value.platform)

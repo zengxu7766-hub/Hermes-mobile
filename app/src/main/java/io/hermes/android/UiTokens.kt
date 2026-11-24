@@ -1,6 +1,10 @@
 package io.hermes.android
 
+import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.SolidColor
 
 /**
  * Hermes-mobile 全 App 视觉令牌「书架」——自上而下：Palette → Semantic → Syntax/Brand。
@@ -83,7 +87,6 @@ internal object UiTokens {
         val NEUTRAL_50 = Color(0xFFF7F9FE) // 中性50
         val PAGE_BG = Color(0xFFF5F7FB) // 页面背景
         val SURFACE_CONT = Color(0xFFF1F3F8) // surfaceContainer
-        val SURFACE_LIGHT = Color(0xFFF5F6FA) // 浅surface背景
         val SYNTAX_GREY = Color(0xFF9AA0AC) // 语法注释
         val TEXT_DISABLED_GREY = Color(0xFFAAB0BE) // 禁用文字
         val TIMELINE_DIVIDER = Color(0xFFECEFF5) // 时间线分割
@@ -112,8 +115,10 @@ internal object UiTokens {
         val HOME_BG_TOP = Color(0xFFF7F8FB) // 首页背景顶：浅灰白
         val HOME_BG_BOTTOM = Color(0xFFE8ECF3) // 首页背景底：冷灰雾
         val HOME_WAVE = Color(0xFFDDE3EE) // 首页底部水波纹理色
-        val HOME_CARD = Color(0xFFFFFFFF) // 首页卡片：白
-        val HOME_CARD_SHADOW = Color(0x1A2A3A52) // 首页卡片柔影
+        val HOME_CARD = Color(0x99F6F7F9) // 卡片：60%浅冷灰雾(N_100)，透底偏灰不泛白
+        val CARD_SOLID = Color(0xFFF6F7F9) // 零散小卡片：不透明冷灰雾，避免叠在弹窗/深底上发灰
+        val HOME_CARD_BORDER = Color(0x66E4E7EE) // 卡片：40%柔灰边，同色系勾边不突兀
+        val HOME_CARD_SHADOW = Color(0x332A4673) // 卡片：蓝灰柔影（对齐 DSH 模式）
         val HOME_PRIMARY_FROM = Color(0xFF2E6BE6) // 主按钮渐变起：蓝
         val HOME_PRIMARY_TO = Color(0xFF7B3FE4) // 主按钮渐变止：紫
         val HOME_BTN_DISABLED = Color(0xFFE4E7ED) // 禁用按钮底：浅灰
@@ -140,9 +145,6 @@ internal object UiTokens {
     internal object Semantic {
         val ACCENT get() = Palette.ACCENT_BLUE
         val BG_PAGE get() = Palette.PAGE_BG
-        val BG_SURFACE get() = Palette.SURFACE_LIGHT
-        val BRAND_CPOLAR get() = Palette.CPOLAR_PURPLE
-        val BRAND_HERMES get() = Palette.HERMES_BLUE
         val CARD_BORDER get() = Palette.CARD_BORDER_GREY
         val DARK_BG get() = Palette.DARK_BG_INK
         val DIALOG_SCRIM get() = Palette.SCRIM_DIALOG
@@ -183,6 +185,8 @@ internal object UiTokens {
         val HOME_BG_BOTTOM get() = Palette.HOME_BG_BOTTOM
         val HOME_WAVE get() = Palette.HOME_WAVE
         val HOME_CARD get() = Palette.HOME_CARD
+        val CARD_SURFACE get() = Palette.CARD_SOLID // 零散小卡片通用填充（不透明冷灰雾），任何底色上都稳定
+        val HOME_CARD_BORDER get() = Palette.HOME_CARD_BORDER
         val HOME_CARD_SHADOW get() = Palette.HOME_CARD_SHADOW
         val HOME_PRIMARY_FROM get() = Palette.HOME_PRIMARY_FROM
         val HOME_PRIMARY_TO get() = Palette.HOME_PRIMARY_TO
@@ -265,7 +269,13 @@ internal object UiTokens {
     internal object Brand {
         val HERMES get() = Palette.HERMES_BLUE
         val CPOLAR get() = Palette.CPOLAR_PURPLE
-        val QQ_TILE get() = Palette.QQ_TILE_BLUE
-        val WECHAT_TILE get() = Palette.WECHAT_TILE_GREEN
     }
+
+    /** 第五层 · Shared：全 App 唯一的背景刷与容器色源头（顶层，不属于任何页面）。 */
+    @Composable fun backgroundBrush(): Brush =
+        if (isSystemInDarkTheme()) SolidColor(Semantic.DARK_BG)
+        else Brush.verticalGradient(listOf(Semantic.HOME_BG_TOP, Semantic.HOME_BG_BOTTOM))
+
+    @Composable fun containerColor(): Color =
+        if (isSystemInDarkTheme()) Semantic.DARK_BG else Semantic.HOME_BG_TOP
 }

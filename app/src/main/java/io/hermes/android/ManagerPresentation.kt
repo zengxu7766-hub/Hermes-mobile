@@ -7,6 +7,7 @@ import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
@@ -59,7 +60,7 @@ internal enum class ManagerPage(private val labelResource: Int, val icon: Int) {
     ) else lightColorScheme(
         primary = UiTokens.Semantic.BLUE_600, onPrimary = Color.White,
         primaryContainer = UiTokens.Semantic.BLUE_CONT_LIGHT, onPrimaryContainer = UiTokens.Semantic.BLUE_700,
-        background = UiTokens.Semantic.BG_SURFACE, surface = UiTokens.Semantic.BG_SURFACE,
+        background = UiTokens.Semantic.HOME_BG_TOP, surface = UiTokens.Semantic.HOME_BG_TOP,
         onSurface = UiTokens.Semantic.SURFACE_INK, onSurfaceVariant = UiTokens.Semantic.SURFACE_INK_ALT,
         surfaceContainer = UiTokens.Semantic.SURFACE_CONT, surfaceContainerLow = Color.White,
         outlineVariant = UiTokens.Semantic.OUTLINE_DARK,
@@ -167,11 +168,23 @@ internal enum class ManagerPage(private val labelResource: Int, val icon: Int) {
     }
 }
 
+/** 全 App 统一卡片：60% 冷灰雾填充 + 柔灰细边 + 蓝灰柔影，对齐 DSH 模式（偏灰不泛白）。 */
+@Composable internal fun AppCard(modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
+    val shape = RoundedCornerShape(16.dp)
+    Surface(modifier.shadow(14.dp, shape, clip = false,
+        ambientColor = UiTokens.Semantic.HOME_CARD_SHADOW, spotColor = UiTokens.Semantic.HOME_CARD_SHADOW),
+        shape = shape, color = UiTokens.Semantic.HOME_CARD,
+        border = BorderStroke(1.dp, UiTokens.Semantic.HOME_CARD_BORDER),
+        shadowElevation = 0.dp, tonalElevation = 0.dp) {
+        Column(content = content)
+    }
+}
+
 @Composable internal fun ManagerSection(title: String, padded: Boolean = true, content: @Composable ColumnScope.() -> Unit) {
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Text(title, Modifier.padding(start = 4.dp, top = 4.dp), style = MaterialTheme.typography.labelMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant)
-        Surface(Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.surfaceContainerLow) {
+        AppCard(Modifier.fillMaxWidth()) {
             Column(if (padded) Modifier.padding(16.dp) else Modifier,
                 verticalArrangement = Arrangement.spacedBy(if (padded) 10.dp else 0.dp), content = content)
         }
@@ -215,18 +228,18 @@ internal enum class ManagerPage(private val labelResource: Int, val icon: Int) {
     }
 }
 
-@Composable internal fun ManagerResources(snapshot: ResourceSnapshot, compact: Boolean = false, homeStyle: Boolean = false) {
+@Composable internal fun ManagerResources(snapshot: ResourceSnapshot, compact: Boolean = false) {
     val context = LocalContext.current
     var details by remember { mutableStateOf(false) }
     fun size(bytes: Long?) = bytes?.let { Formatter.formatShortFileSize(context, it) } ?: "—"
     val memory = snapshot.memory
     val amount = memory.totalKiB ?: memory.partialKiB
-    val cardShape = if (homeStyle) RoundedCornerShape(18.dp) else MaterialTheme.shapes.large
+    val cardShape = RoundedCornerShape(16.dp)
     val cardModifier = Modifier.fillMaxWidth().clickable { details = true }
-        .then(if (homeStyle) Modifier.shadow(12.dp, cardShape, clip = false,
-            ambientColor = UiTokens.Semantic.HOME_CARD_SHADOW, spotColor = UiTokens.Semantic.HOME_CARD_SHADOW) else Modifier)
-    Surface(cardModifier, shape = cardShape,
-        color = if (homeStyle) UiTokens.Semantic.HOME_CARD else MaterialTheme.colorScheme.surfaceContainerLow) {
+        .shadow(14.dp, cardShape, clip = false,
+            ambientColor = UiTokens.Semantic.HOME_CARD_SHADOW, spotColor = UiTokens.Semantic.HOME_CARD_SHADOW)
+    Surface(cardModifier, shape = cardShape, color = UiTokens.Semantic.HOME_CARD,
+        border = BorderStroke(1.dp, UiTokens.Semantic.HOME_CARD_BORDER)) {
         Column(Modifier.padding(if (compact) 12.dp else 16.dp), verticalArrangement = Arrangement.spacedBy(if (compact) 4.dp else 10.dp)) {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
