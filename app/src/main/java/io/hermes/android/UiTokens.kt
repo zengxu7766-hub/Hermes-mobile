@@ -128,18 +128,9 @@ internal object UiTokens {
         val HOME_BTN_STOP_FG = Color(0xFFD64545) // 停止按钮字：红
         val HOME_BTN_RESTART_BG = Color(0xFFF8F3EA) // 重启按钮底：米黄
         val HOME_BTN_RESTART_FG = Color(0xFFA76A0E) // 重启按钮字：琥珀
-        val HOME_POWER_FROM = Color(0xFF4F8BF0) // 电源图标底渐变起
         val HOME_POWER_TO = Color(0xFF2E6BE6) // 电源图标底渐变止
         val HOME_BADGE_OK_BG = Color(0xFFE4F5EC) // 运行中徽标底：浅绿
         val HOME_BADGE_OK_FG = Color(0xFF159B71) // 运行中徽标字：绿
-        val HOME_TILE_PURPLE_TOP = Color(0xFFC6B3E8) // 入口紫渐变起
-        val HOME_TILE_PURPLE_BOT = Color(0xFFAA97D7) // 入口紫渐变止
-        val HOME_TILE_ORANGE_TOP = Color(0xFFFED7A4) // 入口橙渐变起
-        val HOME_TILE_ORANGE_BOT = Color(0xFFEEB77D) // 入口橙渐变止
-        val HOME_TILE_BLUE_TOP = Color(0xFFADCFF2) // 入口蓝渐变起
-        val HOME_TILE_BLUE_BOT = Color(0xFF8AB4EC) // 入口蓝渐变止
-        val HOME_TILE_GREEN_TOP = Color(0xFFBAE2C6) // 入口绿渐变起
-        val HOME_TILE_GREEN_BOT = Color(0xFF99D1AC) // 入口绿渐变止
     }
 
     /** 第二层 · 语义角色。页面唯一可引用层（改这里一处，全 App 生效）。 */
@@ -198,18 +189,9 @@ internal object UiTokens {
         val HOME_BTN_STOP_FG get() = Palette.HOME_BTN_STOP_FG
         val HOME_BTN_RESTART_BG get() = Palette.HOME_BTN_RESTART_BG
         val HOME_BTN_RESTART_FG get() = Palette.HOME_BTN_RESTART_FG
-        val HOME_POWER_FROM get() = Palette.HOME_POWER_FROM
         val HOME_POWER_TO get() = Palette.HOME_POWER_TO
         val HOME_BADGE_OK_BG get() = Palette.HOME_BADGE_OK_BG
         val HOME_BADGE_OK_FG get() = Palette.HOME_BADGE_OK_FG
-        val HOME_TILE_PURPLE_TOP get() = Palette.HOME_TILE_PURPLE_TOP
-        val HOME_TILE_PURPLE_BOT get() = Palette.HOME_TILE_PURPLE_BOT
-        val HOME_TILE_ORANGE_TOP get() = Palette.HOME_TILE_ORANGE_TOP
-        val HOME_TILE_ORANGE_BOT get() = Palette.HOME_TILE_ORANGE_BOT
-        val HOME_TILE_BLUE_TOP get() = Palette.HOME_TILE_BLUE_TOP
-        val HOME_TILE_BLUE_BOT get() = Palette.HOME_TILE_BLUE_BOT
-        val HOME_TILE_GREEN_TOP get() = Palette.HOME_TILE_GREEN_TOP
-        val HOME_TILE_GREEN_BOT get() = Palette.HOME_TILE_GREEN_BOT
         val BLUE_60 get() = Palette.BLUE_60
         val BLUE_600 get() = Palette.BLUE_600
         val BLUE_700 get() = Palette.BLUE_700

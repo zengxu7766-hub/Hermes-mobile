@@ -15,6 +15,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.style.TextOverflow
@@ -40,12 +41,9 @@ import io.hermes.android.runtime.*
             HomeCard {
                 Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                        Box(Modifier.size(38.dp).clip(RoundedCornerShape(12.dp)).background(
-                            Brush.verticalGradient(listOf(UiTokens.Semantic.HOME_POWER_FROM, UiTokens.Semantic.HOME_POWER_TO))),
-                            contentAlignment = Alignment.Center) {
-                            Image(painterResource(R.drawable.ic_power), contentDescription = null,
-                                modifier = Modifier.size(22.dp), contentScale = androidx.compose.ui.layout.ContentScale.Fit)
-                        }
+                        Image(painterResource(R.drawable.ic_power), contentDescription = null,
+                            modifier = Modifier.size(24.dp), contentScale = androidx.compose.ui.layout.ContentScale.Fit,
+                            colorFilter = ColorFilter.tint(UiTokens.Semantic.HOME_POWER_TO))
                         Column(Modifier.weight(1f)) {
                             Text(AppText.get(R.string.home_gateway_center), style = MaterialTheme.typography.titleMedium)
                         }
@@ -158,25 +156,25 @@ private enum class HomeTone { NEUTRAL, STOP, RESTART }
         HomeTone.RESTART -> UiTokens.Semantic.HOME_BTN_RESTART_BG to UiTokens.Semantic.HOME_BTN_RESTART_FG
     }
     Box(modifier.heightIn(min = 46.dp).clip(shape)
-        .background(bg.first.copy(alpha = if (enabled) 1f else 0.6f))
+        .background(bg.first)
         .clickable(enabled = enabled, onClick = onClick), contentAlignment = Alignment.Center) {
         Text(label, style = MaterialTheme.typography.labelLarge,
-            color = bg.second.copy(alpha = if (enabled) 1f else 0.6f), maxLines = 1, overflow = TextOverflow.Ellipsis)
+            color = bg.second, maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
 }
 
-/** 首页四个快捷入口：现有 PNG 图标外套圆角方形柔和渐变底。 */
+/** 首页四个快捷入口：直接使用原 PNG 图标（自带彩色圆角底+白色线稿）。 */
 @Composable private fun HomeEntryCards(onOpenMemory: () -> Unit, onOpenPersona: () -> Unit, onOpenModel: () -> Unit, onOpenSkills: () -> Unit) {
     val entries = listOf(
-        Triple(R.drawable.ic_entry_memory, R.string.home_entry_memory, UiTokens.Semantic.HOME_TILE_PURPLE_TOP to UiTokens.Semantic.HOME_TILE_PURPLE_BOT),
-        Triple(R.drawable.ic_entry_persona, R.string.home_entry_persona, UiTokens.Semantic.HOME_TILE_ORANGE_TOP to UiTokens.Semantic.HOME_TILE_ORANGE_BOT),
-        Triple(R.drawable.ic_entry_model, R.string.home_entry_model, UiTokens.Semantic.HOME_TILE_BLUE_TOP to UiTokens.Semantic.HOME_TILE_BLUE_BOT),
-        Triple(R.drawable.ic_entry_mcp, R.string.home_entry_mcp, UiTokens.Semantic.HOME_TILE_GREEN_TOP to UiTokens.Semantic.HOME_TILE_GREEN_BOT),
+        R.drawable.ic_entry_memory to R.string.home_entry_memory,
+        R.drawable.ic_entry_persona to R.string.home_entry_persona,
+        R.drawable.ic_entry_model to R.string.home_entry_model,
+        R.drawable.ic_entry_mcp to R.string.home_entry_mcp,
     )
     HomeCard {
         Row(Modifier.fillMaxWidth().padding(vertical = 20.dp, horizontal = 4.dp),
             horizontalArrangement = Arrangement.SpaceEvenly) {
-            entries.forEachIndexed { index, (icon, label, grad) ->
+            entries.forEachIndexed { index, (icon, label) ->
                 Column(horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.spacedBy(10.dp),
                     modifier = when (index) {
@@ -186,11 +184,8 @@ private enum class HomeTone { NEUTRAL, STOP, RESTART }
                         3 -> Modifier.clickable { onOpenSkills() }
                         else -> Modifier
                     }) {
-                    Box(Modifier.size(60.dp).clip(RoundedCornerShape(18.dp)).background(
-                        Brush.verticalGradient(listOf(grad.first, grad.second))), contentAlignment = Alignment.Center) {
-                        Image(painterResource(icon), contentDescription = null,
-                            Modifier.size(40.dp), contentScale = androidx.compose.ui.layout.ContentScale.Fit)
-                    }
+                    Image(painterResource(icon), contentDescription = null,
+                        Modifier.size(52.dp), contentScale = androidx.compose.ui.layout.ContentScale.Fit)
                     Text(AppText.get(label), style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.onSurface)
                 }
