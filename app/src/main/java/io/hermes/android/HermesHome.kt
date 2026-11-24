@@ -124,7 +124,7 @@ import io.hermes.android.runtime.*
 }
 
 /** 首页统一白色圆角柔影卡片。 */
-@Composable private fun HomeCard(content: @Composable () -> Unit) {
+@Composable private fun HomeCard(content: @Composable ColumnScope.() -> Unit) {
     val shape = RoundedCornerShape(18.dp)
     Surface(modifier = Modifier.fillMaxWidth().shadow(12.dp, shape, clip = false,
         ambientColor = UiTokens.Semantic.HOME_CARD_SHADOW, spotColor = UiTokens.Semantic.HOME_CARD_SHADOW),
