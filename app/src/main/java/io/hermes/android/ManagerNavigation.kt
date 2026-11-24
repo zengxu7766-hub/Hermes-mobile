@@ -49,15 +49,15 @@ internal fun ManagerState.canStop(id: ServiceId? = null): Boolean = busy ||
     tone: ActionTone = ActionTone.PRIMARY, enabled: Boolean = true, description: String = label) {
     val dark = isSystemInDarkTheme()
     val accent = when (tone) {
-        ActionTone.START, ActionTone.ACCENT -> if (dark) Color(0xFF75D8AF) else Color(0xFF12835E)
-        ActionTone.STOP -> if (dark) Color(0xFFFFABA4) else Color(0xFFC64242)
-        ActionTone.RESTART -> if (dark) Color(0xFFF2C16C) else Color(0xFFA76A0E)
+        ActionTone.START, ActionTone.ACCENT -> if (dark) UiTokens.Semantic.GREEN_BTN_LIGHT_2 else UiTokens.Semantic.GREEN_BTN
+        ActionTone.STOP -> if (dark) UiTokens.Semantic.STOP_RED_LIGHT else UiTokens.Semantic.STOP_RED
+        ActionTone.RESTART -> if (dark) UiTokens.Semantic.RESTART_AMBER else UiTokens.Semantic.RESTART_AMBER_DARK
         else -> MaterialTheme.colorScheme.primary
     }
     val colors = when (tone) {
         ActionTone.PRIMARY -> ButtonDefaults.buttonColors()
         ActionTone.ACCENT -> ButtonDefaults.buttonColors(containerColor = accent,
-            contentColor = if (dark) Color(0xFF063B2C) else Color.White)
+            contentColor = if (dark) UiTokens.Semantic.GREEN_ON else Color.White)
         ActionTone.NEUTRAL -> ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.surfaceContainer,
             contentColor = MaterialTheme.colorScheme.onSurface)
         else -> ButtonDefaults.buttonColors(containerColor = accent.copy(alpha = if (dark) .18f else .10f)

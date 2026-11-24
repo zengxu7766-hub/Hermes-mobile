@@ -9,7 +9,6 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -49,10 +48,10 @@ import io.hermes.android.runtime.*
                         else -> AppText.get(R.string.gateway_state_stopped)
                     }
                     Surface(shape = MaterialTheme.shapes.small,
-                        color = (if (gatewayState.active) Color(0xFF159B71) else MaterialTheme.colorScheme.onSurfaceVariant).copy(alpha = 0.12f)) {
+                        color = (if (gatewayState.active) UiTokens.Semantic.SUCCESS_DARK else MaterialTheme.colorScheme.onSurfaceVariant).copy(alpha = 0.12f)) {
                         Text(gwLabel, Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
                             style = MaterialTheme.typography.labelSmall,
-                            color = if (gatewayState.active) Color(0xFF159B71) else MaterialTheme.colorScheme.onSurfaceVariant)
+                            color = if (gatewayState.active) UiTokens.Semantic.SUCCESS_DARK else MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                 }
                 Text(

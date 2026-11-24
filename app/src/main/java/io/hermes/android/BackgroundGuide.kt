@@ -22,7 +22,6 @@ import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
@@ -204,9 +203,9 @@ internal object BackgroundGuide {
 @Composable private fun BackgroundStatusBadge(status: BackgroundSettingStatus) {
     val dark = isSystemInDarkTheme()
     val color = when {
-        !status.complete -> if (dark) Color(0xFFF2C16C) else Color(0xFF98600D)
+        !status.complete -> if (dark) UiTokens.Semantic.RESTART_AMBER else UiTokens.Semantic.RESTART_AMBER_FG
         status.manual -> MaterialTheme.colorScheme.primary
-        else -> if (dark) Color(0xFF75D8AF) else Color(0xFF12835E)
+        else -> if (dark) UiTokens.Semantic.GREEN_BTN_LIGHT_2 else UiTokens.Semantic.GREEN_BTN
     }
     Surface(shape = MaterialTheme.shapes.small, color = color.copy(alpha = .10f)) {
         Text(status.label, Modifier.padding(horizontal = 8.dp, vertical = 4.dp).widthIn(max = 132.dp),

@@ -58,13 +58,13 @@ import kotlinx.coroutines.withContext
         onDismissRequest = onDismiss,
         properties = DialogProperties(usePlatformDefaultWidth = false, dismissOnBackPress = true, dismissOnClickOutside = true),
     ) {
-        Box(Modifier.fillMaxSize().background(Color(0x4D0E1426))) {
+        Box(Modifier.fillMaxSize().background(UiTokens.Semantic.DIALOG_SCRIM)) {
             Column(
                 Modifier.align(Alignment.Center)
                     .fillMaxWidth().padding(horizontal = 20.dp)
                     .widthIn(max = 420.dp)
                     .wrapContentHeight()
-                    .shadow(28.dp, RoundedCornerShape(22.dp), ambientColor = Color(0x550A122A))
+                    .shadow(28.dp, RoundedCornerShape(22.dp), ambientColor = UiTokens.Semantic.DIALOG_SCRIM_ALT)
                     .clip(RoundedCornerShape(22.dp))
                     .border(1.dp, Color.White, RoundedCornerShape(22.dp))
                     .background(Color.White)
@@ -77,55 +77,55 @@ import kotlinx.coroutines.withContext
                             Modifier.size(46.dp), tint = Color.Unspecified)
                     }
                     Box(
-                        Modifier.size(26.dp).clip(CircleShape).background(Color(0xFFF0F2F6))
+                        Modifier.size(26.dp).clip(CircleShape).background(UiTokens.Semantic.ICON_BG_GRAY)
                             .clickable { onDismiss() }.align(Alignment.TopEnd),
                         contentAlignment = Alignment.Center,
                     ) {
                         Icon(painterResource(R.drawable.ic_close), AppText.get(R.string.ui_close),
-                            Modifier.size(14.dp), tint = Color(0xFF8E94A4))
+                            Modifier.size(14.dp), tint = UiTokens.Semantic.TEXT_MUTED_ALT)
                     }
                 }
                 Spacer(Modifier.height(8.dp))
                 Text(AppText.get(R.string.skills_title), Modifier.fillMaxWidth(), textAlign = TextAlign.Center,
-                    color = Color(0xFF1B2233), fontSize = 16.5.sp, style = MaterialTheme.typography.titleMedium)
+                    color = UiTokens.Semantic.TEXT_PRIMARY, fontSize = 16.5.sp, style = MaterialTheme.typography.titleMedium)
                 Spacer(Modifier.height(4.dp))
                 Text(AppText.get(R.string.skills_desc), Modifier.fillMaxWidth(), textAlign = TextAlign.Center,
-                    color = Color(0xFF8E94A4), fontSize = 10.5.sp, lineHeight = 16.sp)
+                    color = UiTokens.Semantic.TEXT_MUTED_ALT, fontSize = 10.5.sp, lineHeight = 16.sp)
 
                 Spacer(Modifier.height(12.dp))
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                    Box(Modifier.size(6.dp).clip(CircleShape).background(Color(0xFF34B37E)))
+                    Box(Modifier.size(6.dp).clip(CircleShape).background(UiTokens.Semantic.SUCCESS))
                     Spacer(Modifier.width(5.dp))
                     Text(AppText.get(R.string.skills_enabled_count, enabledCount, allSkills.size),
-                        color = Color(0xFF34B37E), fontSize = 11.sp, modifier = Modifier.weight(1f))
+                        color = UiTokens.Semantic.SUCCESS, fontSize = 11.sp, modifier = Modifier.weight(1f))
                     Row(Modifier.clickable(enabled = !scanning) {
                         scanning = true
                         toast = ""
                     }) {
                         if (scanning) {
-                            CircularProgressIndicator(Modifier.size(14.dp), color = Color(0xFF4468EF), strokeWidth = 2.dp)
+                            CircularProgressIndicator(Modifier.size(14.dp), color = UiTokens.Semantic.ACCENT, strokeWidth = 2.dp)
                         } else {
-                            Icon(painterResource(R.drawable.ic_restart), null, Modifier.size(13.dp), tint = Color(0xFF4468EF))
+                            Icon(painterResource(R.drawable.ic_restart), null, Modifier.size(13.dp), tint = UiTokens.Semantic.ACCENT)
                         }
                         Spacer(Modifier.width(3.dp))
-                        Text(AppText.get(R.string.skills_rescan), color = Color(0xFF4468EF), fontSize = 11.sp)
+                        Text(AppText.get(R.string.skills_rescan), color = UiTokens.Semantic.ACCENT, fontSize = 11.sp)
                     }
                 }
                 Spacer(Modifier.height(10.dp))
 
                 if (!loaded) {
                     Box(Modifier.fillMaxWidth().height(260.dp), contentAlignment = Alignment.Center) {
-                        CircularProgressIndicator(color = Color(0xFF4468EF))
+                        CircularProgressIndicator(color = UiTokens.Semantic.ACCENT)
                     }
                 } else if (allSkills.isEmpty()) {
                     Box(Modifier.fillMaxWidth().height(200.dp), contentAlignment = Alignment.Center) {
-                        Text(AppText.get(R.string.skills_not_found), color = Color(0xFF8E94A4), fontSize = 12.sp)
+                        Text(AppText.get(R.string.skills_not_found), color = UiTokens.Semantic.TEXT_MUTED_ALT, fontSize = 12.sp)
                     }
                 } else {
                     LazyColumn(Modifier.fillMaxWidth().heightIn(max = 380.dp)) {
                         categories.forEach { cat ->
                             item(key = "cat_${cat.name}") {
-                                Text(categoryLabel(cat.name), color = Color(0xFF4468EF), fontSize = 11.sp,
+                                Text(categoryLabel(cat.name), color = UiTokens.Semantic.ACCENT, fontSize = 11.sp,
                                     modifier = Modifier.padding(top = 8.dp, bottom = 4.dp))
                             }
                             items(cat.skills, key = { it.name }) { skill ->
@@ -154,13 +154,13 @@ import kotlinx.coroutines.withContext
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center,
                     verticalAlignment = Alignment.CenterVertically) {
                     if (toast.isNotEmpty()) {
-                        Box(Modifier.size(5.dp).clip(CircleShape).background(Color(0xFFFF9F0A)))
+                        Box(Modifier.size(5.dp).clip(CircleShape).background(UiTokens.Semantic.WARN))
                         Spacer(Modifier.width(5.dp))
-                        Text(toast, color = Color(0xFFFF9F0A), fontSize = 10.sp)
+                        Text(toast, color = UiTokens.Semantic.WARN, fontSize = 10.sp)
                     } else {
-                        Box(Modifier.size(5.dp).clip(CircleShape).background(Color(0xFF34B37E)))
+                        Box(Modifier.size(5.dp).clip(CircleShape).background(UiTokens.Semantic.SUCCESS))
                         Spacer(Modifier.width(5.dp))
-                        Text(AppText.get(R.string.skills_auto_saved), color = Color(0xFF8E94A4), fontSize = 10.sp)
+                        Text(AppText.get(R.string.skills_auto_saved), color = UiTokens.Semantic.TEXT_MUTED_ALT, fontSize = 10.sp)
                     }
                 }
             }
@@ -182,13 +182,13 @@ import kotlinx.coroutines.withContext
         }
         Spacer(Modifier.width(10.dp))
         Column(Modifier.weight(1f)) {
-            Text(skill.name, color = Color(0xFF1B2233), fontSize = 12.5.sp)
-            Text(skill.category, color = Color(0xFFB0B6C4), fontSize = 10.sp)
+            Text(skill.name, color = UiTokens.Semantic.TEXT_PRIMARY, fontSize = 12.5.sp)
+            Text(skill.category, color = UiTokens.Semantic.TEXT_PLACEHOLDER, fontSize = 10.sp)
         }
         Switch(checked = checked, onCheckedChange = { checked = it; onToggle(it) },
             colors = SwitchDefaults.colors(
-                checkedThumbColor = Color.White, checkedTrackColor = Color(0xFF4468EF),
-                uncheckedThumbColor = Color.White, uncheckedTrackColor = Color(0xFFD9DEE9)))
+                checkedThumbColor = Color.White, checkedTrackColor = UiTokens.Semantic.ACCENT,
+                uncheckedThumbColor = Color.White, uncheckedTrackColor = UiTokens.Semantic.UNCHECKED_TRACK))
     }
 }
 
@@ -209,9 +209,9 @@ private fun categoryIcon(category: String) = when (category) {
 }
 
 private fun categoryColor(category: String) = when (category) {
-    "web" -> Color(0xFF5B8DEF); "productivity" -> Color(0xFFF5A623)
-    "creative" -> Color(0xFFA78BFA); "research" -> Color(0xFF34B37E)
-    "media" -> Color(0xFFEC4899); "email" -> Color(0xFF60A5FA)
-    "autonomous-ai-agents" -> Color(0xFF8B5CF6); "software-development" -> Color(0xFF0EA5E9)
-    else -> Color(0xFF94A3B8)
+    "web" -> UiTokens.Semantic.BLUE_SKY; "productivity" -> UiTokens.Semantic.CATEGORY_ORANGE
+    "creative" -> UiTokens.Semantic.CATEGORY_PURPLE; "research" -> UiTokens.Semantic.SUCCESS
+    "media" -> UiTokens.Semantic.CATEGORY_PINK; "email" -> UiTokens.Semantic.BLUE_60
+    "autonomous-ai-agents" -> UiTokens.Semantic.CATEGORY_VIOLET; "software-development" -> UiTokens.Semantic.BLUE_CYAN
+    else -> UiTokens.Semantic.CATEGORY_GREY
 }

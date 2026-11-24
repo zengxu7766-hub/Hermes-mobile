@@ -49,19 +49,19 @@ internal enum class ManagerPage(private val labelResource: Int, val icon: Int) {
 
 @Composable internal fun ManagerTheme(content: @Composable () -> Unit) {
     val colors = if (isSystemInDarkTheme()) darkColorScheme(
-        primary = Color(0xFF91B2FF), onPrimary = Color(0xFF0B2860),
-        primaryContainer = Color(0xFF24365B), onPrimaryContainer = Color(0xFFDCE6FF),
-        background = Color(0xFF111319), surface = Color(0xFF111319),
-        onSurface = Color(0xFFE9EBF1), onSurfaceVariant = Color(0xFFA0A7B7),
-        surfaceContainer = Color(0xFF252A34), surfaceContainerLow = Color(0xFF1B1F28),
-        outlineVariant = Color(0xFF303642),
+        primary = UiTokens.Semantic.BLUE_DARK_PRIMARY, onPrimary = UiTokens.Semantic.BLUE_DARK_ON,
+        primaryContainer = UiTokens.Semantic.BLUE_DARK_CONT, onPrimaryContainer = UiTokens.Semantic.BLUE_DARK_ONCONT,
+        background = UiTokens.Semantic.DARK_BG, surface = UiTokens.Semantic.DARK_BG,
+        onSurface = UiTokens.Semantic.DISABLED_BG, onSurfaceVariant = UiTokens.Semantic.DARK_ON_SURFACE,
+        surfaceContainer = UiTokens.Semantic.DARK_CONTAINER, surfaceContainerLow = UiTokens.Semantic.DARK_SURFACE_LOW,
+        outlineVariant = UiTokens.Semantic.DARK_OUTLINE,
     ) else lightColorScheme(
-        primary = Color(0xFF386BF6), onPrimary = Color.White,
-        primaryContainer = Color(0xFFEBF1FF), onPrimaryContainer = Color(0xFF305BC9),
-        background = Color(0xFFF5F6FA), surface = Color(0xFFF5F6FA),
-        onSurface = Color(0xFF202536), onSurfaceVariant = Color(0xFF7B8294),
-        surfaceContainer = Color(0xFFF1F3F8), surfaceContainerLow = Color.White,
-        outlineVariant = Color(0xFFEDF0F5),
+        primary = UiTokens.Semantic.BLUE_600, onPrimary = Color.White,
+        primaryContainer = UiTokens.Semantic.BLUE_CONT_LIGHT, onPrimaryContainer = UiTokens.Semantic.BLUE_700,
+        background = UiTokens.Semantic.BG_SURFACE, surface = UiTokens.Semantic.BG_SURFACE,
+        onSurface = UiTokens.Semantic.SURFACE_INK, onSurfaceVariant = UiTokens.Semantic.SURFACE_INK_ALT,
+        surfaceContainer = UiTokens.Semantic.SURFACE_CONT, surfaceContainerLow = Color.White,
+        outlineVariant = UiTokens.Semantic.OUTLINE_DARK,
     )
     val typography = Typography(
         headlineSmall = TextStyle(fontSize = 23.sp, lineHeight = 30.sp, fontWeight = FontWeight.Bold),
@@ -143,7 +143,7 @@ internal enum class ManagerPage(private val labelResource: Int, val icon: Int) {
 }
 
 @Composable internal fun ManagerServiceLogo(id: ServiceId) {
-    val color = if (id == ServiceId.HERMES) Color(0xFF2F86BD) else Color(0xFF9270D7)
+    val color = if (id == ServiceId.HERMES) UiTokens.Brand.HERMES else UiTokens.Brand.CPOLAR
     Box(Modifier.size(40.dp).clip(RoundedCornerShape(12.dp)).background(color.copy(alpha = 0.08f)),
         contentAlignment = Alignment.Center) {
         Image(painterResource(R.drawable.logo_hermes),
@@ -197,9 +197,9 @@ internal enum class ManagerPage(private val labelResource: Int, val icon: Int) {
 
 @Composable internal fun ManagerProcessBadge(process: ProcessState) {
     val color = when (process) {
-        ProcessState.RUNNING -> if (isSystemInDarkTheme()) Color(0xFF73D6AE) else Color(0xFF159B71)
+        ProcessState.RUNNING -> if (isSystemInDarkTheme()) UiTokens.Semantic.GREEN_BTN_LIGHT_1 else UiTokens.Semantic.SUCCESS_DARK
         ProcessState.CRASHED -> MaterialTheme.colorScheme.error
-        ProcessState.STARTING, ProcessState.STOPPING -> Color(0xFFC68B27)
+        ProcessState.STARTING, ProcessState.STOPPING -> UiTokens.Semantic.PROCESS_TRANSITION
         ProcessState.STOPPED -> MaterialTheme.colorScheme.onSurfaceVariant
     }
     Surface(shape = RoundedCornerShape(6.dp), color = color.copy(alpha = 0.09f)) {

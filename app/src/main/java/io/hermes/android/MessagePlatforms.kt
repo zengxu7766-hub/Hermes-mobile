@@ -64,9 +64,9 @@ internal fun MessagePlatformStatus.summary(): String {
 @Composable internal fun PlatformIcon(platform: MessagePlatform) {
     // Keep platform identities distinct without reusing protocol-client branding.
     val (bg, iconRes) = when (platform) {
-        MessagePlatform.QQ -> Color(0xFFEAF3FF) to R.drawable.platform_qq
-        MessagePlatform.WECHAT -> Color(0xFFE8F6ED) to R.drawable.ic_platform_wechat
-        MessagePlatform.FEISHU -> Color(0xFFEAF3FF) to R.drawable.ic_platform_feishu
+        MessagePlatform.QQ -> UiTokens.Semantic.TILE_QQ to R.drawable.platform_qq
+        MessagePlatform.WECHAT -> UiTokens.Semantic.TILE_WECHAT to R.drawable.ic_platform_wechat
+        MessagePlatform.FEISHU -> UiTokens.Semantic.TILE_QQ to R.drawable.ic_platform_feishu
     }
     Surface(shape = MaterialTheme.shapes.medium, color = bg) {
         Box(Modifier.size(40.dp), contentAlignment = Alignment.Center) {

@@ -43,12 +43,12 @@ import kotlinx.coroutines.withContext
         loading = false
     }
 
-    val bg = Color(0xFFF5F7FB)
-    val titleColor = Color(0xFF1B2233)
-    val muted = Color(0xFF8A94A6)
-    val primary = Color(0xFF3B6DF6)
-    val folderIconBg = Color(0xFFFFF1DC)
-    val scriptIconBg = Color(0xFFEEF0FF)
+    val bg = UiTokens.Semantic.BG_PAGE
+    val titleColor = UiTokens.Semantic.TEXT_PRIMARY
+    val muted = UiTokens.Semantic.TEXT_MUTED
+    val primary = UiTokens.Semantic.PRIMARY
+    val folderIconBg = UiTokens.Semantic.ICON_BG_ORANGE
+    val scriptIconBg = UiTokens.Semantic.BLUE_PALE
 
     Column(modifier.fillMaxSize().background(bg)) {
         // ===== 大标题 + 刷新 =====
@@ -89,7 +89,7 @@ import kotlinx.coroutines.withContext
         Spacer(Modifier.height(12.dp))
 
         error?.let {
-            Text(it, color = Color(0xFFD64545), fontSize = 12.sp,
+            Text(it, color = UiTokens.Semantic.ERROR, fontSize = 12.sp,
                 modifier = Modifier.padding(horizontal = 20.dp, vertical = 6.dp))
         }
         if (loading) LinearProgressIndicator(Modifier.fillMaxWidth())

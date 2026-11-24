@@ -74,12 +74,12 @@ fun HermesFirstLaunchGuide(content: @Composable () -> Unit) {
     Box(modifier = Modifier.fillMaxSize()) {
         content()
         if (!installState.available) {
-            val bg = Color(0xFFF5F7FB)
-            val card = Color(0xFFFFFFFF)
-            val primary = Color(0xFF3B6DF6)
-            val onSurface = Color(0xFF1B2233)
-            val muted = Color(0xFF8A94A6)
-            val doneGreen = Color(0xFF34B37E)
+            val bg = UiTokens.Semantic.BG_PAGE
+            val card = UiTokens.Semantic.WHITE
+            val primary = UiTokens.Semantic.PRIMARY
+            val onSurface = UiTokens.Semantic.TEXT_PRIMARY
+            val muted = UiTokens.Semantic.TEXT_MUTED
+            val doneGreen = UiTokens.Semantic.SUCCESS
             Box(
                 modifier = Modifier
                     .fillMaxSize()
@@ -116,7 +116,7 @@ fun HermesFirstLaunchGuide(content: @Composable () -> Unit) {
                         LinearProgressIndicator(
                             progress = { overall / 100f },
                             modifier = Modifier.fillMaxWidth().height(6.dp).padding(horizontal = 18.dp),
-                            color = primary, trackColor = Color(0xFFE6EBF5),
+                            color = primary, trackColor = UiTokens.Semantic.BLUE_TRACK_LIGHT,
                         )
                         Spacer(Modifier.height(10.dp))
                         Column(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp)) {
@@ -174,7 +174,7 @@ fun HermesFirstLaunchGuide(content: @Composable () -> Unit) {
 
                     val currentError = steps.firstOrNull { it.error != null }?.error
                     if (currentError != null) {
-                        Text("错误：$currentError", color = Color(0xFFD64545), fontSize = 12.sp,
+                        Text("错误：$currentError", color = UiTokens.Semantic.ERROR, fontSize = 12.sp,
                             modifier = Modifier.padding(bottom = 10.dp))
                     }
 
@@ -234,7 +234,7 @@ private fun CardBox(color: Color, content: @Composable () -> Unit) {
         Modifier.fillMaxWidth()
             .clip(RoundedCornerShape(18.dp))
             .background(color)
-            .border(1.dp, Color(0xFFEDF0F6), RoundedCornerShape(18.dp)),
+            .border(1.dp, UiTokens.Semantic.CARD_BORDER, RoundedCornerShape(18.dp)),
     ) { content() }
 }
 
@@ -248,7 +248,7 @@ private fun StepRow(
     doneGreen: Color,
 ) {
     val iconColor = when {
-        step.error != null -> Color(0xFFD64545)
+        step.error != null -> UiTokens.Semantic.ERROR
         step.completed -> primary
         step.running -> primary
         else -> muted
@@ -256,7 +256,7 @@ private fun StepRow(
     Row(
         Modifier.fillMaxWidth()
             .clip(RoundedCornerShape(12.dp))
-            .background(if (isCurrent) Color(0xFFEEF3FF) else Color.Transparent)
+            .background(if (isCurrent) UiTokens.Semantic.ICON_BG_BLUE else Color.Transparent)
             .padding(horizontal = 8.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -266,7 +266,7 @@ private fun StepRow(
                 step.completed -> Box(Modifier.size(22.dp).clip(RoundedCornerShape(11.dp)).background(primary),
                     contentAlignment = Alignment.Center) { Text("✓", color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.Bold) }
                 step.running -> CircularProgressIndicator(Modifier.size(20.dp), color = primary,
-                    trackColor = Color(0xFFD9E3FB), strokeWidth = 2.5.dp)
+                    trackColor = UiTokens.Semantic.BLUE_TRACK, strokeWidth = 2.5.dp)
                 else -> Box(Modifier.size(20.dp).clip(RoundedCornerShape(10.dp))
                     .border(1.5.dp, muted, RoundedCornerShape(10.dp)))
             }
@@ -321,13 +321,13 @@ private fun DetailedLogDialog(logsText: String, onDismiss: () -> Unit, onCopy: (
         text = {
             Column {
                 Text("共 ${logsText.lines().count { it.isNotBlank() }} 条，可复制全部用于错误分析。",
-                    color = Color(0xFF8A94A6), fontSize = 12.sp)
+                    color = UiTokens.Semantic.TEXT_MUTED, fontSize = 12.sp)
                 Spacer(Modifier.height(8.dp))
                 Box(Modifier.fillMaxWidth().height(360.dp)
-                    .clip(RoundedCornerShape(10.dp)).background(Color(0xFFF5F7FB)).padding(10.dp)
+                    .clip(RoundedCornerShape(10.dp)).background(UiTokens.Semantic.BG_PAGE).padding(10.dp)
                     .verticalScroll(rememberScrollState())) {
                     Text(logsText.ifBlank { "暂无日志" }, fontFamily = FontFamily.Monospace, fontSize = 10.sp,
-                        color = Color(0xFF1B2233))
+                        color = UiTokens.Semantic.TEXT_PRIMARY)
                 }
             }
         },

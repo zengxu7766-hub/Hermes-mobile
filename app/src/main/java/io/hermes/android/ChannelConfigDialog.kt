@@ -66,7 +66,7 @@ object ChannelConfigRegistry {
     fun schema(platform: MessagePlatform): ChannelConfigSchema = when (platform) {
         MessagePlatform.QQ -> ChannelConfigSchema(
             id = "qq", name = AppText.get(R.string.channel_name_qq),
-            iconRes = R.drawable.platform_qq, iconTint = Color.Unspecified, iconBg = Color(0xFFEAF3FF),
+            iconRes = R.drawable.platform_qq, iconTint = Color.Unspecified, iconBg = UiTokens.Semantic.TILE_QQ,
             description = AppText.get(R.string.channel_desc_qq),
             enabledKey = "platforms.qqbot.enabled",
             fields = listOf(
@@ -79,7 +79,7 @@ object ChannelConfigRegistry {
         )
         MessagePlatform.WECHAT -> ChannelConfigSchema(
             id = "wechat", name = AppText.get(R.string.channel_name_wechat),
-            iconRes = R.drawable.ic_platform_wechat, iconTint = Color.Unspecified, iconBg = Color(0xFFE8F6ED),
+            iconRes = R.drawable.ic_platform_wechat, iconTint = Color.Unspecified, iconBg = UiTokens.Semantic.TILE_WECHAT,
             description = AppText.get(R.string.channel_desc_wechat),
             enabledKey = "platforms.weixin.enabled",
             fields = listOf(
@@ -94,7 +94,7 @@ object ChannelConfigRegistry {
         )
         MessagePlatform.FEISHU -> ChannelConfigSchema(
             id = "feishu", name = AppText.get(R.string.channel_name_feishu),
-            iconRes = R.drawable.ic_platform_feishu, iconTint = Color.Unspecified, iconBg = Color(0xFFEAF3FF),
+            iconRes = R.drawable.ic_platform_feishu, iconTint = Color.Unspecified, iconBg = UiTokens.Semantic.TILE_QQ,
             description = AppText.get(R.string.channel_desc_feishu),
             enabledKey = "platforms.feishu.enabled",
             fields = listOf(
@@ -195,7 +195,7 @@ fun ChannelConfigDialog(
         // 遮罩
         Box(
             Modifier.fillMaxSize()
-                .background(Color(0x4D0E1426))
+                .background(UiTokens.Semantic.DIALOG_SCRIM)
                 .clickable(enabled = true, onClick = { attemptDismiss() })
                 .padding(horizontal = 24.dp),
             contentAlignment = Alignment.Center,
@@ -204,16 +204,16 @@ fun ChannelConfigDialog(
             Column(
                 Modifier.fillMaxWidth()
                     .wrapContentHeight()
-                    .shadow(28.dp, RoundedCornerShape(22.dp), ambientColor = Color(0x550A122A))
+                    .shadow(28.dp, RoundedCornerShape(22.dp), ambientColor = UiTokens.Semantic.DIALOG_SCRIM_ALT)
                     .clip(RoundedCornerShape(22.dp))
-                    .border(1.dp, Color(0xFFFFFFFF), RoundedCornerShape(22.dp))
+                    .border(1.dp, UiTokens.Semantic.WHITE, RoundedCornerShape(22.dp))
                     .background(Color.White)
                     .clickable(enabled = false, onClick = {})
                     .padding(horizontal = 20.dp, vertical = 20.dp),
             ) {
                 if (!loaded) {
                     Box(Modifier.fillMaxWidth().height(280.dp), contentAlignment = Alignment.Center) {
-                        CircularProgressIndicator(color = Color(0xFF4468EF))
+                        CircularProgressIndicator(color = UiTokens.Semantic.ACCENT)
                     }
                 } else {
                     // 顶部图标 + 关闭按钮
@@ -227,28 +227,28 @@ fun ChannelConfigDialog(
                             }
                         }
                         Box(
-                            Modifier.size(26.dp).clip(CircleShape).background(Color(0xFFF0F2F6))
+                            Modifier.size(26.dp).clip(CircleShape).background(UiTokens.Semantic.ICON_BG_GRAY)
                                 .clickable { attemptDismiss() }.align(Alignment.TopEnd),
                             contentAlignment = Alignment.Center,
                         ) {
                             Icon(painterResource(R.drawable.ic_close), AppText.get(R.string.ui_close),
-                                Modifier.size(14.dp), tint = Color(0xFF8E94A4))
+                                Modifier.size(14.dp), tint = UiTokens.Semantic.TEXT_MUTED_ALT)
                         }
                     }
                     Spacer(Modifier.height(10.dp))
                     Text(schema.name + AppText.get(R.string.cfg_channel_title),
                         Modifier.fillMaxWidth(), textAlign = TextAlign.Center,
-                        color = Color(0xFF1B2233), fontSize = 16.5.sp,
+                        color = UiTokens.Semantic.TEXT_PRIMARY, fontSize = 16.5.sp,
                         style = MaterialTheme.typography.titleMedium)
                     Spacer(Modifier.height(6.dp))
                     Text(schema.description, Modifier.fillMaxWidth(), textAlign = TextAlign.Center,
-                        color = Color(0xFF8E94A4), fontSize = 10.5.sp, lineHeight = 16.sp)
+                        color = UiTokens.Semantic.TEXT_MUTED_ALT, fontSize = 10.5.sp, lineHeight = 16.sp)
                     Spacer(Modifier.height(16.dp))
 
                     // 启用开关
                     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                         Text(AppText.get(R.string.channel_enable, schema.name), Modifier.weight(1f),
-                            color = Color(0xFF1B2233), fontSize = 14.sp)
+                            color = UiTokens.Semantic.TEXT_PRIMARY, fontSize = 14.sp)
                         Switch(checked = enabled, onCheckedChange = { enabled = it })
                     }
                     Spacer(Modifier.height(12.dp))
@@ -283,9 +283,9 @@ fun ChannelConfigDialog(
                                     }
                                 } else null,
                                 colors = OutlinedTextFieldDefaults.colors(
-                                    focusedBorderColor = Color(0xFFA9BEF8),
-                                    unfocusedBorderColor = Color(0xFFDDE2EC),
-                                    disabledBorderColor = Color(0xFFEEF0F6),
+                                    focusedBorderColor = UiTokens.Semantic.FOCUS_BORDER,
+                                    unfocusedBorderColor = UiTokens.Semantic.UNFOCUS_BORDER_ALT,
+                                    disabledBorderColor = UiTokens.Semantic.DIVIDER,
                                 ),
                                 shape = RoundedCornerShape(12.dp),
                             )
@@ -293,7 +293,7 @@ fun ChannelConfigDialog(
                     }
                     error?.let {
                         Spacer(Modifier.height(6.dp))
-                        Text(it, color = Color(0xFFD64545), fontSize = 11.sp)
+                        Text(it, color = UiTokens.Semantic.ERROR, fontSize = 11.sp)
                     }
                     Spacer(Modifier.height(16.dp))
                     Button(
@@ -302,8 +302,8 @@ fun ChannelConfigDialog(
                         modifier = Modifier.fillMaxWidth().height(46.dp),
                         shape = RoundedCornerShape(23.dp),
                         colors = ButtonDefaults.buttonColors(
-                            containerColor = Color(0xFF4468EF),
-                            disabledContainerColor = Color(0xFFB9C6F5),
+                            containerColor = UiTokens.Semantic.ACCENT,
+                            disabledContainerColor = UiTokens.Semantic.BLUE_DISABLED,
                         ),
                     ) {
                         Text(AppText.get(if (saving) R.string.cfg_saving else R.string.cfg_save),

@@ -59,12 +59,12 @@ import kotlinx.coroutines.withContext
         onDismissRequest = onDismiss,
         properties = DialogProperties(usePlatformDefaultWidth = false, dismissOnBackPress = true, dismissOnClickOutside = true),
     ) {
-        Box(Modifier.fillMaxSize().background(Color(0x4D0E1426))) {
+        Box(Modifier.fillMaxSize().background(UiTokens.Semantic.DIALOG_SCRIM)) {
             Column(
                 Modifier.align(Alignment.Center)
                     .fillMaxWidth().padding(horizontal = 20.dp)
                     .wrapContentHeight()
-                    .shadow(28.dp, RoundedCornerShape(22.dp), ambientColor = Color(0x550A122A))
+                    .shadow(28.dp, RoundedCornerShape(22.dp), ambientColor = UiTokens.Semantic.DIALOG_SCRIM_ALT)
                     .clip(RoundedCornerShape(22.dp))
                     .border(1.dp, Color.White, RoundedCornerShape(22.dp))
                     .background(Color.White)
@@ -76,33 +76,33 @@ import kotlinx.coroutines.withContext
                             Modifier.size(46.dp), tint = Color.Unspecified)
                     }
                     Box(
-                        Modifier.size(26.dp).clip(CircleShape).background(Color(0xFFF0F2F6))
+                        Modifier.size(26.dp).clip(CircleShape).background(UiTokens.Semantic.ICON_BG_GRAY)
                             .clickable { onDismiss() }.align(Alignment.TopEnd),
                         contentAlignment = Alignment.Center,
                     ) {
                         Icon(painterResource(R.drawable.ic_close), AppText.get(R.string.ui_close),
-                            Modifier.size(14.dp), tint = Color(0xFF8E94A4))
+                            Modifier.size(14.dp), tint = UiTokens.Semantic.TEXT_MUTED_ALT)
                     }
                 }
                 Spacer(Modifier.height(10.dp))
                 Text(AppText.get(R.string.model_title), Modifier.fillMaxWidth(), textAlign = TextAlign.Center,
-                    color = Color(0xFF1B2233), fontSize = 16.5.sp, style = MaterialTheme.typography.titleMedium)
+                    color = UiTokens.Semantic.TEXT_PRIMARY, fontSize = 16.5.sp, style = MaterialTheme.typography.titleMedium)
                 Spacer(Modifier.height(6.dp))
                 Text(AppText.get(R.string.model_desc), Modifier.fillMaxWidth(), textAlign = TextAlign.Center,
-                    color = Color(0xFF8E94A4), fontSize = 10.5.sp, lineHeight = 16.sp)
+                    color = UiTokens.Semantic.TEXT_MUTED_ALT, fontSize = 10.5.sp, lineHeight = 16.sp)
 
                 Spacer(Modifier.height(16.dp))
                 if (!loaded) {
                     Box(Modifier.fillMaxWidth().height(280.dp), contentAlignment = Alignment.Center) {
-                        CircularProgressIndicator(color = Color(0xFF4468EF))
+                        CircularProgressIndicator(color = UiTokens.Semantic.ACCENT)
                     }
                 } else {
                     // 接口地址
                     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                         Text(AppText.get(R.string.model_endpoint), Modifier.weight(1f),
-                            color = Color(0xFF1B2233), fontSize = 12.sp)
+                            color = UiTokens.Semantic.TEXT_PRIMARY, fontSize = 12.sp)
                         Text(if (busy) AppText.get(R.string.model_fetching) else AppText.get(R.string.model_fetch),
-                            color = Color(0xFF4468EF), fontSize = 11.sp,
+                            color = UiTokens.Semantic.ACCENT, fontSize = 11.sp,
                             modifier = Modifier.clickable(enabled = !busy) {
                                 error = null
                                 scope.launch {
@@ -118,61 +118,61 @@ import kotlinx.coroutines.withContext
                     OutlinedTextField(
                         value = endpoint, onValueChange = { endpoint = it },
                         modifier = Modifier.fillMaxWidth().height(48.dp),
-                        textStyle = TextStyle(fontSize = 12.5.sp, color = Color(0xFF1B2233)),
+                        textStyle = TextStyle(fontSize = 12.5.sp, color = UiTokens.Semantic.TEXT_PRIMARY),
                         singleLine = true,
                         colors = OutlinedTextFieldDefaults.colors(
-                            focusedBorderColor = Color(0xFFA9BEF8), unfocusedBorderColor = Color(0xFFE3E7F0),
-                            cursorColor = Color(0xFF4468EF)),
+                            focusedBorderColor = UiTokens.Semantic.FOCUS_BORDER, unfocusedBorderColor = UiTokens.Semantic.UNFOCUS_BORDER,
+                            cursorColor = UiTokens.Semantic.ACCENT),
                         shape = RoundedCornerShape(12.dp),
                     )
                     Spacer(Modifier.height(12.dp))
                     // API 密钥
                     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                         Text(AppText.get(R.string.model_api_key), Modifier.weight(1f),
-                            color = Color(0xFF1B2233), fontSize = 12.sp)
-                        Text(AppText.get(R.string.model_key_local), color = Color(0xFFB0B6C4), fontSize = 10.sp)
+                            color = UiTokens.Semantic.TEXT_PRIMARY, fontSize = 12.sp)
+                        Text(AppText.get(R.string.model_key_local), color = UiTokens.Semantic.TEXT_PLACEHOLDER, fontSize = 10.sp)
                     }
                     Spacer(Modifier.height(6.dp))
                     OutlinedTextField(
                         value = apiKey, onValueChange = { apiKey = it },
                         modifier = Modifier.fillMaxWidth().height(48.dp),
-                        textStyle = TextStyle(fontSize = 12.5.sp, color = Color(0xFF1B2233)),
+                        textStyle = TextStyle(fontSize = 12.5.sp, color = UiTokens.Semantic.TEXT_PRIMARY),
                         singleLine = true,
                         visualTransformation = if (keyVisible) VisualTransformation.None else PasswordVisualTransformation(),
                         trailingIcon = {
                             Icon(painterResource(if (keyVisible) R.drawable.ic_visibility_off else R.drawable.ic_visibility),
                                 null, Modifier.size(18.dp).clickable { keyVisible = !keyVisible },
-                                tint = Color(0xFF8E94A4))
+                                tint = UiTokens.Semantic.TEXT_MUTED_ALT)
                         },
                         keyboardOptions = KeyboardOptions(imeAction = ImeAction.Default),
                         colors = OutlinedTextFieldDefaults.colors(
-                            focusedBorderColor = Color(0xFFA9BEF8), unfocusedBorderColor = Color(0xFFE3E7F0),
-                            cursorColor = Color(0xFF4468EF)),
+                            focusedBorderColor = UiTokens.Semantic.FOCUS_BORDER, unfocusedBorderColor = UiTokens.Semantic.UNFOCUS_BORDER,
+                            cursorColor = UiTokens.Semantic.ACCENT),
                         shape = RoundedCornerShape(12.dp),
                     )
                     Spacer(Modifier.height(4.dp))
                     Text(AppText.get(R.string.model_key_env_hint, ModelConfigRepo.KEY_ENV),
-                        color = Color(0xFF8E94A4), fontSize = 10.sp)
+                        color = UiTokens.Semantic.TEXT_MUTED_ALT, fontSize = 10.sp)
                     Spacer(Modifier.height(8.dp))
                     // 模型（DropdownMenu 锚在按钮上）
                     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                         Text(AppText.get(R.string.model_list), Modifier.weight(1f),
-                            color = Color(0xFF1B2233), fontSize = 12.sp)
-                        Text(AppText.get(R.string.model_fetched, models.size), color = Color(0xFF34B37E), fontSize = 11.sp)
+                            color = UiTokens.Semantic.TEXT_PRIMARY, fontSize = 12.sp)
+                        Text(AppText.get(R.string.model_fetched, models.size), color = UiTokens.Semantic.SUCCESS, fontSize = 11.sp)
                     }
                     Spacer(Modifier.height(6.dp))
                     Box(Modifier.fillMaxWidth()) {
                         OutlinedTextField(
                             value = selectedModel, onValueChange = {}, readOnly = true,
                             modifier = Modifier.fillMaxWidth().height(48.dp).clickable { expanded = true },
-                            textStyle = TextStyle(fontSize = 12.5.sp, color = Color(0xFF1B2233)),
+                            textStyle = TextStyle(fontSize = 12.5.sp, color = UiTokens.Semantic.TEXT_PRIMARY),
                             trailingIcon = {
                                 Icon(painterResource(R.drawable.ic_chevron), null, Modifier.size(16.dp),
-                                    tint = Color(0xFF8E94A4))
+                                    tint = UiTokens.Semantic.TEXT_MUTED_ALT)
                             },
                             colors = OutlinedTextFieldDefaults.colors(
-                                focusedBorderColor = Color(0xFF4468EF), unfocusedBorderColor = Color(0xFF4468EF),
-                                disabledBorderColor = Color(0xFF4468EF)),
+                                focusedBorderColor = UiTokens.Semantic.ACCENT, unfocusedBorderColor = UiTokens.Semantic.ACCENT,
+                                disabledBorderColor = UiTokens.Semantic.ACCENT),
                             shape = RoundedCornerShape(12.dp),
                             enabled = false,
                         )
@@ -186,11 +186,11 @@ import kotlinx.coroutines.withContext
                                 DropdownMenuItem(
                                     text = {
                                         Row(verticalAlignment = Alignment.CenterVertically) {
-                                            Text(m.name, fontSize = 12.sp, color = Color(0xFF1B2233),
+                                            Text(m.name, fontSize = 12.sp, color = UiTokens.Semantic.TEXT_PRIMARY,
                                                 modifier = Modifier.weight(1f))
-                                            if (ctxLabel.isNotEmpty()) Text(ctxLabel, fontSize = 10.sp, color = Color(0xFF8E94A4))
+                                            if (ctxLabel.isNotEmpty()) Text(ctxLabel, fontSize = 10.sp, color = UiTokens.Semantic.TEXT_MUTED_ALT)
                                             if (m.name == selectedModel) Icon(painterResource(R.drawable.ic_tasks), null,
-                                                Modifier.size(14.dp), tint = Color(0xFF4468EF))
+                                                Modifier.size(14.dp), tint = UiTokens.Semantic.ACCENT)
                                         }
                                     },
                                     onClick = { selectedModel = m.name; expanded = false },
@@ -213,7 +213,7 @@ import kotlinx.coroutines.withContext
                             },
                             enabled = !busy,
                             shape = RoundedCornerShape(20.dp),
-                            colors = ButtonDefaults.outlinedButtonColors(contentColor = Color(0xFF4468EF)),
+                            colors = ButtonDefaults.outlinedButtonColors(contentColor = UiTokens.Semantic.ACCENT),
                             modifier = Modifier.height(36.dp),
                         ) {
                             Text(if (busy) AppText.get(R.string.model_testing) else AppText.get(R.string.model_test), fontSize = 12.sp)
@@ -221,11 +221,11 @@ import kotlinx.coroutines.withContext
                         Spacer(Modifier.weight(1f))
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Box(Modifier.size(6.dp).clip(CircleShape).background(
-                                if (latency != null) Color(0xFF34B37E) else Color(0xFFB0B6C4)))
+                                if (latency != null) UiTokens.Semantic.SUCCESS else UiTokens.Semantic.TEXT_PLACEHOLDER))
                             Spacer(Modifier.width(5.dp))
                             Text(latency?.let { AppText.get(R.string.model_connected, it) }
                                 ?: AppText.get(R.string.model_not_tested),
-                                color = if (latency != null) Color(0xFF34B37E) else Color(0xFFB0B6C4), fontSize = 10.sp)
+                                color = if (latency != null) UiTokens.Semantic.SUCCESS else UiTokens.Semantic.TEXT_PLACEHOLDER, fontSize = 10.sp)
                         }
                     }
                     Spacer(Modifier.height(14.dp))
@@ -245,20 +245,20 @@ import kotlinx.coroutines.withContext
                         enabled = !busy && selectedModel.isNotBlank(),
                         modifier = Modifier.fillMaxWidth().height(46.dp),
                         shape = RoundedCornerShape(23.dp),
-                        colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF4468EF)),
+                        colors = ButtonDefaults.buttonColors(containerColor = UiTokens.Semantic.ACCENT),
                     ) {
                         Text(if (busy) AppText.get(R.string.model_saving) else AppText.get(R.string.model_save_apply), fontSize = 14.sp)
                     }
                     Spacer(Modifier.height(10.dp))
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center,
                         verticalAlignment = Alignment.CenterVertically) {
-                        Box(Modifier.size(5.dp).clip(CircleShape).background(Color(0xFFFF9F0A)))
+                        Box(Modifier.size(5.dp).clip(CircleShape).background(UiTokens.Semantic.WARN))
                         Spacer(Modifier.width(5.dp))
-                        Text(AppText.get(R.string.model_unsaved_hint), color = Color(0xFF8E94A4), fontSize = 10.sp)
+                        Text(AppText.get(R.string.model_unsaved_hint), color = UiTokens.Semantic.TEXT_MUTED_ALT, fontSize = 10.sp)
                     }
                     error?.let { msg ->
                         Spacer(Modifier.height(6.dp))
-                        Text(msg, color = Color(0xFFD93025), fontSize = 11.sp, modifier = Modifier.fillMaxWidth())
+                        Text(msg, color = UiTokens.Semantic.RED_STRONG, fontSize = 11.sp, modifier = Modifier.fillMaxWidth())
                     }
                 }
             }

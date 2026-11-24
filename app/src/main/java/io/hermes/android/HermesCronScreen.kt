@@ -58,11 +58,11 @@ import kotlinx.coroutines.withContext
         2 -> jobs.filter { !jobIsEnabled(it) }
         else -> jobs
     }
-    val bg = Color(0xFFF5F7FB)
-    val titleColor = Color(0xFF1B2233)
-    val muted = Color(0xFF8A94A6)
-    val primary = Color(0xFF3B6DF6)
-    val green = Color(0xFF34B37E)
+    val bg = UiTokens.Semantic.BG_PAGE
+    val titleColor = UiTokens.Semantic.TEXT_PRIMARY
+    val muted = UiTokens.Semantic.TEXT_MUTED
+    val primary = UiTokens.Semantic.PRIMARY
+    val green = UiTokens.Semantic.SUCCESS
 
     fun toggle(job: HermesCron.Job) {
         val nowEnabled = jobIsEnabled(job)
@@ -120,9 +120,9 @@ import kotlinx.coroutines.withContext
                         if (gateway.active) AppText.get(R.string.cron_scheduler_running) else AppText.get(R.string.cron_scheduler_stopped),
                         AppText.get(R.string.cron_scheduler_label),
                         dotColor = if (gateway.active) green else muted)
-                    Box(Modifier.width(1.dp).height(28.dp).background(Color(0xFFECEFF5)))
+                    Box(Modifier.width(1.dp).height(28.dp).background(UiTokens.Semantic.TIMELINE_DIVIDER))
                     StatusCell(Modifier.weight(1f), jobs.size.toString(), AppText.get(R.string.cron_total_label))
-                    Box(Modifier.width(1.dp).height(28.dp).background(Color(0xFFECEFF5)))
+                    Box(Modifier.width(1.dp).height(28.dp).background(UiTokens.Semantic.TIMELINE_DIVIDER))
                     StatusCell(Modifier.weight(1f),
                         java.util.TimeZone.getDefault().id, AppText.get(R.string.cron_timezone_label))
                 }
@@ -173,10 +173,10 @@ import kotlinx.coroutines.withContext
         verticalArrangement = Arrangement.spacedBy(4.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
             if (dotColor != null) Box(Modifier.size(7.dp).clip(CircleShape).background(dotColor))
-            Text(value, color = Color(0xFF1B2233), fontSize = 14.sp, fontWeight = FontWeight.Bold,
+            Text(value, color = UiTokens.Semantic.TEXT_PRIMARY, fontSize = 14.sp, fontWeight = FontWeight.Bold,
                 maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
-        Text(label, color = Color(0xFF8A94A6), fontSize = 11.sp)
+        Text(label, color = UiTokens.Semantic.TEXT_MUTED, fontSize = 11.sp)
     }
 }
 
@@ -184,18 +184,18 @@ import kotlinx.coroutines.withContext
     val selected = index == current
     Box(
         Modifier.clip(RoundedCornerShape(10.dp))
-            .background(if (selected) Color(0xFFE8F0FF) else Color.White)
+            .background(if (selected) UiTokens.Semantic.SELECTED_BG else Color.White)
             .clickable { onClick(index) }
             .padding(horizontal = 12.dp, vertical = 8.dp),
     ) {
-        Text(label, color = if (selected) Color(0xFF3B6DF6) else Color(0xFF8A94A6),
+        Text(label, color = if (selected) UiTokens.Semantic.PRIMARY else UiTokens.Semantic.TEXT_MUTED,
             fontSize = 12.sp, fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal)
     }
 }
 
 @Composable private fun InfoCard(text: String) {
     Box(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(Color.White).padding(18.dp)) {
-        Text(text, color = Color(0xFF8A94A6), fontSize = 13.sp)
+        Text(text, color = UiTokens.Semantic.TEXT_MUTED, fontSize = 13.sp)
     }
 }
 
@@ -206,12 +206,12 @@ import kotlinx.coroutines.withContext
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        Box(Modifier.size(64.dp).clip(RoundedCornerShape(18.dp)).background(Color(0xFFEEF3FF)),
+        Box(Modifier.size(64.dp).clip(RoundedCornerShape(18.dp)).background(UiTokens.Semantic.ICON_BG_BLUE),
             contentAlignment = Alignment.Center) {
-            Icon(painterResource(R.drawable.ic_schedule), null, Modifier.size(32.dp), tint = Color(0xFF3B6DF6))
+            Icon(painterResource(R.drawable.ic_schedule), null, Modifier.size(32.dp), tint = UiTokens.Semantic.PRIMARY)
         }
-        Text(title, color = Color(0xFF1B2233), fontSize = 18.sp, fontWeight = FontWeight.Bold)
-        Text(hint, color = Color(0xFF8A94A6), fontSize = 13.sp, lineHeight = 22.sp)
+        Text(title, color = UiTokens.Semantic.TEXT_PRIMARY, fontSize = 18.sp, fontWeight = FontWeight.Bold)
+        Text(hint, color = UiTokens.Semantic.TEXT_MUTED, fontSize = 13.sp, lineHeight = 22.sp)
     }
 }
 
@@ -229,36 +229,36 @@ import kotlinx.coroutines.withContext
     ) {
         // 头部：图标 + 名称 + 开关
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            Box(Modifier.size(40.dp).clip(RoundedCornerShape(12.dp)).background(Color(0xFFEEF3FF)),
+            Box(Modifier.size(40.dp).clip(RoundedCornerShape(12.dp)).background(UiTokens.Semantic.ICON_BG_BLUE),
                 contentAlignment = Alignment.Center) {
-                Icon(painterResource(R.drawable.ic_schedule), null, Modifier.size(22.dp), tint = Color(0xFF3B6DF6))
+                Icon(painterResource(R.drawable.ic_schedule), null, Modifier.size(22.dp), tint = UiTokens.Semantic.PRIMARY)
             }
             Column(Modifier.weight(1f)) {
-                Text(job.name, color = Color(0xFF1B2233), fontSize = 16.sp, fontWeight = FontWeight.Bold,
+                Text(job.name, color = UiTokens.Semantic.TEXT_PRIMARY, fontSize = 16.sp, fontWeight = FontWeight.Bold,
                     maxLines = 1, overflow = TextOverflow.Ellipsis)
-                Text(AppText.get(R.string.cron_task_kind, kind), color = Color(0xFF8A94A6), fontSize = 11.sp)
+                Text(AppText.get(R.string.cron_task_kind, kind), color = UiTokens.Semantic.TEXT_MUTED, fontSize = 11.sp)
             }
             Switch(checked = enabled, onCheckedChange = { onToggle() })
         }
 
         // 排程与说明
         Text(job.schedule.ifEmpty { AppText.get(R.string.cron_unknown_version) },
-            color = Color(0xFF1B2233), fontSize = 15.sp, fontWeight = FontWeight.Bold)
-        if (job.prompt.isNotEmpty()) Text(job.prompt, color = Color(0xFF8A94A6), fontSize = 12.sp,
+            color = UiTokens.Semantic.TEXT_PRIMARY, fontSize = 15.sp, fontWeight = FontWeight.Bold)
+        if (job.prompt.isNotEmpty()) Text(job.prompt, color = UiTokens.Semantic.TEXT_MUTED, fontSize = 12.sp,
             maxLines = 3, overflow = TextOverflow.Ellipsis)
 
-        HorizontalDivider(color = Color(0xFFF0F2F7))
+        HorizontalDivider(color = UiTokens.Semantic.DIVIDER_ALT)
 
         // 下次运行
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            Icon(painterResource(R.drawable.ic_schedule), null, Modifier.size(14.dp), tint = Color(0xFF8A94A6))
+            Icon(painterResource(R.drawable.ic_schedule), null, Modifier.size(14.dp), tint = UiTokens.Semantic.TEXT_MUTED)
             Text(
                 if (job.nextRunAt.isEmpty()) AppText.get(R.string.cron_unknown_version)
                 else AppText.get(R.string.cron_next_run, job.nextRunAt),
-                color = Color(0xFF8A94A6), fontSize = 12.sp, modifier = Modifier.weight(1f),
+                color = UiTokens.Semantic.TEXT_MUTED, fontSize = 12.sp, modifier = Modifier.weight(1f),
             )
             if (daysLeft != null && daysLeft >= 0) {
-                Text(AppText.get(R.string.cron_days_later, daysLeft), color = Color(0xFF3B6DF6),
+                Text(AppText.get(R.string.cron_days_later, daysLeft), color = UiTokens.Semantic.PRIMARY,
                     fontSize = 12.sp, fontWeight = FontWeight.Medium)
             }
         }
@@ -266,14 +266,14 @@ import kotlinx.coroutines.withContext
         // 立即运行按钮（右下角）
         Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.CenterEnd) {
             Box(
-                Modifier.clip(RoundedCornerShape(10.dp)).background(Color(0xFFEEF3FF))
+                Modifier.clip(RoundedCornerShape(10.dp)).background(UiTokens.Semantic.ICON_BG_BLUE)
                     .clickable(onClick = onRunNow)
                     .padding(horizontal = 16.dp, vertical = 9.dp),
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Text("▶", color = Color(0xFF3B6DF6), fontSize = 11.sp)
-                    Text(AppText.get(R.string.cron_run_now), color = Color(0xFF3B6DF6),
+                    Text("▶", color = UiTokens.Semantic.PRIMARY, fontSize = 11.sp)
+                    Text(AppText.get(R.string.cron_run_now), color = UiTokens.Semantic.PRIMARY,
                         fontSize = 12.sp, fontWeight = FontWeight.Medium)
                 }
             }
@@ -281,38 +281,38 @@ import kotlinx.coroutines.withContext
 
         // 即将执行
         if (upcoming.isNotEmpty()) {
-            HorizontalDivider(color = Color(0xFFF0F2F7))
+            HorizontalDivider(color = UiTokens.Semantic.DIVIDER_ALT)
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically) {
-                Text(AppText.get(R.string.cron_upcoming), color = Color(0xFF1B2233),
+                Text(AppText.get(R.string.cron_upcoming), color = UiTokens.Semantic.TEXT_PRIMARY,
                     fontSize = 13.sp, fontWeight = FontWeight.Bold)
-                Text(AppText.get(R.string.cron_by_cron), color = Color(0xFF8A94A6), fontSize = 11.sp)
+                Text(AppText.get(R.string.cron_by_cron), color = UiTokens.Semantic.TEXT_MUTED, fontSize = 11.sp)
             }
-            Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(Color(0xFFF7F9FE))
+            Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(UiTokens.Semantic.NEUTRAL_50)
                 .padding(12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 upcoming.forEachIndexed { index, time ->
                     Row(verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         Box(Modifier.size(7.dp).clip(CircleShape)
-                            .background(if (index == 0) Color(0xFF3B6DF6) else Color(0xFFC8D0DE)))
+                            .background(if (index == 0) UiTokens.Semantic.PRIMARY else UiTokens.Semantic.TIMELINE_PENDING))
                         val datePart = time.substringBefore(' ')
                         val timePart = time.substringAfter(' ')
-                        Text(datePart, color = Color(0xFF1B2233), fontSize = 12.sp,
+                        Text(datePart, color = UiTokens.Semantic.TEXT_PRIMARY, fontSize = 12.sp,
                             modifier = Modifier.weight(1f))
-                        Text(timePart, color = Color(0xFF8A94A6), fontSize = 12.sp)
+                        Text(timePart, color = UiTokens.Semantic.TEXT_MUTED, fontSize = 12.sp)
                         if (index == 0 && daysLeft != null) Text("$daysLeft 天",
-                            color = Color(0xFF3B6DF6), fontSize = 12.sp, fontWeight = FontWeight.Medium)
+                            color = UiTokens.Semantic.PRIMARY, fontSize = 12.sp, fontWeight = FontWeight.Medium)
                     }
                 }
             }
         }
 
         // 运行记录
-        HorizontalDivider(color = Color(0xFFF0F2F7))
+        HorizontalDivider(color = UiTokens.Semantic.DIVIDER_ALT)
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-            Text(AppText.get(R.string.cron_run_history), color = Color(0xFF1B2233),
+            Text(AppText.get(R.string.cron_run_history), color = UiTokens.Semantic.TEXT_PRIMARY,
                 fontSize = 13.sp, fontWeight = FontWeight.Bold)
-            Text(AppText.get(R.string.cron_all), color = Color(0xFF3B6DF6), fontSize = 11.sp)
+            Text(AppText.get(R.string.cron_all), color = UiTokens.Semantic.PRIMARY, fontSize = 11.sp)
         }
         Column(
             Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(Color.White)
@@ -321,14 +321,14 @@ import kotlinx.coroutines.withContext
             verticalArrangement = Arrangement.spacedBy(4.dp),
         ) {
             if (job.lastRunAt.isEmpty()) {
-                Text("！", color = Color(0xFFC8D0DE), fontSize = 18.sp)
-                Text(AppText.get(R.string.cron_waiting_first), color = Color(0xFF8A94A6), fontSize = 12.sp)
+                Text("！", color = UiTokens.Semantic.TIMELINE_PENDING, fontSize = 18.sp)
+                Text(AppText.get(R.string.cron_waiting_first), color = UiTokens.Semantic.TEXT_MUTED, fontSize = 12.sp)
                 Text("${job.nextRunAt} · ${AppText.get(R.string.cron_waiting_hint)}",
-                    color = Color(0xFFB0B7C5), fontSize = 10.sp)
+                    color = UiTokens.Semantic.TEXT_TERTIARY, fontSize = 10.sp)
             } else {
                 Text("${AppText.get(R.string.cron_last_run)} ${job.lastRunAt}",
-                    color = Color(0xFF1B2233), fontSize = 12.sp)
-                Text(job.lastStatus.ifEmpty { "-" }, color = Color(0xFF8A94A6), fontSize = 11.sp)
+                    color = UiTokens.Semantic.TEXT_PRIMARY, fontSize = 12.sp)
+                Text(job.lastStatus.ifEmpty { "-" }, color = UiTokens.Semantic.TEXT_MUTED, fontSize = 11.sp)
             }
         }
     }

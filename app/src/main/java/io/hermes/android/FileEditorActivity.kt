@@ -78,10 +78,10 @@ private fun fileKind(name: String): FileKind = when (name.substringAfterLast('.'
 
 /** 语法高亮：按类型对单行着色。规则简单、稳定，不引入第三方库。 */
 private fun highlightLine(line: String, kind: FileKind): AnnotatedString = buildAnnotatedString {
-    val commentColor = Color(0xFF9AA0AC)
-    val keyColor = Color(0xFF4068F0)
-    val stringColor = Color(0xFFB15A2B)
-    val numberColor = Color(0xFF2E8B57)
+    val commentColor = UiTokens.Syntax.COMMENT
+    val keyColor = UiTokens.Syntax.KEYWORD
+    val stringColor = UiTokens.Syntax.STRING
+    val numberColor = UiTokens.Syntax.NUMBER
     when (kind) {
         FileKind.ENV, FileKind.SHELL -> {
             val trimmed = line.trimStart()
@@ -124,7 +124,7 @@ private fun highlightLine(line: String, kind: FileKind): AnnotatedString = build
         FileKind.LOG -> {
             val error = line.contains("ERROR", true) || line.contains("FATAL", true)
             val warn = line.contains("WARN", true)
-            val color = if (error) Color(0xFFD64545) else if (warn) Color(0xFFE08A1E) else Color(0xFF1B2233)
+            val color = if (error) UiTokens.Semantic.ERROR else if (warn) UiTokens.Semantic.SYNTAX_ORANGE_1 else UiTokens.Semantic.TEXT_PRIMARY
             withStyle(SpanStyle(color = color)) { append(line) }
         }
         FileKind.PLAIN -> append(line)
@@ -272,11 +272,11 @@ private fun FileEditorScreen(path: String, name: String, onClose: () -> Unit) {
         if (toast != null) { kotlinx.coroutines.delay(1800); toast = null }
     }
 
-    val bg = Color(0xFFF5F6FB)
-    val primary = Color(0xFF4068F0)
-    val editorBg = Color(0xFFF8F0F4)
-    val textColor = Color(0xFF1B2233)
-    val muted = Color(0xFF9AA0AC)
+    val bg = UiTokens.Semantic.EDITOR_BG
+    val primary = UiTokens.Syntax.KEYWORD
+    val editorBg = UiTokens.Semantic.EDITOR_SURFACE
+    val textColor = UiTokens.Semantic.TEXT_PRIMARY
+    val muted = UiTokens.Syntax.COMMENT
     val lineHeight = 21.sp
 
     Box(Modifier.fillMaxSize().background(bg).statusBarsPadding().navigationBarsPadding().imePadding()) {
@@ -375,16 +375,16 @@ private fun FileEditorScreen(path: String, name: String, onClose: () -> Unit) {
                 Row(
                     Modifier.fillMaxWidth().padding(horizontal = 16.dp).height(56.dp)
                         .clip(RoundedCornerShape(20.dp)).background(Color.White)
-                        .border(1.dp, Color(0xFFEEF0F6), RoundedCornerShape(20.dp))
+                        .border(1.dp, UiTokens.Semantic.DIVIDER, RoundedCornerShape(20.dp))
                         .padding(horizontal = 12.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically) {
-                        Box(Modifier.size(8.dp).clip(CircleShape).background(if (dirty) Color(0xFFFF9F2E) else muted))
+                        Box(Modifier.size(8.dp).clip(CircleShape).background(if (dirty) UiTokens.Semantic.ORANGE_DIRTY else muted))
                         Spacer(Modifier.width(6.dp))
                         Text(
                             if (dirty) AppText.get(R.string.filemgr_unsaved) else AppText.get(R.string.filemgr_saved),
-                            color = if (dirty) Color(0xFFFF9F2E) else muted, fontSize = 11.sp,
+                            color = if (dirty) UiTokens.Semantic.ORANGE_DIRTY else muted, fontSize = 11.sp,
                             maxLines = 1, overflow = TextOverflow.Ellipsis,
                         )
                     }
@@ -392,8 +392,8 @@ private fun FileEditorScreen(path: String, name: String, onClose: () -> Unit) {
                         onClick = { doFormat() }, enabled = canFormat,
                         modifier = Modifier.height(32.dp), shape = RoundedCornerShape(16.dp),
                         colors = ButtonDefaults.buttonColors(
-                            containerColor = Color(0xFFF0F2F6), contentColor = textColor,
-                            disabledContainerColor = Color(0xFFF6F7F9), disabledContentColor = muted),
+                            containerColor = UiTokens.Semantic.ICON_BG_GRAY, contentColor = textColor,
+                            disabledContainerColor = UiTokens.Semantic.NEUTRAL_100, disabledContentColor = muted),
                     ) { Text(AppText.get(R.string.filemgr_format), fontSize = 12.sp) }
                     Spacer(Modifier.width(8.dp))
                     Button(
@@ -409,14 +409,14 @@ private fun FileEditorScreen(path: String, name: String, onClose: () -> Unit) {
 
         // 状态提示（错误等）
         if (statusMessage.isNotEmpty()) {
-            Text(statusMessage, color = Color(0xFFD64545), fontSize = 12.sp,
+            Text(statusMessage, color = UiTokens.Semantic.ERROR, fontSize = 12.sp,
                 modifier = Modifier.align(Alignment.TopCenter).padding(top = 60.dp)
                     .background(Color.White, RoundedCornerShape(8.dp)).padding(8.dp))
         }
         toast?.let { t ->
             Text(t, color = Color.White, fontSize = 13.sp,
                 modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 100.dp)
-                    .background(Color(0xCC1B2233), RoundedCornerShape(18.dp)).padding(horizontal = 16.dp, vertical = 8.dp))
+                    .background(UiTokens.Semantic.TOAST_BG, RoundedCornerShape(18.dp)).padding(horizontal = 16.dp, vertical = 8.dp))
         }
     }
 

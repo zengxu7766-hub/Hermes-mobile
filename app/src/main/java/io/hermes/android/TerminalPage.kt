@@ -185,7 +185,7 @@ internal class TerminalPage(
                 browser?.also { (it.parent as? ViewGroup)?.removeView(it) } ?: createBrowser()
             }, modifier = Modifier.fillMaxWidth().weight(1f).clipToBounds())
             val keysEnabled = ready && current?.running == true && !manager.busy && !selectionMode
-            Column(Modifier.fillMaxWidth().background(ComposeColor(0xff1b2435)).padding(horizontal = 8.dp, vertical = 4.dp),
+            Column(Modifier.fillMaxWidth().background(UiTokens.Semantic.DARK_NAVY).padding(horizontal = 8.dp, vertical = 4.dp),
                 verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     Shortcut("Ctrl", control, keysEnabled, Modifier.weight(1f)) { control = !control; js("TerminalApp.ctrl($control)") }
@@ -222,7 +222,7 @@ internal class TerminalPage(
         FilledTonalButton(action, enabled = enabled, shape = RoundedCornerShape(8.dp), contentPadding = PaddingValues(horizontal = 6.dp, vertical = 0.dp),
             modifier = modifier.height(40.dp), colors = ButtonDefaults.filledTonalButtonColors(
                 containerColor = ComposeColor(if (selected) 0xff3867df else 0xff2a354b), contentColor = ComposeColor.White,
-                disabledContainerColor = ComposeColor(0xff242d3e), disabledContentColor = ComposeColor(0xff8792a6))) {
+                disabledContainerColor = UiTokens.Semantic.DARK_SLATE, disabledContentColor = UiTokens.Semantic.SLATE_500)) {
             Text(label, maxLines = 1, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.labelLarge)
         }
     }

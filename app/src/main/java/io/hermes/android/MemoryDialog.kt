@@ -112,12 +112,12 @@ private data class MemoryDocState(
         onDismissRequest = { if (!dirty) onDismiss() },
         properties = DialogProperties(usePlatformDefaultWidth = false, dismissOnBackPress = true, dismissOnClickOutside = true),
     ) {
-        Box(Modifier.fillMaxSize().background(Color(0x4D0E1426))) {
+        Box(Modifier.fillMaxSize().background(UiTokens.Semantic.DIALOG_SCRIM)) {
             Column(
                 Modifier.align(Alignment.Center)
                     .fillMaxWidth().padding(horizontal = 20.dp)
                     .fillMaxHeight(0.9f)
-                    .shadow(28.dp, RoundedCornerShape(22.dp), ambientColor = Color(0x550A122A))
+                    .shadow(28.dp, RoundedCornerShape(22.dp), ambientColor = UiTokens.Semantic.DIALOG_SCRIM_ALT)
                     .clip(RoundedCornerShape(22.dp))
                     .border(1.dp, Color.White, RoundedCornerShape(22.dp))
                     .background(Color.White)
@@ -130,31 +130,31 @@ private data class MemoryDocState(
                             Modifier.size(46.dp), tint = Color.Unspecified)
                     }
                     Box(
-                        Modifier.size(26.dp).clip(CircleShape).background(Color(0xFFF0F2F6))
+                        Modifier.size(26.dp).clip(CircleShape).background(UiTokens.Semantic.ICON_BG_GRAY)
                             .clickable { onDismiss() }.align(Alignment.TopEnd),
                         contentAlignment = Alignment.Center,
                     ) {
                         Icon(painterResource(R.drawable.ic_close), AppText.get(R.string.ui_close),
-                            Modifier.size(14.dp), tint = Color(0xFF8E94A4))
+                            Modifier.size(14.dp), tint = UiTokens.Semantic.TEXT_MUTED_ALT)
                     }
                 }
                 Spacer(Modifier.height(10.dp))
                 Text(title, Modifier.fillMaxWidth(), textAlign = TextAlign.Center,
-                    color = Color(0xFF1B2233), fontSize = 16.5.sp, style = MaterialTheme.typography.titleMedium)
+                    color = UiTokens.Semantic.TEXT_PRIMARY, fontSize = 16.5.sp, style = MaterialTheme.typography.titleMedium)
                 Spacer(Modifier.height(6.dp))
                 Text(desc, Modifier.fillMaxWidth(), textAlign = TextAlign.Center,
-                    color = Color(0xFF8E94A4), fontSize = 10.5.sp, lineHeight = 16.sp)
+                    color = UiTokens.Semantic.TEXT_MUTED_ALT, fontSize = 10.5.sp, lineHeight = 16.sp)
 
                 Spacer(Modifier.height(16.dp))
                 if (!doc.loaded) {
                     Box(Modifier.fillMaxWidth().height(280.dp), contentAlignment = Alignment.Center) {
-                        CircularProgressIndicator(color = Color(0xFF4468EF))
+                        CircularProgressIndicator(color = UiTokens.Semantic.ACCENT)
                     }
                 } else {
                     // 页签（人设模式只有一个文件，不显示）
                     if (!personaMode) {
                         Row(
-                            Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(Color(0xFFF0F2F6))
+                            Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(UiTokens.Semantic.ICON_BG_GRAY)
                                 .padding(4.dp),
                             horizontalArrangement = Arrangement.spacedBy(4.dp),
                         ) {
@@ -164,17 +164,17 @@ private data class MemoryDocState(
                                     Modifier.weight(1f).clip(RoundedCornerShape(9.dp))
                                         .background(if (active) Color.White else Color.Transparent)
                                         .shadow(if (active) 0.5.dp else 0.dp, RoundedCornerShape(9.dp),
-                                            ambientColor = Color(0x14000000), spotColor = Color(0x14000000))
+                                            ambientColor = UiTokens.Semantic.SHADOW_CARD, spotColor = UiTokens.Semantic.SHADOW_CARD)
                                         .clickable { selected = i }
                                         .padding(vertical = 9.dp),
                                     horizontalArrangement = Arrangement.Center,
                                     verticalAlignment = Alignment.CenterVertically,
                                 ) {
-                                    Text(name, color = if (active) Color(0xFF4468EF) else Color(0xFF8E94A4),
+                                    Text(name, color = if (active) UiTokens.Semantic.ACCENT else UiTokens.Semantic.TEXT_MUTED_ALT,
                                         fontSize = 12.sp, style = MaterialTheme.typography.labelMedium)
                                     Spacer(Modifier.width(6.dp))
                                     Text(AppText.get(R.string.memory_lines_short, linesOf(docs[i].text)),
-                                        color = if (active) Color(0xFF8E94A4) else Color(0xFFB0B6C4), fontSize = 10.sp)
+                                        color = if (active) UiTokens.Semantic.TEXT_MUTED_ALT else UiTokens.Semantic.TEXT_PLACEHOLDER, fontSize = 10.sp)
                                 }
                             }
                         }
@@ -183,9 +183,9 @@ private data class MemoryDocState(
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                         Text(paths[selected].replace("/root/.hermes/memories/", "~/.hermes/memories/")
                                 .replace("/root/.hermes/", "~/.hermes/"),
-                            color = Color(0xFF8E94A4), fontSize = 10.sp)
+                            color = UiTokens.Semantic.TEXT_MUTED_ALT, fontSize = 10.sp)
                         Text(AppText.get(R.string.memory_chars_modified, charCount, modifiedLabel(doc.mtime)),
-                            color = Color(0xFF8E94A4), fontSize = 10.sp)
+                            color = UiTokens.Semantic.TEXT_MUTED_ALT, fontSize = 10.sp)
                     }
                     Spacer(Modifier.height(8.dp))
                     OutlinedTextField(
@@ -193,32 +193,32 @@ private data class MemoryDocState(
                         onValueChange = { v -> updateDoc(selected) { text = v } },
                         modifier = Modifier.fillMaxWidth().weight(1f),
                         textStyle = TextStyle(fontSize = 12.5.sp, lineHeight = 19.sp,
-                            fontFamily = FontFamily.Monospace, color = Color(0xFF1B2233)),
+                            fontFamily = FontFamily.Monospace, color = UiTokens.Semantic.TEXT_PRIMARY),
                         keyboardOptions = KeyboardOptions(imeAction = ImeAction.Default),
                         colors = OutlinedTextFieldDefaults.colors(
-                            focusedBorderColor = Color(0xFFA9BEF8),
-                            unfocusedBorderColor = Color(0xFFE3E7F0),
-                            cursorColor = Color(0xFF4468EF),
+                            focusedBorderColor = UiTokens.Semantic.FOCUS_BORDER,
+                            unfocusedBorderColor = UiTokens.Semantic.UNFOCUS_BORDER,
+                            cursorColor = UiTokens.Semantic.ACCENT,
                         ),
                         shape = RoundedCornerShape(14.dp),
                     )
                     if (doc.error != null) {
                         Spacer(Modifier.height(6.dp))
-                        Text(doc.error ?: "", color = Color(0xFFE5484D), fontSize = 11.sp)
+                        Text(doc.error ?: "", color = UiTokens.Semantic.ERROR_LIGHT, fontSize = 11.sp)
                     } else if (!doc.exists) {
                         Spacer(Modifier.height(6.dp))
-                        Text(AppText.get(R.string.memory_not_found), color = Color(0xFFB0B6C4), fontSize = 11.sp)
+                        Text(AppText.get(R.string.memory_not_found), color = UiTokens.Semantic.TEXT_PLACEHOLDER, fontSize = 11.sp)
                     }
                     Spacer(Modifier.height(12.dp))
                     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                         Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically) {
                             Box(Modifier.size(6.dp).clip(CircleShape)
-                                .background(if (dirty) Color(0xFFFF9F0A) else Color(0xFFC7CDD9)))
+                                .background(if (dirty) UiTokens.Semantic.WARN else UiTokens.Semantic.CURSOR_OFF_GREY))
                             Spacer(Modifier.width(6.dp))
                             Text(
                                 (if (dirty) AppText.get(R.string.memory_unsaved) else AppText.get(R.string.memory_saved)) +
                                     " · " + AppText.get(R.string.memory_lines, lineCount),
-                                color = Color(0xFF8E94A4), fontSize = 11.sp,
+                                color = UiTokens.Semantic.TEXT_MUTED_ALT, fontSize = 11.sp,
                             )
                         }
                         Button(
@@ -226,10 +226,10 @@ private data class MemoryDocState(
                             enabled = dirty && !saving,
                             shape = RoundedCornerShape(23.dp),
                             colors = ButtonDefaults.buttonColors(
-                                containerColor = Color(0xFF4468EF),
-                                disabledContainerColor = Color(0xFFE9EBF1),
+                                containerColor = UiTokens.Semantic.ACCENT,
+                                disabledContainerColor = UiTokens.Semantic.DISABLED_BG,
                                 contentColor = Color.White,
-                                disabledContentColor = Color(0xFFAAB0BE),
+                                disabledContentColor = UiTokens.Semantic.TEXT_DISABLED,
                             ),
                             modifier = Modifier.height(46.dp),
                         ) {
