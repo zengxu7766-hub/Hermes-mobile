@@ -112,33 +112,33 @@ internal object UiTokens {
         val SHADOW_BLACK = Color(0x14000000) // 卡片阴影
         val TOAST_BG_INK = Color(0xCC1B2233) // 提示条底
         // —— 首页改版（浅灰雾面 + 蓝紫渐变 + 柔和三态）——
-        val HOME_BG_TOP = Color(0xFFF7F8FB) // 首页背景顶：浅灰白
-        val HOME_BG_BOTTOM = Color(0xFFE8ECF3) // 首页背景底：冷灰雾
-        val HOME_WAVE = Color(0xFFDDE3EE) // 首页底部水波纹理色
-        val HOME_CARD = Color(0x99F6F7F9) // 卡片：60%浅冷灰雾(N_100)，透底偏灰不泛白
-        val CARD_SOLID = Color(0xFFF6F7F9) // 零散小卡片：不透明冷灰雾，避免叠在弹窗/深底上发灰
-        val HOME_CARD_BORDER = Color(0x66E4E7EE) // 卡片：40%柔灰边，同色系勾边不突兀
+        val HOME_BG_TOP = Color(0xFFF7F8FC) // 背景顶：效果图取色 #F7F8FC
+        val HOME_BG_BOTTOM = Color(0xFFE8ECF5) // 背景底：效果图底部取色 #E8ECF5
+        val HOME_WAVE = Color(0xFFE2E7F0) // 底部水波纹理色：贴效果图浅灰雾
+        val HOME_CARD = Color(0xFFF6F7F9) // 卡片：效果图主色 #F6F7F9，不透明浅灰白（去半透明偏灰暗）
+        val CARD_SOLID = Color(0xFFF6F7F9) // 零散小卡片：与主卡同色，全 App 一致
+        val HOME_CARD_BORDER = Color(0x33DDE2EC) // 卡片柔边：淡化，贴效果图极淡边
         val HOME_CARD_SHADOW = Color(0x332A4673) // 卡片：蓝灰柔影（对齐 DSH 模式）
-        val HOME_PRIMARY_FROM = Color(0xFF2E6BE6) // 主按钮渐变起：蓝
-        val HOME_PRIMARY_TO = Color(0xFF7B3FE4) // 主按钮渐变止：紫
-        val HOME_BTN_DISABLED = Color(0xFFE4E7ED) // 禁用按钮底：浅灰
+        val HOME_PRIMARY_FROM = Color(0xFF3269E7) // 主按钮渐变起：蓝
+        val HOME_PRIMARY_TO = Color(0xFF7642E4) // 主按钮渐变止：紫
+        val HOME_BTN_DISABLED = Color(0xFFEFF0F4) // 禁用按钮底：浅灰
         val HOME_BTN_DISABLED_FG = Color(0xFF9AA1AF) // 禁用按钮字：灰
-        val HOME_BTN_STOP_BG = Color(0xFFFDECEC) // 停止按钮底：粉红
+        val HOME_BTN_STOP_BG = Color(0xFFF7EFF2) // 停止按钮底：粉红
         val HOME_BTN_STOP_FG = Color(0xFFD64545) // 停止按钮字：红
-        val HOME_BTN_RESTART_BG = Color(0xFFFFF3DC) // 重启按钮底：米黄
+        val HOME_BTN_RESTART_BG = Color(0xFFF8F3EA) // 重启按钮底：米黄
         val HOME_BTN_RESTART_FG = Color(0xFFA76A0E) // 重启按钮字：琥珀
         val HOME_POWER_FROM = Color(0xFF4F8BF0) // 电源图标底渐变起
         val HOME_POWER_TO = Color(0xFF2E6BE6) // 电源图标底渐变止
         val HOME_BADGE_OK_BG = Color(0xFFE4F5EC) // 运行中徽标底：浅绿
         val HOME_BADGE_OK_FG = Color(0xFF159B71) // 运行中徽标字：绿
-        val HOME_TILE_PURPLE_TOP = Color(0xFFC9B6EC) // 入口紫渐变起
-        val HOME_TILE_PURPLE_BOT = Color(0xFFA88FDB) // 入口紫渐变止
-        val HOME_TILE_ORANGE_TOP = Color(0xFFFFD9A8) // 入口橙渐变起
-        val HOME_TILE_ORANGE_BOT = Color(0xFFF5B36A) // 入口橙渐变止
-        val HOME_TILE_BLUE_TOP = Color(0xFFAFD2F5) // 入口蓝渐变起
-        val HOME_TILE_BLUE_BOT = Color(0xFF7FB0EA) // 入口蓝渐变止
-        val HOME_TILE_GREEN_TOP = Color(0xFFBFE6C8) // 入口绿渐变起
-        val HOME_TILE_GREEN_BOT = Color(0xFF8FD0A2) // 入口绿渐变止
+        val HOME_TILE_PURPLE_TOP = Color(0xFFC6B3E8) // 入口紫渐变起
+        val HOME_TILE_PURPLE_BOT = Color(0xFFAA97D7) // 入口紫渐变止
+        val HOME_TILE_ORANGE_TOP = Color(0xFFFED7A4) // 入口橙渐变起
+        val HOME_TILE_ORANGE_BOT = Color(0xFFEEB77D) // 入口橙渐变止
+        val HOME_TILE_BLUE_TOP = Color(0xFFADCFF2) // 入口蓝渐变起
+        val HOME_TILE_BLUE_BOT = Color(0xFF8AB4EC) // 入口蓝渐变止
+        val HOME_TILE_GREEN_TOP = Color(0xFFBAE2C6) // 入口绿渐变起
+        val HOME_TILE_GREEN_BOT = Color(0xFF99D1AC) // 入口绿渐变止
     }
 
     /** 第二层 · 语义角色。页面唯一可引用层（改这里一处，全 App 生效）。 */
