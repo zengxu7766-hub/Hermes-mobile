@@ -82,7 +82,7 @@ import kotlinx.coroutines.withContext
                 Icon(painterResource(R.drawable.ic_back), AppText.get(R.string.filemgr_up),
                     Modifier.size(18.dp), tint = titleColor)
             }
-            Text(if (dir == "/") AppText.get(R.string.filemgr_root) else "${AppText.get(R.string.filemgr_root)} / $dir",
+            Text(if (dir == "/") AppText.get(R.string.filemgr_root) else "${AppText.get(R.string.filemgr_root)}$dir",
                 color = titleColor, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
 

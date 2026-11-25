@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="websites_title">Files</string>
-    <string name="filemgr_title">Sandbox File Manager</string>
+    <string name="filemgr_title">File Manager</string>
     <string name="filemgr_root">Root</string>
     <string name="filemgr_folder">Folder</string>
     <string name="filemgr_up">Up</string>
