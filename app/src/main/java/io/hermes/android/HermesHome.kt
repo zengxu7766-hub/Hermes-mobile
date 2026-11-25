@@ -15,7 +15,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.style.TextOverflow
@@ -42,8 +41,7 @@ import io.hermes.android.runtime.*
                 Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                         Image(painterResource(R.drawable.ic_power), contentDescription = null,
-                            modifier = Modifier.size(24.dp), contentScale = androidx.compose.ui.layout.ContentScale.Fit,
-                            colorFilter = ColorFilter.tint(UiTokens.Semantic.HOME_POWER_TO))
+                            modifier = Modifier.size(28.dp), contentScale = androidx.compose.ui.layout.ContentScale.Fit)
                         Column(Modifier.weight(1f)) {
                             Text(AppText.get(R.string.home_gateway_center), style = MaterialTheme.typography.titleMedium)
                         }
@@ -82,11 +80,11 @@ import io.hermes.android.runtime.*
                             Modifier.fillMaxWidth(), enabled = !state.busy)
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             HomeToneButton(AppText.get(R.string.hermes_start_gateway), onStartGateway,
-                                Modifier.weight(1f), HomeTone.NEUTRAL,
-                                enabled = !state.busy && !gatewayState.busy && !gatewayState.running)
+                                Modifier.weight(1f), HomeTone.START,
+                                enabled = !state.busy && !gatewayState.busy && !gatewayState.active)
                             HomeToneButton(AppText.get(R.string.hermes_stop_gateway), onStopGateway,
                                 Modifier.weight(1f), HomeTone.STOP,
-                                enabled = !state.busy && !gatewayState.busy && gatewayState.running)
+                                enabled = !state.busy && !gatewayState.busy && gatewayState.active)
                             HomeToneButton(AppText.get(R.string.hermes_restart_gateway), onRestartGateway,
                                 Modifier.weight(1f), HomeTone.RESTART, enabled = !state.busy && !gatewayState.busy)
                         }
@@ -144,22 +142,24 @@ import io.hermes.android.runtime.*
     }
 }
 
-private enum class HomeTone { NEUTRAL, STOP, RESTART }
+private enum class HomeTone { START, STOP, RESTART }
 
-/** 首页三态操作按钮：启动浅灰、停止粉红、重启米黄（禁用态自动弱化）。 */
+/** 首页三态操作按钮：可点时显示各色调（启动绿/停止粉/重启米黄），不可点统一变灰。 */
 @Composable private fun HomeToneButton(label: String, onClick: () -> Unit, modifier: Modifier = Modifier,
     tone: HomeTone, enabled: Boolean = true) {
     val shape = RoundedCornerShape(12.dp)
-    val bg = when (tone) {
-        HomeTone.NEUTRAL -> UiTokens.Semantic.HOME_BTN_DISABLED to UiTokens.Semantic.HOME_BTN_DISABLED_FG
+    val lit = when (tone) {
+        HomeTone.START -> UiTokens.Semantic.HOME_BTN_START_BG to UiTokens.Semantic.HOME_BTN_START_FG
         HomeTone.STOP -> UiTokens.Semantic.HOME_BTN_STOP_BG to UiTokens.Semantic.HOME_BTN_STOP_FG
         HomeTone.RESTART -> UiTokens.Semantic.HOME_BTN_RESTART_BG to UiTokens.Semantic.HOME_BTN_RESTART_FG
     }
+    val (bg, fg) = if (enabled) lit
+        else UiTokens.Semantic.HOME_BTN_DISABLED to UiTokens.Semantic.HOME_BTN_DISABLED_FG
     Box(modifier.heightIn(min = 46.dp).clip(shape)
-        .background(bg.first)
+        .background(bg)
         .clickable(enabled = enabled, onClick = onClick), contentAlignment = Alignment.Center) {
         Text(label, style = MaterialTheme.typography.labelLarge,
-            color = bg.second, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            color = fg, maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
 }
 

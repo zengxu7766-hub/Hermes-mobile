@@ -124,11 +124,12 @@ internal object UiTokens {
         val HOME_PRIMARY_TO = Color(0xFF7642E4) // 主按钮渐变止：紫
         val HOME_BTN_DISABLED = Color(0xFFEFF0F4) // 禁用按钮底：浅灰
         val HOME_BTN_DISABLED_FG = Color(0xFF9AA1AF) // 禁用按钮字：灰
+        val HOME_BTN_START_BG = Color(0xFFE4F5EC) // 启动按钮亮态底：浅绿
+        val HOME_BTN_START_FG = Color(0xFF159B71) // 启动按钮亮态字：绿
         val HOME_BTN_STOP_BG = Color(0xFFF7EFF2) // 停止按钮底：粉红
         val HOME_BTN_STOP_FG = Color(0xFFD64545) // 停止按钮字：红
         val HOME_BTN_RESTART_BG = Color(0xFFF8F3EA) // 重启按钮底：米黄
         val HOME_BTN_RESTART_FG = Color(0xFFA76A0E) // 重启按钮字：琥珀
-        val HOME_POWER_TO = Color(0xFF2E6BE6) // 电源图标底渐变止
         val HOME_BADGE_OK_BG = Color(0xFFE4F5EC) // 运行中徽标底：浅绿
         val HOME_BADGE_OK_FG = Color(0xFF159B71) // 运行中徽标字：绿
     }
@@ -185,11 +186,12 @@ internal object UiTokens {
         val HOME_PRIMARY_TO get() = Palette.HOME_PRIMARY_TO
         val HOME_BTN_DISABLED get() = Palette.HOME_BTN_DISABLED
         val HOME_BTN_DISABLED_FG get() = Palette.HOME_BTN_DISABLED_FG
+        val HOME_BTN_START_BG get() = Palette.HOME_BTN_START_BG
+        val HOME_BTN_START_FG get() = Palette.HOME_BTN_START_FG
         val HOME_BTN_STOP_BG get() = Palette.HOME_BTN_STOP_BG
         val HOME_BTN_STOP_FG get() = Palette.HOME_BTN_STOP_FG
         val HOME_BTN_RESTART_BG get() = Palette.HOME_BTN_RESTART_BG
         val HOME_BTN_RESTART_FG get() = Palette.HOME_BTN_RESTART_FG
-        val HOME_POWER_TO get() = Palette.HOME_POWER_TO
         val HOME_BADGE_OK_BG get() = Palette.HOME_BADGE_OK_BG
         val HOME_BADGE_OK_FG get() = Palette.HOME_BADGE_OK_FG
         val BLUE_60 get() = Palette.BLUE_60
