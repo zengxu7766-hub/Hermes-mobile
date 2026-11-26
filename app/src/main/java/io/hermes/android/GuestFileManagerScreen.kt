@@ -2,6 +2,7 @@ package io.hermes.android
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -23,8 +24,8 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
 /**
- * 沙箱文件管理器：浏览 guest Ubuntu 内文件，点击文本文件查看/编辑。
- * 纯浏览界面，无重命名/删除；白色圆角卡片列表，简约移动端风格。
+ * 沙箱文件管理器：浏览 guest Ubuntu 内文件，点击文本文件查看/编辑，长按删除。
+ * 白色圆角卡片列表，简约移动端风格。
  */
 @OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
 @Composable internal fun GuestFileManagerScreen(modifier: Modifier = Modifier) {
@@ -34,6 +35,17 @@ import kotlinx.coroutines.withContext
     var loading by remember { mutableStateOf(true) }
     var error by remember { mutableStateOf<String?>(null) }
     var attempt by remember { mutableIntStateOf(0) }
+    var menuEntry by remember { mutableStateOf<GuestFileManager.Entry?>(null) }
+    var confirmDelete by remember { mutableStateOf<GuestFileManager.Entry?>(null) }
+    var toast by remember { mutableStateOf<String?>(null) }
+    val scope = rememberCoroutineScope()
+
+    LaunchedEffect(toast) {
+        if (toast != null) {
+            kotlinx.coroutines.delay(2500)
+            toast = null
+        }
+    }
 
     LaunchedEffect(dir, attempt) {
         loading = true; error = null
@@ -92,6 +104,10 @@ import kotlinx.coroutines.withContext
             Text(it, color = UiTokens.Semantic.ERROR, fontSize = 12.sp,
                 modifier = Modifier.padding(horizontal = 20.dp, vertical = 6.dp))
         }
+        toast?.let {
+            Text(it, color = UiTokens.Semantic.SUCCESS, fontSize = 12.sp,
+                modifier = Modifier.padding(horizontal = 20.dp, vertical = 6.dp))
+        }
         if (loading) LinearProgressIndicator(Modifier.fillMaxWidth())
 
         // ===== 卡片列表 =====
@@ -106,10 +122,13 @@ import kotlinx.coroutines.withContext
                     Modifier.fillMaxWidth()
                         .clip(RoundedCornerShape(16.dp))
                         .background(Color.White)
-                        .clickable {
-                            if (isDir) dir = e.path
-                            else FileEditorActivity.open(context, e.path, e.name)
-                        }
+                        .combinedClickable(
+                            onClick = {
+                                if (isDir) dir = e.path
+                                else FileEditorActivity.open(context, e.path, e.name)
+                            },
+                            onLongClick = { menuEntry = e },
+                        )
                         .padding(horizontal = 14.dp, vertical = 14.dp),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(14.dp),
@@ -136,6 +155,40 @@ import kotlinx.coroutines.withContext
                     Icon(painterResource(R.drawable.ic_chevron), null, Modifier.size(18.dp), tint = muted)
                 }
             }
+        }
+
+        // ===== 长按菜单：删除 =====
+        // Box 作为锚点（DropdownMenu 必须锚定到 composable，否则位置异常）。
+        Box {
+            DropdownMenu(expanded = menuEntry != null, onDismissRequest = { menuEntry = null }) {
+                DropdownMenuItem(
+                    text = { Text(AppText.get(R.string.ui_delete)) },
+                    onClick = { menuEntry?.let { confirmDelete = it }; menuEntry = null },
+                )
+            }
+        }
+
+        // ===== 删除确认弹窗 =====
+        confirmDelete?.let { entry ->
+            AlertDialog(
+                onDismissRequest = { confirmDelete = null },
+                title = { Text(AppText.get(R.string.filemgr_delete_title)) },
+                text = { Text(AppText.get(R.string.filemgr_delete_msg, entry.name)) },
+                confirmButton = {
+                    TextButton(onClick = {
+                        confirmDelete = null
+                        scope.launch {
+                            val r = withContext(Dispatchers.IO) { GuestFileManager.delete(context, entry.path) }
+                            toast = if (r.ok) AppText.get(R.string.filemgr_deleted, entry.name)
+                                else AppText.get(R.string.filemgr_delete_failed, r.output)
+                            attempt++
+                        }
+                    }) { Text(AppText.get(R.string.ui_delete)) }
+                },
+                dismissButton = {
+                    TextButton(onClick = { confirmDelete = null }) { Text(AppText.get(R.string.ui_cancel)) }
+                },
+            )
         }
     }
 }

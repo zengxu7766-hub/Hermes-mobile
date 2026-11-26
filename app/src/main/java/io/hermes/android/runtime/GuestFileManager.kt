@@ -76,4 +76,12 @@ object GuestFileManager {
         if (!proc.waitFor(20, TimeUnit.SECONDS)) proc.destroyForcibly()
         Result(proc.exitValue() == 0 && "__WRITE_OK__" in out, out.replace("__WRITE_OK__", "").trim())
     }
+
+    /** 删除文件或目录（rm -rf，路径经 q() 转义）。 */
+    suspend fun delete(context: Context, path: String): Result = withContext(Dispatchers.IO) {
+        exec(context, "rm -rf -- ${q(path)} && echo __DELETE_OK__").let { r ->
+            Result(r.ok && "__DELETE_OK__" in r.output,
+                r.output.replace("__DELETE_OK__", "").trim().ifEmpty { if (r.ok) "" else "删除失败" })
+        }
+    }
 }

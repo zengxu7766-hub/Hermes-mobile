@@ -31,4 +31,8 @@
     <string name="filemgr_save_and_back">Save &amp; back</string>
     <string name="ui_undo">Undo</string>
     <string name="ui_redo">Redo</string>
+    <string name="filemgr_delete_title">Delete file</string>
+    <string name="filemgr_delete_msg">Delete "%1$s"? This cannot be undone.</string>
+    <string name="filemgr_deleted">Deleted "%1$s"</string>
+    <string name="filemgr_delete_failed">Delete failed: %1$s</string>
 </resources>

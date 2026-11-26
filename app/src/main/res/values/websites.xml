@@ -31,4 +31,8 @@
     <string name="filemgr_save_and_back">保存并返回</string>
     <string name="ui_undo">撤销</string>
     <string name="ui_redo">重做</string>
+    <string name="filemgr_delete_title">删除文件</string>
+    <string name="filemgr_delete_msg">确定要删除「%1$s」吗？此操作不可恢复。</string>
+    <string name="filemgr_deleted">已删除「%1$s」</string>
+    <string name="filemgr_delete_failed">删除失败：%1$s</string>
 </resources>
