@@ -121,6 +121,13 @@ class MainActivity : LocalizedActivity() {
         val gatewayState by HermesGateway.state.collectAsStateWithLifecycle()
         val hermesUpdate by HermesUpdater.state.collectAsStateWithLifecycle()
         val networkFlow = remember { NetworkConnectivity.observe(applicationContext) }
+        // 覆盖安装后首启向导会跳过（rootfs/hermes 已就绪），在此补一次幂等骨架铺设：
+        // 数据绝不覆盖，程序文件随 App 版本同步。失败不影响主界面。
+        LaunchedEffect(Unit) {
+            withContext(Dispatchers.IO) {
+                runCatching { MnemoInstaller.install(this@MainActivity) }
+            }
+        }
         val network by networkFlow.collectAsStateWithLifecycle(NetworkSnapshot())
         val requestedLog = LogCategory.entries.firstOrNull { it.name == intent.getStringExtra("openLogService") }
         val requestedService = ServiceId.entries.firstOrNull { it.name == (requestedLog?.name ?: intent.getStringExtra("openService")) }
@@ -446,6 +453,9 @@ class MainActivity : LocalizedActivity() {
                 ManagerPage.TASKS -> HermesCronScreen(Modifier.fillMaxSize().padding(insets).consumeWindowInsets(insets)
                     .padding(horizontal = 16.dp).padding(bottom = 12.dp))
                 ManagerPage.WEBSITES -> GuestFileManagerScreen(
+                    modifier = Modifier.fillMaxSize().padding(insets).consumeWindowInsets(insets)
+                        .padding(horizontal = 16.dp).padding(bottom = 12.dp))
+                ManagerPage.MEMORY -> MnemoScreen(
                     modifier = Modifier.fillMaxSize().padding(insets).consumeWindowInsets(insets)
                         .padding(horizontal = 16.dp).padding(bottom = 12.dp))
                 ManagerPage.SETTINGS -> Box(Modifier.fillMaxSize().padding(insets).consumeWindowInsets(insets)

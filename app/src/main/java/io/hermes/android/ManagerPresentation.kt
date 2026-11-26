@@ -39,12 +39,14 @@ import android.text.format.Formatter
 import java.text.DateFormat
 import java.util.Date
 
-internal enum class ManagerPage(private val labelResource: Int, val icon: Int) {
+internal enum class ManagerPage(private val labelResource: Int, val icon: Int, val inBottomBar: Boolean = true) {
     HOME(R.string.ui_home, R.drawable.ic_home),
     TERMINAL(R.string.terminal_name, R.drawable.ic_terminal),
     TASKS(R.string.tasks_title, R.drawable.ic_tasks),
     WEBSITES(R.string.websites_title, R.drawable.ic_link),
-    SETTINGS(R.string.ui_settings, R.drawable.ic_settings),
+    MEMORY(R.string.home_entry_memory, R.drawable.ic_entry_memory),
+    // 设置页不再占底栏 tab，改由首页右上角齿轮进入；保留枚举值以复用设置页逻辑。
+    SETTINGS(R.string.ui_settings, R.drawable.ic_settings, inBottomBar = false),
 ;
     val label: String get() = AppText.get(labelResource)
 }
@@ -117,7 +119,7 @@ internal enum class ManagerPage(private val labelResource: Int, val icon: Int) {
         Column {
             HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
             Row(Modifier.fillMaxWidth().navigationBarsPadding().selectableGroup()) {
-                ManagerPage.entries.forEach { destination ->
+                ManagerPage.entries.filter { it.inBottomBar }.forEach { destination ->
                     val active = page == destination
                     Column(Modifier.weight(1f).selectable(active, role = Role.Tab, onClick = { onSelect(destination) })
                         .padding(vertical = 9.dp), horizontalAlignment = Alignment.CenterHorizontally,

@@ -153,6 +153,13 @@ object HermesInstaller {
             stepBootstrap(context)
             stepInstallHermes(context)
             stepVerify(context)
+            // mnemo 骨架铺设（幂等；失败不阻断安装，仅记日志）
+            try {
+                val r = MnemoInstaller.install(context)
+                log("MNEMO: ${r.message}")
+            } catch (e: Exception) {
+                log("MNEMO 铺设失败（不影响核心）: ${e.message}")
+            }
             updateStep(Step.DONE) { it.copy(running = false, completed = true, detail = "安装完成") }
             refresh(context)
         } catch (e: Exception) {
