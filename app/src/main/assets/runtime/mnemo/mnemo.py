@@ -179,6 +179,9 @@ def load_taxonomy():
                     continue
                 if section is not None and stripped.startswith("-"):
                     value = stripped.lstrip("-").strip()
+                    value = value.split("#", 1)[0].strip()  # 剔除行内注释
+                    if value.startswith("cat:"):  # 剥前缀，与 warn_taxonomy 的裸名口径一致
+                        value = value[4:].strip()
                     if value:
                         section.add(value)
     except Exception:
@@ -618,7 +621,7 @@ def build_parser():
     s.add_argument("--q", default="")
     s.add_argument("--semantic", action="store_true", help="语义检索（环境缺失自动退关键词）")
     s.add_argument("--k", type=int, default=5)
-    s.add_argument("--min", type=float, default=0.30)
+    s.add_argument("--min", type=float, default=0.42)
     s.add_argument("--people", nargs="*", default=[])
     s.add_argument("--from", dest="f", default=None)
     s.add_argument("--to", dest="t", default=None)

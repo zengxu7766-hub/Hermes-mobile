@@ -47,7 +47,7 @@ metadata:
 
 ```bash
 mnemo add < event.json              # 从 stdin 读一整条 JSON（id/created 由脚本生成）
-mnemo search [--q 关键词] [--semantic] [--k 5] [--min 0.30] [--people 人物] [--from 日期] [--to 日期] [--cat 分类] [--tags 标签]
+mnemo search [--q 关键词] [--semantic] [--k 5] [--min 0.42] [--people 人物] [--from 日期] [--to 日期] [--cat 分类] [--tags 标签]
 mnemo get <id>                      # 按 id 取一条
 mnemo update <id> < event.json      # 按 id 改
 mnemo delete <id>                   # 按 id 删
@@ -90,7 +90,7 @@ mnemo import < zip>                 # 从备份恢复（库非空默认拒绝，
 
 - `vectors.jsonl` 每行：`{id, hash(正文SHA256), dim, model, vec}`；正文未变不重算，换模型整库重建
 - `add` 时环境可用顺手补嵌（~100ms）；整理/删除后 `embed --rebuild`；索引不一致自检自动重建一次
-- 混合打分：余弦初排 + 每命中词 +0.1（封顶 +0.2）；低于 `--min`（默认 0.30）不进结果；默认 `--k 5`
+- 混合打分：余弦初排 + 每命中词 +0.1（封顶 +0.2）；低于 `--min`（默认 0.42）不进结果；默认 `--k 5`
 - 回退链：语义环境缺失 → 静默关键词；索引缺条 → 现场补算；维度不符 → 提示重建；内存不足 → 释放重试一次再退关键词。**任何失败不阻止写入**
 - 重建手动/错峰触发，条数 × ~100ms
 
