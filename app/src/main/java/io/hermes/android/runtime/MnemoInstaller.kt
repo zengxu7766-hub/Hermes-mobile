@@ -82,10 +82,13 @@ object MnemoInstaller {
         // taxonomy 空骨架缺失：可恢复（行为不变）
         val taxonomy = File(root, "root/.hermes/mnemo/taxonomy.yml")
         if (!taxonomy.isFile) issues.add(HealthIssue("taxonomy", "词表骨架缺失（可选）", Severity.INFO, true))
-        // 语义检索环境：只报告，走 UI 安装/卸载
-        val venv = File(root, "root/.hermes/mnemo/venv/bin/python")
+        // 语义检索环境：只报告，走 UI 安装/卸载。
+        // 注意：venv/bin/python 是指向 guest 绝对路径(/root/.hermes/mnemo/runtime/...)的符号链接，
+        // 宿主层 File.isFile 会把链接判为断链（看不到 guest 路径目标），误报"未安装"。
+        // 因此检查真实二进制 runtime/cpython-*/bin/python3 + 模型文件，避开符号链接。
+        val runtimePython = File(root, "root/.hermes/mnemo/runtime/cpython-3.14.9-linux-aarch64-gnu/bin/python3")
         val model = File(root, "root/.hermes/mnemo/models/embed-int8.onnx")
-        if (!venv.isFile || !model.isFile) {
+        if (!runtimePython.isFile || !model.isFile) {
             issues.add(HealthIssue("semantic_env", "语义检索未安装（可在记忆页安装）", Severity.INFO, false))
         }
         return Health(issues.isEmpty(), issues)

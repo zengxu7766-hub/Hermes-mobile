@@ -156,6 +156,57 @@ def find_by_id(items, ident):
     return -1, None
 
 
+def load_taxonomy():
+    """读词表 cats/people 两个集合（taxonomy.yml 是极简 YAML：key: 后接 '  - value' 列表）。
+    文件不存在或解析失败返回空词表 = 不校验。"""
+    cats, people = set(), set()
+    if not os.path.isfile(TAXONOMY):
+        return cats, people
+    try:
+        section = None
+        with open(TAXONOMY, "r", encoding="utf-8") as f:
+            for line in f:
+                raw = line.rstrip("\n")
+                if not raw.strip() or raw.lstrip().startswith("#"):
+                    continue
+                stripped = raw.strip()
+                if not raw.startswith((" ", "\t")):
+                    section = None
+                    if stripped == "cats:":
+                        section = cats
+                    elif stripped == "people:":
+                        section = people
+                    continue
+                if section is not None and stripped.startswith("-"):
+                    value = stripped.lstrip("-").strip()
+                    if value:
+                        section.add(value)
+    except Exception:
+        return set(), set()
+    return cats, people
+
+
+def warn_taxonomy(item):
+    """P2-1 软校验：cat: 标签/人不在词表时提示一句，但仍照常写入（不拦截）。"""
+    cats, people = load_taxonomy()
+    if not cats and not people:
+        return
+    unknown_cats = []
+    for t in item.get("tags", []) or []:
+        if isinstance(t, str) and t.startswith("cat:"):
+            name = t[4:].strip()
+            if name and cats and name not in cats:
+                unknown_cats.append(name)
+    unknown_people = [p for p in (item.get("people", []) or []) if people and p not in people]
+    tips = []
+    if unknown_cats:
+        tips.append("分类未在词表: " + ", ".join(unknown_cats))
+    if unknown_people:
+        tips.append("人物未在词表: " + ", ".join(str(p) for p in unknown_people))
+    if tips:
+        print("mnemo 提示（已照常写入）: " + "；".join(tips), file=sys.stderr)
+
+
 # ---------------- 语义检索（可选，失败静默） ----------------
 
 def item_text(it):
@@ -227,15 +278,17 @@ def embed_worker(texts):
     if not env_ready():
         return None
     payload = json.dumps(texts, ensure_ascii=False)
+    tok_path = os.path.join(MODELS, "tokenizer.json")
+    model_path = os.path.join(MODELS, "embed-int8.onnx")
+    # 注意：这段是发给 venv python 的源串，里面既有 %r 占位也有字面的 %20000。
+    # 绝不能用 '% ...' % path 整体格式化——%20000 会被当成格式符导致
+    # TypeError: not enough arguments for format string。改用 str.replace 注入路径。
     code = (
         "import sys,json,numpy as np,onnxruntime as ort\n"
         "d=json.loads(sys.stdin.read())\n"
-        "from tokenizers import Tokenizer\n"
-    )
-    # 优先用 tokenizers 库（transformers 生态）；缺则退回简单空白切分（退化但不崩）
-    code += (
         "try:\n"
-        "  tk=Tokenizer.from_file(%r)\n"
+        "  from tokenizers import Tokenizer\n"
+        "  tk=Tokenizer.from_file('__TOK__')\n"
         "  enc=tk.encode_batch(d)\n"
         "  ids=[e.ids[:512] for e in enc]\n"
         "  mask=[[1]*len(x) for x in ids]\n"
@@ -245,19 +298,15 @@ def embed_worker(texts):
         "  ids=[[ord(c)%20000+1 for c in t[:512]] for t in d]\n"
         "  ids=[x+[0]*(512-len(x)) for x in ids]\n"
         "  mask=[[1]*len([c for c in t[:512]])+[0]*(512-len([c for c in t[:512]])) for t in d]\n"
-        % os.path.join(MODELS, "tokenizer.json")
-    )
-    code += (
         "seg=[[0]*512 for _ in d]\n"
-        "s=ort.InferenceSession(%r,providers=['CPUExecutionProvider'])\n"
+        "s=ort.InferenceSession('__MODEL__',providers=['CPUExecutionProvider'])\n"
         "o=s.run(None,{'input_ids':np.array(ids,dtype=np.int64),"
         "'attention_mask':np.array(mask,dtype=np.int64),"
         "'token_type_ids':np.array(seg,dtype=np.int64)})[0]\n"
         "v=o[:,0,:].astype('float32')\n"
         "n=np.linalg.norm(v,axis=1,keepdims=True); n[n==0]=1\n"
         "print(json.dumps((v/n).tolist()))\n"
-        % os.path.join(MODELS, "embed-int8.onnx")
-    )
+    ).replace("__TOK__", tok_path).replace("__MODEL__", model_path)
     try:
         p = subprocess.run([VENV_PY, "-c", code], input=payload.encode("utf-8"),
                            stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, timeout=120)
@@ -300,10 +349,15 @@ def ensure_index(items, force=False):
                 "model": EMBED_MODEL, "vec": v,
             }
     if ok_all:
-        # 清掉已删除条目的向量
-        live = set(ids.keys())
-        rows = [r for k, r in vectors.items() if k in live]
-        write_vectors(rows)
+        # 只有全量重建（force）才按全体存活集裁剪，清掉已删除条目的向量。
+        # 增量补嵌时 items 可能只是本次新增/修改的一条，若按它裁剪会把全库其他向量删光
+        # （P0-3 索引自毁）。增量一律保留所有既有向量，只覆盖本次写入的。
+        if force:
+            live = set(ids.keys())
+            rows = [r for k, r in vectors.items() if k in live]
+            write_vectors(rows)
+        else:
+            write_vectors(list(vectors.values()))
     return ok_all
 
 
@@ -324,6 +378,7 @@ def cmd_add(args):
     item = normalize(read_stdin_json())
     append_one(item)
     print(item["id"])
+    warn_taxonomy(item)
     # 顺手补嵌（失败不影响写入）
     try:
         ensure_index([item])
@@ -375,9 +430,15 @@ def cmd_search(args):
         result.append((score, it))
     if semantic:
         result.sort(key=lambda x: -x[0])
+        # --k：语义模式取分数最高的 k 条（默认 5）
+        if args.k and args.k > 0:
+            result = [(s, it) for s, it in result[:args.k]]
         result = [it for _, it in result]
     else:
         result = [it for _, it in result]
+        # --k：关键词模式同样支持截断（--limit 是更后面的硬上限）
+        if args.k and args.k > 0:
+            result = result[:args.k]
     if args.limit and args.limit > 0:
         result = result[:args.limit]
     emit(result)
@@ -403,6 +464,7 @@ def cmd_update(args):
     items[idx] = normalize(merged, for_update=True)
     atomic_write_all(items)
     print("updated " + args.id)
+    warn_taxonomy(items[idx])
     try:
         ensure_index([items[idx]])
     except Exception:
@@ -472,14 +534,21 @@ def cmd_similar(args):
 
 
 def cmd_status(args):
+    # P0-2：不能只看文件存在就报 semantic:true——必须验证嵌入链路真的能跑通，
+    # 否则 embed_worker 内部 bug（如格式化崩溃）会让 status 给出误导性就绪信号。
     ready = env_ready()
+    embed_ok = False
+    if ready:
+        probe = embed_worker(["status probe"])
+        embed_ok = bool(probe and len(probe) == 1 and len(probe[0]) == EMBED_DIM)
+    semantic = ready and embed_ok
     vectors = load_vectors()
     items = read_all()
     have = sum(1 for it in items if it["id"] in vectors and vectors[it["id"]].get("hash") == item_hash(it))
     print(json.dumps({
-        "semantic": ready,
-        "model": EMBED_MODEL if ready else None,
-        "dim": EMBED_DIM if ready else None,
+        "semantic": semantic,
+        "model": EMBED_MODEL if semantic else None,
+        "dim": EMBED_DIM if semantic else None,
         "indexed": have,
         "total": len(items),
         "vectors_file": os.path.isfile(VECTORS),
