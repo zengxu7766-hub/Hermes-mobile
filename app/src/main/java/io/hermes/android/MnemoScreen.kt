@@ -358,9 +358,10 @@ private data class TaxonomyState(val cats: List<String>, val people: List<String
     }
 }
 
-/** 语义检索安装：uv 装独立 python -> venv -> 清华源装依赖 -> 模型已就位则验 hash；幂等。 */
+/** 语义检索安装：uv 装独立 python -> venv -> 清华源装依赖 -> 从 hf-mirror 下载模型并验 sha256；幂等。 */
 private fun installSemantic(context: android.content.Context): String {
     // 脚本内不使用 shell 变量，全部写字面路径，避免 Kotlin raw string 的 $ 模板插值编译错误
+    // 模型恢复：卸载会删 models/，重装统一从 hf-mirror 网络下载三件套并用 python 验 sha256
     val script = """
         set -e
         if [ ! -x /root/.hermes/mnemo/venv/bin/python ]; then
@@ -368,7 +369,15 @@ private fun installSemantic(context: android.content.Context): String {
             /root/.hermes/tools/uv-0.13.5-linux-arm64/uv python install 3.14.9 --install-dir /root/.hermes/mnemo/runtime
           fi
           /root/.hermes/mnemo/runtime/cpython-3.14.9-linux-aarch64-gnu/bin/python3 -m venv /root/.hermes/mnemo/venv
-          /root/.hermes/tools/uv-0.13.5-linux-arm64/uv pip install --python /root/.hermes/mnemo/venv/bin/python --index-url https://pypi.tuna.tsinghua.edu.cn/simple onnxruntime==1.32.0 tokenizers==0.22.1
+          /root/.hermes/tools/uv-0.13.5-linux-arm64/uv pip install --python /root/.hermes/mnemo/venv/bin/python --index-url https://pypi.tuna.tsinghua.edu.cn/simple --link-mode=copy onnxruntime==1.32.0 tokenizers==0.22.1
+        fi
+        mkdir -p /root/.hermes/mnemo/models
+        if [ ! -f /root/.hermes/mnemo/models/embed-int8.onnx ]; then
+          curl -L --fail -o /root/.hermes/mnemo/models/embed-int8.onnx https://hf-mirror.com/Xenova/bge-small-zh-v1.5/resolve/main/onnx/model_int8.onnx
+          curl -L --fail -o /root/.hermes/mnemo/models/tokenizer.json https://hf-mirror.com/Xenova/bge-small-zh-v1.5/resolve/main/tokenizer.json
+          curl -L --fail -o /root/.hermes/mnemo/models/config.json https://hf-mirror.com/Xenova/bge-small-zh-v1.5/resolve/main/config.json
+          printf '%s  %s\n' b9837c19ce154ff0726d398ee77abbc03a7faf0476c6f93016c84e531be7ebb5 /root/.hermes/mnemo/models/embed-int8.onnx 48cea5d44424912a6fd1ea647bf4fe50b55ab8b1e5879c3275f80e339e8fae26 /root/.hermes/mnemo/models/tokenizer.json d4193ead3a810fd694fa8a31d7fc72fbaebc0668b603e398734bf2f6538ff42f /root/.hermes/mnemo/models/config.json > /tmp/mnemo-sha256.txt
+          cd /root/.hermes/mnemo/models && sha256sum -c /tmp/mnemo-sha256.txt
         fi
         /root/.hermes/mnemo/venv/bin/python /root/.hermes/mnemo/mnemo.py status
     """.trimIndent()
@@ -400,7 +409,12 @@ private fun runShell(
                 else -> R.string.mnemo_semantic_uninstall_done
             })
         } else {
-            context.getString(R.string.mnemo_semantic_fail, (err + out).take(200))
+            // 只取最后几行里最有价值的报错，避免整段安装日志塞进弹窗
+            val lines = (err + "\n" + out).lineSequence().map { it.trim() }
+                .filter { it.isNotBlank() && !it.startsWith("Downloading") && !it.startsWith("Downloaded") }
+                .toList()
+            val brief = lines.takeLast(3).joinToString(" / ").take(160)
+            context.getString(R.string.mnemo_semantic_fail, brief.ifBlank { "未知错误" })
         }
     } catch (e: Exception) {
         context.getString(R.string.mnemo_semantic_fail, e.message ?: "unknown")
