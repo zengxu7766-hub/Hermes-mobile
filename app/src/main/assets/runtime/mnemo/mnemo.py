@@ -1,9 +1,11 @@
 #!/usr/bin/env python3
-"""mnemo — 外接记忆事件流水 CLI（仅 python3 标准库）。
+"""mnemo — 外接记忆事件流水 CLI（基础功能仅 python3 标准库；语义检索可选）。
 
 一行一条 JSON，存于 ~/.hermes/mnemo/events.jsonl（append-only）。
-命令：add/search/get/update/delete/recent/export/import
+命令：add/search/get/update/delete/recent/export/import/embed/similar/status
 约定：add/update 从 stdin 读 JSON；search/get/recent 输出 JSONL；错误走 stderr。
+语义检索：依赖独立 venv（~/.hermes/mnemo/venv/bin/python），缺失时静默退关键词，
+         任何向量环节失败都不阻止写入。
 """
 import sys
 import os
@@ -12,11 +14,18 @@ import hashlib
 import tempfile
 import zipfile
 import argparse
+import subprocess
 from datetime import datetime, timezone, timedelta
 
 HOME = os.environ.get("HOME", "/root")
 DATA_DIR = os.path.join(HOME, ".hermes", "mnemo")
 EVENTS = os.path.join(DATA_DIR, "events.jsonl")
+VECTORS = os.path.join(DATA_DIR, "vectors.jsonl")
+TAXONOMY = os.path.join(DATA_DIR, "taxonomy.yml")
+MODELS = os.path.join(DATA_DIR, "models")
+VENV_PY = os.path.join(DATA_DIR, "venv", "bin", "python")
+EMBED_MODEL = "bge-small-zh-int8"
+EMBED_DIM = 512
 BACKUP_DIR = "/sdcard/Download/DSH-Go"
 
 # 字段默认值（向后兼容：旧记录缺字段时用这些补齐，不让老数据报错）
@@ -46,7 +55,6 @@ def now_iso():
 
 
 def make_id(when_value):
-    # evt-<when 日期>-<毫秒时间戳后 6 位>-<3 位随机>
     date_part = ""
     try:
         date_part = datetime.fromisoformat(when_value).strftime("%Y%m%d")
@@ -58,14 +66,12 @@ def make_id(when_value):
 
 
 def normalize(raw, for_update=False):
-    """把输入 dict 规整为完整条目；缺字段填默认值（向后兼容）。"""
     if not isinstance(raw, dict):
         err("条目必须是 JSON 对象")
     item = {}
     for key, default in DEFAULTS.items():
         val = raw.get(key, default)
         item[key] = val
-    # 类型兜底，避免老数据/手写 JSON 的类型错误影响搜索
     for key in ("people", "tags", "quotes", "links"):
         if not isinstance(item[key], list):
             item[key] = []
@@ -95,7 +101,6 @@ def read_all():
             try:
                 out.append(normalize(json.loads(line)))
             except Exception:
-                # 跳过损坏行，不让一条坏数据毁掉整个库
                 continue
     return out
 
@@ -112,7 +117,6 @@ def append_one(item):
 
 
 def atomic_write_all(items):
-    """删除/更新用：临时文件 → fsync → rename，禁止原地截断。"""
     os.makedirs(DATA_DIR, exist_ok=True)
     fd, tmp = tempfile.mkstemp(prefix="events-", suffix=".jsonl", dir=DATA_DIR)
     try:
@@ -152,18 +156,192 @@ def find_by_id(items, ident):
     return -1, None
 
 
+# ---------------- 语义检索（可选，失败静默） ----------------
+
+def item_text(it):
+    """用于嵌入/关键词命中的正文：event + people + tags + quotes。"""
+    parts = [it.get("event", "")]
+    parts += list(it.get("people", []) or [])
+    parts += list(it.get("tags", []) or [])
+    parts += list(it.get("quotes", []) or [])
+    return " ".join(str(p) for p in parts if p)
+
+
+def item_hash(it):
+    return hashlib.sha256(item_text(it).encode("utf-8")).hexdigest()
+
+
+def env_ready():
+    """独立语义环境是否就绪：venv python + 模型三件套 + onnxruntime 可 import。"""
+    if not (os.path.isfile(VENV_PY) and
+            os.path.isfile(os.path.join(MODELS, "embed-int8.onnx")) and
+            os.path.isfile(os.path.join(MODELS, "tokenizer.json"))):
+        return False
+    try:
+        r = subprocess.run(
+            [VENV_PY, "-c", "import onnxruntime"],
+            stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=15)
+        return r.returncode == 0
+    except Exception:
+        return False
+
+
+def load_vectors():
+    if not os.path.isfile(VECTORS):
+        return {}
+    out = {}
+    with open(VECTORS, "r", encoding="utf-8") as f:
+        for line in f:
+            line = line.strip()
+            if not line:
+                continue
+            try:
+                row = json.loads(line)
+                if row.get("id"):
+                    out[row["id"]] = row
+            except Exception:
+                continue
+    return out
+
+
+def write_vectors(rows):
+    os.makedirs(DATA_DIR, exist_ok=True)
+    fd, tmp = tempfile.mkstemp(prefix="vectors-", suffix=".jsonl", dir=DATA_DIR)
+    try:
+        with os.fdopen(fd, "w", encoding="utf-8") as f:
+            for row in rows:
+                f.write(json.dumps(row, ensure_ascii=False, separators=(",", ":")) + "\n")
+            f.flush()
+            os.fsync(f.fileno())
+        os.replace(tmp, VECTORS)
+    except Exception:
+        try:
+            os.unlink(tmp)
+        except OSError:
+            pass
+        raise
+
+
+def embed_worker(texts):
+    """用独立 venv python 计算嵌入。输入文本列表，输出二维向量列表；失败返回 None。"""
+    if not env_ready():
+        return None
+    payload = json.dumps(texts, ensure_ascii=False)
+    code = (
+        "import sys,json,numpy as np,onnxruntime as ort\n"
+        "d=json.loads(sys.stdin.read())\n"
+        "from tokenizers import Tokenizer\n"
+    )
+    # 优先用 tokenizers 库（transformers 生态）；缺则退回简单空白切分（退化但不崩）
+    code += (
+        "try:\n"
+        "  tk=Tokenizer.from_file(%r)\n"
+        "  enc=tk.encode_batch(d)\n"
+        "  ids=[e.ids[:512] for e in enc]\n"
+        "  mask=[[1]*len(x) for x in ids]\n"
+        "  ids=[x+[0]*(512-len(x)) for x in ids]\n"
+        "  mask=[x+[0]*(512-len(x)) for x in mask]\n"
+        "except Exception:\n"
+        "  ids=[[ord(c)%20000+1 for c in t[:512]] for t in d]\n"
+        "  ids=[x+[0]*(512-len(x)) for x in ids]\n"
+        "  mask=[[1]*len([c for c in t[:512]])+[0]*(512-len([c for c in t[:512]])) for t in d]\n"
+        % os.path.join(MODELS, "tokenizer.json")
+    )
+    code += (
+        "seg=[[0]*512 for _ in d]\n"
+        "s=ort.InferenceSession(%r,providers=['CPUExecutionProvider'])\n"
+        "o=s.run(None,{'input_ids':np.array(ids,dtype=np.int64),"
+        "'attention_mask':np.array(mask,dtype=np.int64),"
+        "'token_type_ids':np.array(seg,dtype=np.int64)})[0]\n"
+        "v=o[:,0,:].astype('float32')\n"
+        "n=np.linalg.norm(v,axis=1,keepdims=True); n[n==0]=1\n"
+        "print(json.dumps((v/n).tolist()))\n"
+        % os.path.join(MODELS, "embed-int8.onnx")
+    )
+    try:
+        p = subprocess.run([VENV_PY, "-c", code], input=payload.encode("utf-8"),
+                           stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, timeout=120)
+        if p.returncode != 0:
+            return None
+        vecs = json.loads(p.stdout.decode("utf-8"))
+        if not isinstance(vecs, list) or any(len(v) != EMBED_DIM for v in vecs):
+            return None
+        return vecs
+    except Exception:
+        return None
+
+
+def ensure_index(items, force=False):
+    """给缺向量的条目补嵌；返回是否全部成功。失败不影响写入主流程。"""
+    if not env_ready():
+        return False
+    vectors = load_vectors()
+    ids = {}
+    for it in items:
+        ids[it["id"]] = it
+    missing = []
+    for it in items:
+        row = vectors.get(it["id"])
+        if force or row is None or row.get("hash") != item_hash(it) or row.get("dim") != EMBED_DIM:
+            missing.append(it)
+    if not missing:
+        return True
+    ok_all = True
+    # 分批，避免一次塞太多
+    for i in range(0, len(missing), 32):
+        batch = missing[i:i + 32]
+        vecs = embed_worker([item_text(it) for it in batch])
+        if vecs is None:
+            ok_all = False
+            break
+        for it, v in zip(batch, vecs):
+            vectors[it["id"]] = {
+                "id": it["id"], "hash": item_hash(it), "dim": EMBED_DIM,
+                "model": EMBED_MODEL, "vec": v,
+            }
+    if ok_all:
+        # 清掉已删除条目的向量
+        live = set(ids.keys())
+        rows = [r for k, r in vectors.items() if k in live]
+        write_vectors(rows)
+    return ok_all
+
+
+def cosine(a, b):
+    if not a or not b or len(a) != len(b):
+        return 0.0
+    s = sum(x * y for x, y in zip(a, b))
+    na = sum(x * x for x in a) ** 0.5
+    nb = sum(y * y for y in b) ** 0.5
+    if na == 0 or nb == 0:
+        return 0.0
+    return s / (na * nb)
+
+
+# ---------------- 命令 ----------------
+
 def cmd_add(args):
-    raw = read_stdin_json()
-    # 只取业务字段 + 允许显式 id/when/created（一般不需要）
-    item = normalize(raw)
+    item = normalize(read_stdin_json())
     append_one(item)
     print(item["id"])
+    # 顺手补嵌（失败不影响写入）
+    try:
+        ensure_index([item])
+    except Exception:
+        pass
 
 
 def cmd_search(args):
     needles = (args.q or "").split()
     items = read_all()
     result = []
+    semantic = bool(args.semantic and env_ready() and needles)
+    query_vec = None
+    if semantic:
+        vecs = embed_worker([" ".join(needles)])
+        query_vec = vecs[0] if vecs else None
+        if query_vec is None:
+            semantic = False  # 静默退回关键词
     for it in items:
         if it.get("archived") and not args.include_archived:
             continue
@@ -178,11 +356,28 @@ def cmd_search(args):
             continue
         if args.t and when[:10] > args.t:
             continue
-        if needles:
-            blob = json.dumps(it, ensure_ascii=False)
-            if not all(n.lower() in blob.lower() for n in needles):
+        blob = json.dumps(it, ensure_ascii=False).lower()
+        hit_words = sum(1 for n in needles if n.lower() in blob) if needles else 0
+        if needles and not semantic and hit_words != len(needles):
+            continue
+        score = 0.0
+        if semantic:
+            try:
+                ensure_index([it])
+                row = load_vectors().get(it["id"])
+                if row and row.get("vec"):
+                    score = cosine(query_vec, row["vec"])
+            except Exception:
+                score = 0.0
+            score += min(0.2, 0.1 * hit_words)
+            if score < args.min:
                 continue
-        result.append(it)
+        result.append((score, it))
+    if semantic:
+        result.sort(key=lambda x: -x[0])
+        result = [it for _, it in result]
+    else:
+        result = [it for _, it in result]
     if args.limit and args.limit > 0:
         result = result[:args.limit]
     emit(result)
@@ -208,6 +403,10 @@ def cmd_update(args):
     items[idx] = normalize(merged, for_update=True)
     atomic_write_all(items)
     print("updated " + args.id)
+    try:
+        ensure_index([items[idx]])
+    except Exception:
+        pass
 
 
 def cmd_delete(args):
@@ -215,16 +414,76 @@ def cmd_delete(args):
     idx, _ = find_by_id(items, args.id)
     if idx < 0:
         err("未找到 id: " + args.id)
+    ident = items[idx]["id"]
     del items[idx]
     atomic_write_all(items)
     print("deleted " + args.id)
+    try:
+        vectors = load_vectors()
+        vectors.pop(ident, None)
+        write_vectors([r for k, r in vectors.items()])
+    except Exception:
+        pass
 
 
 def cmd_recent(args):
-    items = read_all()
-    items = [it for it in items if not it.get("archived")]
+    items = [it for it in read_all() if not it.get("archived")]
     items.reverse()
     emit(items[:args.n])
+
+
+def cmd_embed(args):
+    if not env_ready():
+        err("语义环境未就绪（venv/模型缺失），请在 App 记忆页安装")
+    items = read_all()
+    if not items:
+        print("embed: 空库，无需处理")
+        return
+    ok = ensure_index(items, force=bool(args.rebuild))
+    print("embed: {} 条，{}".format(len(items), "完成" if ok else "部分失败（已保留旧索引）"))
+
+
+def cmd_similar(args):
+    items = read_all()
+    _, seed = find_by_id(items, args.id)
+    if seed is None:
+        err("未找到 id: " + args.id)
+    if not env_ready():
+        err("语义环境未就绪")
+    try:
+        ensure_index(items)
+        row = load_vectors().get(args.id)
+    except Exception:
+        row = None
+    if not row or not row.get("vec"):
+        err("种子条目无向量，请先 embed --rebuild")
+    scored = []
+    for it in items:
+        if it["id"] == args.id:
+            continue
+        try:
+            r = load_vectors().get(it["id"])
+            if r and r.get("vec"):
+                scored.append((cosine(row["vec"], r["vec"]), it))
+        except Exception:
+            continue
+    scored.sort(key=lambda x: -x[0])
+    emit([it for _, it in scored[:args.k]])
+
+
+def cmd_status(args):
+    ready = env_ready()
+    vectors = load_vectors()
+    items = read_all()
+    have = sum(1 for it in items if it["id"] in vectors and vectors[it["id"]].get("hash") == item_hash(it))
+    print(json.dumps({
+        "semantic": ready,
+        "model": EMBED_MODEL if ready else None,
+        "dim": EMBED_DIM if ready else None,
+        "indexed": have,
+        "total": len(items),
+        "vectors_file": os.path.isfile(VECTORS),
+    }, ensure_ascii=False))
 
 
 def cmd_export(args):
@@ -238,7 +497,7 @@ def cmd_export(args):
     os.makedirs(BACKUP_DIR, exist_ok=True)
     path = os.path.join(BACKUP_DIR, "mnemo-backup-{}.zip".format(stamp))
     manifest = {
-        "version": 1,
+        "version": 2,
         "exported_at": now_iso(),
         "count": len(items),
         "sha256": digest,
@@ -246,6 +505,9 @@ def cmd_export(args):
     with zipfile.ZipFile(path, "w", zipfile.ZIP_DEFLATED) as z:
         z.writestr("events.jsonl", data)
         z.writestr("manifest.json", json.dumps(manifest, ensure_ascii=False))
+        if os.path.isfile(TAXONOMY):
+            with open(TAXONOMY, "rb") as tf:
+                z.writestr("taxonomy.yml", tf.read())
     print(path)
 
 
@@ -258,13 +520,17 @@ def cmd_import(args):
     with zipfile.ZipFile(args.zip, "r") as z:
         manifest = json.loads(z.read("manifest.json").decode("utf-8"))
         data = z.read("events.jsonl")
+        taxonomy_data = z.read("taxonomy.yml") if "taxonomy.yml" in z.namelist() else None
     digest = hashlib.sha256(data).hexdigest()
     if manifest.get("sha256") != digest:
         err("SHA256 校验失败，备份可能损坏")
-    # 逐行校验合法后再写入
     lines = [ln for ln in data.decode("utf-8").splitlines() if ln.strip()]
     parsed = [normalize(json.loads(ln)) for ln in lines]
     atomic_write_all(parsed)
+    if taxonomy_data is not None:
+        os.makedirs(DATA_DIR, exist_ok=True)
+        with open(TAXONOMY, "wb") as tf:
+            tf.write(taxonomy_data)
     print("imported {} entries".format(len(parsed)))
 
 
@@ -276,6 +542,9 @@ def build_parser():
 
     s = sub.add_parser("search", help="查询（JSONL 输出）")
     s.add_argument("--q", default="")
+    s.add_argument("--semantic", action="store_true", help="语义检索（环境缺失自动退关键词）")
+    s.add_argument("--k", type=int, default=5)
+    s.add_argument("--min", type=float, default=0.30)
     s.add_argument("--people", nargs="*", default=[])
     s.add_argument("--from", dest="f", default=None)
     s.add_argument("--to", dest="t", default=None)
@@ -295,6 +564,15 @@ def build_parser():
 
     r = sub.add_parser("recent", help="最近 N 条（JSONL 输出）")
     r.add_argument("n", type=int, nargs="?", default=20)
+
+    e = sub.add_parser("embed", help="补缺嵌入 / 全量重建索引")
+    e.add_argument("--rebuild", action="store_true")
+
+    sim = sub.add_parser("similar", help="以某条为种子找相近")
+    sim.add_argument("id")
+    sim.add_argument("--k", type=int, default=5)
+
+    sub.add_parser("status", help="语义环境/索引健康自检")
 
     sub.add_parser("export", help="导出备份 zip")
 
@@ -318,6 +596,9 @@ def main():
         "update": cmd_update,
         "delete": cmd_delete,
         "recent": cmd_recent,
+        "embed": cmd_embed,
+        "similar": cmd_similar,
+        "status": cmd_status,
         "export": cmd_export,
         "import": cmd_import,
     }

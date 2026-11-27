@@ -11,29 +11,34 @@ Hermes Mobile 是一个 Android 应用外壳：它本身**不内置任何运行�
 ## 特性
 
 - **纯外壳，按需安装**：APK 不含运行时/镜像/软件包，首启引导安装 Hermes 官方发行版
-- **完整管理界面**：沿用原项目的 Jetpack Compose 界面——首页、终端、备份、日志、WebView、前台服务保活
+- **完整管理界面**：Jetpack Compose 界面——首页、终端、文件管理、定时任务、备份、日志、WebView、前台服务保活
 - **通用 Linux 版路线**：官方 `install.sh`（glibc），与 PRoot Ubuntu 生态一致，不依赖 Termux 的 bionic 包
-- **后台保活**：前台服务 + Shizuku + 电池优化豁免引导
+- **后台保活**：前台服务 + 电池优化豁免引导
+- **外接记忆 mnemo**：底栏「记忆」页管理事件流水——列表/搜索/详情/导入备份；支持关键词检索与可选的语义检索（独立环境，不碰 Hermes）；勾选式骨架修复、词表设置
 
-## 当前状态（alpha）
+## 外接记忆 mnemo
 
-- UI 外壳已提取，品牌与包名（`io.hermes.android`）已切换为 Hermes
-- 首启引导为**骨架**：官方安装源 `https://hermes-agent.nousresearch.com/install.sh`、dashboard 端口 `9119` 已定义，但**实际安装流程（最小 glibc rootfs 种子 + 执行 install.sh + 进度回传）尚未接入**
-- 由于本机无 JDK/Android SDK，尚未做编译验证；详见 [SHELL-ONLY.md](SHELL-ONLY.md)
+Agent 的生活叙事情景记忆，与 Hermes 自带记忆、日记应用分开存放，互不改写。
+
+- 数据：`~/.hermes/mnemo/events.jsonl`（append-only，一行一条 JSON）
+- CLI：`mnemo add/search/get/update/delete/recent/export/import/embed/similar/status`，agent 通过自带 shell 调用，零配置、不碰 `config.yaml`
+- 用法说明：`~/.hermes/skills/mnemo/SKILL.md`（由 Hermes agent 维护）
+- 语义检索（可选）：模型 `bge-small-zh-int8`（512 维），独立 python + 依赖装在 `~/.hermes/mnemo/` 内，**不进 APK、不碰 Hermes**，在 App 记忆页手动安装/卸载；离线或环境缺失时自动退回关键词检索，任何失败都不阻塞正常记录
 
 ## 构建
 
 ```bash
-./gradlew :app:assembleBootstrapDebug
+./gradlew :app:assembleRelease
 ```
 
-需要 JDK 17 + Android SDK 35。
+需要 JDK 17 + Android SDK 35。推送到 `main` 会触发 GitHub Actions 构建 release APK。
 
 ## 运行前置条件
 
 - ARM64 Android 8+（API 26+）
 - 首次启动需联网下载 Hermes 官方发行版（Python 3.14 + uv + Node + wheels）
 - 推理需配置模型 provider（Hermes 不自带模型，要求上下文 ≥ 64K tokens）
+- 语义检索首次启用需联网下载独立 python 与模型（约 244MB）；仅写记忆目录，不影响 Hermes
 
 ## 致谢
 

@@ -1,0 +1,59 @@
+<resources>
+    <string name="mnemo_title">事件记忆</string>
+    <string name="mnemo_search_hint">搜索事件 / 人物 / 标签</string>
+    <string name="mnemo_import">导入</string>
+    <string name="mnemo_import_result">导入结果</string>
+    <string name="mnemo_import_fail">导入失败：%1$s</string>
+    <string name="mnemo_count">共 %1$d 条</string>
+    <string name="mnemo_count_filtered">共 %1$d 条 / 总 %2$d</string>
+    <string name="mnemo_empty">还没有记忆条目，让 agent 用 mnemo add 记一条吧</string>
+    <string name="mnemo_no_match">没有匹配的事件</string>
+    <string name="mnemo_detail_time">时间：%1$s</string>
+    <string name="mnemo_detail_people">人物：%1$s</string>
+    <string name="mnemo_detail_tags">标签：%1$s</string>
+    <string name="mnemo_detail_source">来源：%1$s</string>
+    <string name="mnemo_detail_quotes">原文</string>
+    <string name="mnemo_close">关闭</string>
+    <string name="mnemo_confirm">确定</string>
+
+    <!-- 健康检查 / 勾选式修复 -->
+    <string name="mnemo_health_title">骨架检查</string>
+    <string name="mnemo_health_ok">全部正常</string>
+    <string name="mnemo_health_hint">勾选要修复的项目，点『修复选中』；用户数据损坏只报警不覆盖</string>
+    <string name="mnemo_health_check">检查</string>
+    <string name="mnemo_health_repair">修复选中</string>
+    <string name="mnemo_health_done">修复完成</string>
+    <string name="mnemo_health_no_fix">没有可修复的项目</string>
+    <string name="mnemo_severity_missing">缺失</string>
+    <string name="mnemo_severity_damaged">异常</string>
+    <string name="mnemo_severity_info">提示</string>
+    <string name="mnemo_nofix">不可自动修复</string>
+
+    <!-- 语义检索安装/卸载 -->
+    <string name="mnemo_semantic_title">语义检索</string>
+    <string name="mnemo_semantic_on">已启用</string>
+    <string name="mnemo_semantic_off">未安装</string>
+    <string name="mnemo_semantic_install">安装语义检索</string>
+    <string name="mnemo_semantic_uninstall">卸载语义检索</string>
+    <string name="mnemo_semantic_installing">安装中…</string>
+    <string name="mnemo_semantic_uninstalling">卸载中…</string>
+    <string name="mnemo_semantic_install_hint">需联网下载独立 python 与模型（约 244MB），只写入记忆目录，不影响 Hermes</string>
+    <string name="mnemo_semantic_uninstall_confirm">卸载将删除独立 python、依赖与模型（约 244MB），只回收记忆目录空间，不影响 Hermes。确定卸载？</string>
+    <string name="mnemo_semantic_install_done">语义检索已启用</string>
+    <string name="mnemo_semantic_uninstall_done">已卸载，已退回关键词检索</string>
+    <string name="mnemo_semantic_fail">操作失败：%1$s</string>
+
+    <!-- 词表页 -->
+    <string name="mnemo_taxonomy_title">词表设置</string>
+    <string name="mnemo_taxonomy_cats">分类（单选）</string>
+    <string name="mnemo_taxonomy_people">人物（多选）</string>
+    <string name="mnemo_taxonomy_empty">暂无词条</string>
+    <string name="mnemo_taxonomy_add_cat">添加分类</string>
+    <string name="mnemo_taxonomy_add_person">添加人物</string>
+    <string name="mnemo_taxonomy_input_hint">输入新词条</string>
+    <string name="mnemo_taxonomy_disable_confirm">停用『%1$s』？已记录条目不受影响。</string>
+    <string name="mnemo_taxonomy_hint">停用只会从词表移除，已记录的事件不会被抹除</string>
+    <string name="mnemo_taxonomy_open">词表</string>
+    <string name="mnemo_taxonomy_saved">词表已保存</string>
+    <string name="mnemo_taxonomy_save_fail">保存失败：%1$s</string>
+</resources>

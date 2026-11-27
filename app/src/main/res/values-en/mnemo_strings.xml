@@ -1,0 +1,59 @@
+<resources>
+    <string name="mnemo_title">Event memory</string>
+    <string name="mnemo_search_hint">Search events / people / tags</string>
+    <string name="mnemo_import">Import</string>
+    <string name="mnemo_import_result">Import result</string>
+    <string name="mnemo_import_fail">Import failed: %1$s</string>
+    <string name="mnemo_count">%1$d entries</string>
+    <string name="mnemo_count_filtered">%1$d entries / %2$d total</string>
+    <string name="mnemo_empty">No entries yet. Ask the agent to record one with mnemo add.</string>
+    <string name="mnemo_no_match">No matching events</string>
+    <string name="mnemo_detail_time">Time: %1$s</string>
+    <string name="mnemo_detail_people">People: %1$s</string>
+    <string name="mnemo_detail_tags">Tags: %1$s</string>
+    <string name="mnemo_detail_source">Source: %1$s</string>
+    <string name="mnemo_detail_quotes">Quotes</string>
+    <string name="mnemo_close">Close</string>
+    <string name="mnemo_confirm">OK</string>
+
+    <!-- Health check / checkbox repair -->
+    <string name="mnemo_health_title">Skeleton check</string>
+    <string name="mnemo_health_ok">All normal</string>
+    <string name="mnemo_health_hint">Check the items to repair, then tap Repair selected; damaged user data is reported only, never overwritten</string>
+    <string name="mnemo_health_check">Check</string>
+    <string name="mnemo_health_repair">Repair selected</string>
+    <string name="mnemo_health_done">Repair complete</string>
+    <string name="mnemo_health_no_fix">Nothing to repair</string>
+    <string name="mnemo_severity_missing">Missing</string>
+    <string name="mnemo_severity_damaged">Damaged</string>
+    <string name="mnemo_severity_info">Info</string>
+    <string name="mnemo_nofix">Not auto-fixable</string>
+
+    <!-- Semantic search install/uninstall -->
+    <string name="mnemo_semantic_title">Semantic search</string>
+    <string name="mnemo_semantic_on">Enabled</string>
+    <string name="mnemo_semantic_off">Not installed</string>
+    <string name="mnemo_semantic_install">Install semantic search</string>
+    <string name="mnemo_semantic_uninstall">Uninstall semantic search</string>
+    <string name="mnemo_semantic_installing">Installing…</string>
+    <string name="mnemo_semantic_uninstalling">Uninstalling…</string>
+    <string name="mnemo_semantic_install_hint">Downloads a standalone python and model (~244MB); writes only to the memory directory, never touches Hermes</string>
+    <string name="mnemo_semantic_uninstall_confirm">Uninstall removes the standalone python, dependencies and model (~244MB), freeing space in the memory directory only. Hermes is untouched. Uninstall?</string>
+    <string name="mnemo_semantic_install_done">Semantic search enabled</string>
+    <string name="mnemo_semantic_uninstall_done">Uninstalled; keyword search restored</string>
+    <string name="mnemo_semantic_fail">Operation failed: %1$s</string>
+
+    <!-- Taxonomy page -->
+    <string name="mnemo_taxonomy_title">Taxonomy settings</string>
+    <string name="mnemo_taxonomy_cats">Categories (single select)</string>
+    <string name="mnemo_taxonomy_people">People (multi select)</string>
+    <string name="mnemo_taxonomy_empty">No entries</string>
+    <string name="mnemo_taxonomy_add_cat">Add category</string>
+    <string name="mnemo_taxonomy_add_person">Add person</string>
+    <string name="mnemo_taxonomy_input_hint">New entry</string>
+    <string name="mnemo_taxonomy_disable_confirm">Disable %1$s? Recorded events are unaffected.</string>
+    <string name="mnemo_taxonomy_hint">Disabling only removes it from the taxonomy; recorded events are never erased</string>
+    <string name="mnemo_taxonomy_open">Taxonomy</string>
+    <string name="mnemo_taxonomy_saved">Taxonomy saved</string>
+    <string name="mnemo_taxonomy_save_fail">Save failed: %1$s</string>
+</resources>

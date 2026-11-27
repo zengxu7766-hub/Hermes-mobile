@@ -1,7 +1,7 @@
 ---
 name: mnemo
 description: "外接记忆 mnemo：记事件（mnemo add）、搜回忆（mnemo search）的轻量事件流水。"
-version: 1.0.0
+version: 3.1.0
 author: Hermes Agent
 license: MIT
 metadata:
@@ -9,72 +9,139 @@ metadata:
     tags: [memory, 记忆, 事件, mnemo, 流水]
 ---
 
-# 外接记忆 mnemo（事件流水）
+# mnemo —— 事件流水记忆 CLI
 
-## When to Use
+轻量外接记忆工具：每条事件一行 JSON、追加写入、可检索（关键词默认，语义可选）。不常驻、不开端口、基础功能仅需标准库。
 
-- 想把 **可检索的事件** 记下来（谁说了什么、什么时候定了什么事、某句话的原话）
-- 想回忆「上次聊到 X 是几点」「那条决定是哪天做的」
+本说明书对应**下一版本定稿 v3.0**（向量检索 + 词表页 + 切换式健康检查 + 卸载），按 B 方案把环境细节抽象化（agent 只通过 `mnemo status` 感知语义环境），随该版本一并固化进安装向导。
 
-## 与其它记忆的分工（重要）
+## 与其他记忆形式的分工
 
-- `MEMORY.md` / `USER.md`：**语义事实**（结论性、每轮都要看到）——比如用户偏好、环境事实
-- 日记（栖页）：**生活叙事**，有温度，给主人读
-- **mnemo：事件流水（证据）**——一条一句话，可按人/事/时间/分类搜索，不写长文
+- 结论性语义事实（每轮必看）→ agent 内部记忆
+- 生活叙事（有温度、给人读）→ 日记应用
+- 可检索的事件证据（谁说了什么、何时定下了什么、原话引用）→ 本工具
 
-三套互不改写、互不引用。写 mnemo 的纪律：**一条记录只写事件要点 + 原文引用（不超过三句），不铺长**。
+三者互不改写、互不引用。写入纪律：一条只记事件要点 + 原文引用（不超三句）。
 
-## 环境说明
+## 数据与目录
 
-- 宿主：本 App 的 PRoot Ubuntu guest（HOME=/root）
-- 数据：`~/.hermes/mnemo/events.jsonl`（append-only，一行一条 JSON，`id`/`created` 由脚本生成）
-- 脚本：`~/.hermes/mnemo/mnemo.py`（安装向导铺设；裸命令 `mnemo` 直接调）
-- 依赖：仅 python3 标准库；不常驻、不开端口、不碰 `config.yaml`
+```
+~/.hermes/mnemo/
+├── events.jsonl     唯一数据源（append-only，一行一条 JSON）
+├── mnemo.py         唯一代码入口
+├── vectors.jsonl    嵌入索引（派生数据，不备份，可整段重建）
+├── taxonomy.yml     词表（可选；缺失 = 不启用词表）
+└── （语义检索的模型与独立 python 环境由 UI 管理，agent 无需关心路径）
+```
+
+`manifest.json` 不是目录内文件，仅存在于导出备份 zip 中（version/exported_at/count/sha256）。
+
+## 环境要求与铺设（安装向导用）
+
+- 基础功能：仅需 Python 3 标准库，无需联网
+- 向导固化内容（幂等，仅这些进 assets）：目录骨架、`mnemo.py`、本 SKILL.md、空骨架 `taxonomy.yml`、`/usr/local/bin/mnemo` wrapper
+  - 幂等：已存在且完整则跳过（比对更新）；数据文件永不覆盖
+- 语义检索不进 APK、不经向导：由用户在记忆 UI 手动安装（见"语义检索"章）
 
 ## 命令
 
 ```bash
-mnemo add < event.json              # 从 stdin 读一整条 JSON（id/created 脚本生成）
-mnemo search [--q 关键词] [--people 人物] [--from 日期] [--to 日期] [--cat 分类] [--tags 标签]
+mnemo add < event.json              # 从 stdin 读一整条 JSON（id/created 由脚本生成）
+mnemo search [--q 关键词] [--semantic] [--k 5] [--min 0.30] [--people 人物] [--from 日期] [--to 日期] [--cat 分类] [--tags 标签]
 mnemo get <id>                      # 按 id 取一条
 mnemo update <id> < event.json      # 按 id 改
 mnemo delete <id>                   # 按 id 删
 mnemo recent [N]                    # 最近 N 条
-mnemo export                        # 导出备份 zip → /sdcard/Download/DSH-Go/mnemo-backup-*.zip
-mnemo import < zip                  # 从备份恢复（库非空默认拒绝，需显式 force）
+mnemo embed [--rebuild]             # 补缺嵌入 / 全量重建索引
+mnemo similar <id> [--k 5]          # 以某条为种子找相近
+mnemo status                        # 模型/依赖/索引健康自检
+mnemo export                        # 导出备份 zip
+mnemo import < zip>                 # 从备份恢复（库非空默认拒绝，需 --force）
 ```
 
-输出约定：`search` / `get` / `recent` 输出固定 JSONL（一行一条 JSON，空结果无输出），逐行 `json.loads`。
+输出约定：`search` / `get` / `recent` 输出固定 JSONL（一行一条 JSON，空结果无输出）。
 
-## 条目字段（add / update 传的业务字段）
+## 条目字段
 
-- `when`：事发时间 ISO8601，如 `2026-11-26T18:30+08:00`（缺省=当下）
-- `people`：人物数组
-- `event`：事件一句话，**必有**
-- `tags`：标签数组；分类用 `cat:` 前缀，如 `cat:旅行`
-- `quotes`：原文引用数组
-- `source`：可选，出自哪次对话 `session/xxx` 或哪篇日记 `diary/xxx`
+- `when`：事发时间 ISO8601，如 `2026-11-26T18:30+08:00`（缺省 = 当下）
+- `people`：人物数组，一人一个标准写法，别名不入（"他""她"不行）
+- `event`：事件一句话（必填）；主谓宾 + 明确动词（"决定了""更换了"），实体名（人/项目/设备/App）必须出现
+- `tags`：标签数组；分类用 `cat:` 前缀；状态型条目标 `#状态`
+- `quotes`：原文引用数组，带说话人前缀 `"说话人：『原文』"`，不超 3 句
+- `source`：`session/<id>` 或 `diary/<id>`；状态型更新时新条 `links` 旧条，旧条不删
 
-## 怎么用（写法）
+## 语义检索
 
-1. 组装 JSON 写到临时文件（**不要**把中文/特殊字符塞进命令行参数——shell 会坏）：
-   ```bash
-   cat > /tmp/ev.json <<'EOF'
-   {"when":"2026-11-26T22:50+08:00","people":["主人"],"event":"定了 mnemo 方案的 CLI 接口清单","tags":["#工具","cat:项目"],"quotes":["命令均可用裸命令 mnemo 调用"]}
-   EOF
-   mnemo add < /tmp/ev.json
-   ```
-2. 搜索/回读时逐行解析：
-   ```bash
-   mnemo search --q 记录 --from 2026-11-01 2>/dev/null | while IFS= read -r line; do
-       echo "$line" | python3 -c 'import json,sys; d=json.load(sys.stdin); print(d["when"], d["event"])'
-   done
-   ```
+### 形态
+
+- CLI 进程内计算：不常驻、不开端口、跑完即退
+- 全本地，记忆内容不出设备
+
+### 安装与卸载（UI 手动，不进 APK）
+
+- 语义检索的模型与独立运行环境均由 App 记忆页的 UI 管理，agent 不直接安装、不直接删除。
+- agent 判断语义检索是否可用：执行 `mnemo status`；报未启用时照常用关键词检索，并提示用户可在 App 里开启，不自行尝试安装。
+- 安装/卸载的进度与结果由 UI 呈现；无论装或卸，关键词检索与 `add` 记录都不受影响。
+- 卸载会回收空间并退回关键词检索——具体释放多少、删哪些目录由 UI 决定，agent 不假设路径或体积。
+
+决策门：首次启用需联网；离线则按钮置灰，基础记录不受影响。
+
+### 索引与检索
+
+- `vectors.jsonl` 每行：`{id, hash(正文SHA256), dim, model, vec}`；正文未变不重算，换模型整库重建
+- `add` 时环境可用顺手补嵌（~100ms）；整理/删除后 `embed --rebuild`；索引不一致自检自动重建一次
+- 混合打分：余弦初排 + 每命中词 +0.1（封顶 +0.2）；低于 `--min`（默认 0.30）不进结果；默认 `--k 5`
+- 回退链：语义环境缺失 → 静默关键词；索引缺条 → 现场补算；维度不符 → 提示重建；内存不足 → 释放重试一次再退关键词。**任何失败不阻止写入**
+- 重建手动/错峰触发，条数 × ~100ms
+
+## 备份与恢复
+
+- export 包含 `events.jsonl` + `taxonomy.yml`，zip 内 manifest（version=2, count, sha256）
+- import 兼容旧格式（version=1，仅 events+manifest）；先验 sha256 再逐行验 JSON 原子写入
+- `vectors.jsonl` 与语义检索环境均为派生/可再生数据，不进备份
+- 恢复顺序：铺骨架 → import → embed 重建
+
+## 词表（taxonomy.yml）
+
+- 只铺空骨架；删除文件 = 不启用词表，一切放行
+- 用户经 UI 面板维护：分类（cats，单选）/人名（people，多选）两套独立列表，删除语义为"停用"，不影响已记录条目
+- 维护方追加纪律：只增不删、留注释
+- 软校验：不在词表的分类/人名提示一句仍写入；文件缺失零校验
+
+```yaml
+# mnemo 词表（可选）。删除本文件 = 不启用词表，记录不受限制
+cats:      # 分类
+  # - cat:决定
+people:    # 人名
+  # - 示例人名
+```
+
+## 健康检查与修复边界
+
+流程两步：先检查出问题清单 → 用户勾选 → 按清单修复。无一键全修。
+
+| 文件 | 性质 | 缺失时 | 损坏时 |
+|---|---|---|---|
+| `mnemo.py` | 程序资产 | 自动重铺 | 自动重铺 |
+| 语义检索环境 | 可再生物（UI 管理） | UI 重装 | UI 卸载后重装 |
+| `taxonomy.yml` 空骨架 | 结构文件 | 可恢复（行为不变） | 只报告 |
+| `taxonomy.yml` 含内容 | 用户数据 | 不自动重建 | 只报告，不动 |
+| `events.jsonl` | 核心数据 | 不重建；报错并建议 import | 只报告 + 备份建议，绝不覆盖 |
+| `vectors.jsonl` | 派生数据 | 自动重建 | 自动重建 |
+
+三条铁律：只补缺失、只重置派生；永不覆盖有内容的文件；核心数据损坏只报警不动手。
+
+## 配套 UI 行为约定（摘要）
+
+- 词表页：分类（单选）/人名（多选）两分区，停用需二次确认，空状态提供"启用词表"，页脚固定提示
+- 健康检查页：列表状态与建议操作；勾选执行；涉及用户数据按钮置灰；索引过期提供"重建索引"（显示预计耗时）；语义启用时提供"卸载语义检索"
+- UI 只做渲染与触发，不解析修复逻辑，不自动修复/清理，不开常驻服务、不开端口
+- 数据契约不变：events.jsonl 仍是唯一真相源
 
 ## 排坑
 
-- `command not found: mnemo` → 该设备未部署骨架（应由安装向导建 `~/.hermes/mnemo/` + `mnemo.py`），别硬造。
-- 库非空时 `mnemo import` 会**拒绝**（防覆盖），恢复只在空库进行。
-- `add`/`update` 一律走 stdin；`delete`/`update` 底层是「临时文件+rename」原子重写，不会写坏。
-- 别把 mnemo 当日记写：事件一句话就够；生活叙事留给日记。
-- 升级/重装：骨架由向导幂等铺设（已存在且非空则跳过），数据随 guest data 保留。
+- `command not found: mnemo` → 骨架未部署，应由安装向导创建
+- 库非空时 `import` 拒绝，恢复需空库或 --force
+- `add`/`update` 走 stdin；底层为临时文件+rename 原子重写，不断电不坏
+- 事件条目保持一句话；生活叙事交日记应用
+- 重装向导不覆盖数据；语义检索环境由 UI 管理，重装不自动删

@@ -14,11 +14,13 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
+import io.hermes.android.R
 import io.hermes.android.runtime.BootstrapRuntime
 import io.hermes.android.runtime.GuestFileManager
 import io.hermes.android.runtime.MnemoInstaller
@@ -48,11 +50,9 @@ private data class MnemoEntry(
     }
 }
 
-/**
- * 外接记忆库页面（只读 + 导入备份）。
- * 读：GuestFileManager 读 events.jsonl 逐行解析；搜索：本地内存过滤；
- * 导入：OpenDocument 选 zip → 写 guest 临时文件 → mnemo import --force（空库）。
- */
+private data class TaxonomyState(val cats: List<String>, val people: List<String>)
+
+/** 外接记忆库页面：列表/搜索/详情/导入 + 勾选式骨架修复 + 语义检索安装卸载 + 词表页。 */
 @Composable fun MnemoScreen(modifier: Modifier = Modifier) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -61,27 +61,33 @@ private data class MnemoEntry(
     var selected by remember { mutableStateOf<MnemoEntry?>(null) }
     var notice by remember { mutableStateOf<String?>(null) }
     var loading by remember { mutableStateOf(true) }
-    var skeleton by remember { mutableStateOf<MnemoInstaller.Health?>(null) }
+    var health by remember { mutableStateOf<MnemoInstaller.Health?>(null) }
+    var checked by remember { mutableStateOf<Set<String>>(emptySet()) }
+    var semanticOn by remember { mutableStateOf(false) }
+    var busy by remember { mutableStateOf(false) }
+    var showTaxonomy by remember { mutableStateOf(false) }
+    var confirmUninstall by remember { mutableStateOf(false) }
 
-    suspend fun checkSkeleton(repair: Boolean): MnemoInstaller.Health = withContext(Dispatchers.IO) {
-        var h = MnemoInstaller.health(context)
-        // 只检查记忆骨架：缺失或损坏时（repair=true 或首次进入）自动注入/修复
-        if (!h.healthy && repair) {
-            runCatching { MnemoInstaller.install(context) }
-            h = MnemoInstaller.health(context)
-        }
-        h
-    }
+    suspend fun checkHealth() = withContext(Dispatchers.IO) { MnemoInstaller.health(context) }
 
     suspend fun load() {
         val r = withContext(Dispatchers.IO) { GuestFileManager.read(context, "/root/.hermes/mnemo/events.jsonl") }
         val list = if (r.ok) r.output.lineSequence().mapNotNull { line ->
-            if (line.isBlank()) null else runCatching {
-                MnemoEntry.from(JSONObject(line), line)
-            }.getOrNull()
+            if (line.isBlank()) null else runCatching { MnemoEntry.from(JSONObject(line), line) }.getOrNull()
         }.toList() else emptyList()
         entries = list
         loading = false
+    }
+
+    suspend fun checkSemantic() = withContext(Dispatchers.IO) {
+        runCatching {
+            val p = BootstrapRuntime(context).processBuilder(
+                "/bin/sh", "-c",
+                "/root/.hermes/mnemo/venv/bin/python /root/.hermes/mnemo/mnemo.py status 2>/dev/null").start()
+            val out = p.inputStream.bufferedReader().use { it.readText() }
+            p.waitFor(20, TimeUnit.SECONDS)
+            out.contains("\"semantic\": true") || out.contains("\"semantic\":true")
+        }.getOrDefault(false)
     }
 
     val importLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
@@ -91,7 +97,6 @@ private data class MnemoEntry(
                 runCatching {
                     val bytes = context.contentResolver.openInputStream(uri)?.use { it.readBytes() }
                         ?: error("无法读取备份文件")
-                    // 写进 guest 临时路径：用 shell stdin 灌字节，避开 GuestFileManager 只支持文本的限制
                     val tmp = "/tmp/mnemo-import.zip"
                     val proc = BootstrapRuntime(context).processBuilder(
                         "/bin/sh", "-c", "cat > $tmp && echo __OK__").start()
@@ -99,13 +104,12 @@ private data class MnemoEntry(
                     val out = proc.inputStream.bufferedReader().use { it.readText() }
                     proc.waitFor(20, TimeUnit.SECONDS)
                     if (!out.contains("__OK__")) error("写入 guest 临时文件失败")
-                    // 空库直接 import；非空库需 force（MVP 先提示用户）
                     val imp = BootstrapRuntime(context).processBuilder(
                         "/bin/sh", "-c", "/usr/local/bin/mnemo import $tmp 2>&1 || /usr/local/bin/mnemo import --force $tmp 2>&1").start()
                     val impOut = imp.inputStream.bufferedReader().use { it.readText() }
                     imp.waitFor(30, TimeUnit.SECONDS)
                     impOut
-                }.getOrElse { "导入失败: ${it.message}" }
+                }.getOrElse { context.getString(R.string.mnemo_import_fail, it.message) }
             }
             notice = ok
             load()
@@ -113,7 +117,8 @@ private data class MnemoEntry(
     }
 
     LaunchedEffect(Unit) {
-        skeleton = checkSkeleton(repair = true) // 进入记忆页：骨架缺失/损坏即自动注入修复
+        health = checkHealth() // 进入页只检查，不自动修复
+        semanticOn = checkSemantic()
         load()
     }
 
@@ -128,41 +133,142 @@ private data class MnemoEntry(
     Box(modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
         Column(Modifier.fillMaxSize().padding(horizontal = 16.dp, vertical = 12.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text("事件记忆", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold,
-                    modifier = Modifier.weight(1f))
-                TextButton(onClick = {
-                    scope.launch {
-                        skeleton = checkSkeleton(repair = true)
-                        load()
-                        notice = "骨架已检测/修复"
+                Text(stringResource(R.string.mnemo_title), style = MaterialTheme.typography.headlineSmall,
+                    fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+                TextButton(onClick = { showTaxonomy = true }) { Text(stringResource(R.string.mnemo_taxonomy_open)) }
+            }
+
+            // 语义检索卡
+            Card(shape = RoundedCornerShape(14.dp), modifier = Modifier.fillMaxWidth()) {
+                Column(Modifier.padding(14.dp)) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(stringResource(R.string.mnemo_semantic_title), style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+                        Text(if (semanticOn) stringResource(R.string.mnemo_semantic_on) else stringResource(R.string.mnemo_semantic_off),
+                            color = if (semanticOn) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                            style = MaterialTheme.typography.labelLarge)
                     }
-                }) { Text("修复骨架") }
+                    if (!busy) {
+                        Text(stringResource(R.string.mnemo_semantic_install_hint),
+                            style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.padding(top = 4.dp))
+                        Row(modifier = Modifier.padding(top = 8.dp)) {
+                            if (!semanticOn) {
+                                Button(onClick = {
+                                    scope.launch {
+                                        busy = true
+                                        val msg = withContext(Dispatchers.IO) { installSemantic(context) }
+                                        semanticOn = checkSemantic()
+                                        notice = msg
+                                        busy = false
+                                    }
+                                }) { Text(stringResource(R.string.mnemo_semantic_install)) }
+                            } else {
+                                OutlinedButton(onClick = { confirmUninstall = true }) {
+                                    Text(stringResource(R.string.mnemo_semantic_uninstall))
+                                }
+                            }
+                        }
+                    } else {
+                        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 8.dp)) {
+                            CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp)
+                            Spacer(Modifier.width(8.dp))
+                            Text(if (semanticOn) stringResource(R.string.mnemo_semantic_uninstalling)
+                                 else stringResource(R.string.mnemo_semantic_installing))
+                        }
+                    }
+                }
             }
-            skeleton?.let { h ->
-                Text(
-                    if (h.healthy) "骨架正常" else "骨架异常：${h.problems.joinToString("、")}（点『修复骨架』修复）",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = if (h.healthy) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.error,
-                )
+
+            Spacer(Modifier.height(10.dp))
+
+            // 健康检查卡（勾选式）
+            Card(shape = RoundedCornerShape(14.dp), modifier = Modifier.fillMaxWidth()) {
+                Column(Modifier.padding(14.dp)) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(stringResource(R.string.mnemo_health_title), style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+                        TextButton(onClick = {
+                            scope.launch { health = checkHealth(); checked = emptySet() }
+                        }) { Text(stringResource(R.string.mnemo_health_check)) }
+                    }
+                    val h = health
+                    if (h == null || h.ok) {
+                        Text(stringResource(R.string.mnemo_health_ok), style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.primary)
+                    } else {
+                        Text(stringResource(R.string.mnemo_health_hint), style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Spacer(Modifier.height(4.dp))
+                        h.issues.forEach { issue ->
+                            Row(Modifier.fillMaxWidth().padding(vertical = 2.dp), verticalAlignment = Alignment.CenterVertically) {
+                                Checkbox(
+                                    checked = checked.contains(issue.id),
+                                    onCheckedChange = { on ->
+                                        checked = if (on) checked + issue.id else checked - issue.id
+                                    },
+                                    enabled = issue.autoFixable,
+                                    modifier = Modifier.size(36.dp),
+                                )
+                                Text(issue.label, style = MaterialTheme.typography.bodySmall,
+                                    color = if (issue.autoFixable) MaterialTheme.colorScheme.onSurface
+                                            else MaterialTheme.colorScheme.onSurfaceVariant,
+                                    modifier = Modifier.weight(1f))
+                                Text(
+                                    if (!issue.autoFixable) stringResource(R.string.mnemo_nofix)
+                                    else when (issue.severity) {
+                                        MnemoInstaller.Severity.MISSING -> stringResource(R.string.mnemo_severity_missing)
+                                        MnemoInstaller.Severity.DAMAGED -> stringResource(R.string.mnemo_severity_damaged)
+                                        else -> stringResource(R.string.mnemo_severity_info)
+                                    },
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                            }
+                        }
+                        Spacer(Modifier.height(4.dp))
+                        Button(onClick = {
+                            scope.launch {
+                                if (checked.isEmpty()) {
+                                    notice = context.getString(R.string.mnemo_health_no_fix)
+                                } else {
+                                    withContext(Dispatchers.IO) { MnemoInstaller.installSelected(context, checked) }
+                                    health = checkHealth()
+                                    checked = emptySet()
+                                    notice = context.getString(R.string.mnemo_health_done)
+                                }
+                            }
+                        }, enabled = checked.isNotEmpty()) {
+                            Text(stringResource(R.string.mnemo_health_repair))
+                        }
+                    }
+                }
             }
+
             Spacer(Modifier.height(10.dp))
             Row(verticalAlignment = Alignment.CenterVertically) {
                 OutlinedTextField(
                     value = query, onValueChange = { query = it },
-                    label = { Text("搜索事件 / 人物 / 标签") },
+                    label = { Text(stringResource(R.string.mnemo_search_hint)) },
                     singleLine = true, modifier = Modifier.weight(1f),
                 )
                 Spacer(Modifier.width(8.dp))
-                Button(onClick = { importLauncher.launch(arrayOf("application/zip")) }) { Text("导入") }
+                Button(onClick = { importLauncher.launch(arrayOf("application/zip")) }) {
+                    Text(stringResource(R.string.mnemo_import))
+                }
             }
             Spacer(Modifier.height(8.dp))
-            Text("共 ${filtered.size} 条${if (query.isNotBlank()) " / 总 ${entries.size}" else ""}",
+            Text(
+                if (query.isNotBlank())
+                    stringResource(R.string.mnemo_count_filtered, filtered.size, entries.size)
+                else stringResource(R.string.mnemo_count, filtered.size),
                 style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             Spacer(Modifier.height(6.dp))
             when {
                 loading -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
                 filtered.isEmpty() -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                    Text(if (entries.isEmpty()) "还没有记忆条目，让 agent 用 mnemo add 记一条吧" else "没有匹配的事件",
+                    Text(if (entries.isEmpty()) stringResource(R.string.mnemo_empty)
+                         else stringResource(R.string.mnemo_no_match),
                         color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
                 else -> LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -194,13 +300,15 @@ private data class MnemoEntry(
                 Column(Modifier.padding(18.dp)) {
                     Text(e.event, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
                     Spacer(Modifier.height(8.dp))
-                    Text("时间：${e.whenText}", style = MaterialTheme.typography.bodySmall)
-                    if (e.people.isNotEmpty()) Text("人物：${e.people.joinToString("、")}", style = MaterialTheme.typography.bodySmall)
-                    if (e.tags.isNotEmpty()) Text("标签：${e.tags.joinToString("  ")}", style = MaterialTheme.typography.bodySmall)
-                    e.source?.let { Text("来源：$it", style = MaterialTheme.typography.bodySmall) }
+                    Text(stringResource(R.string.mnemo_detail_time, e.whenText), style = MaterialTheme.typography.bodySmall)
+                    if (e.people.isNotEmpty()) Text(stringResource(R.string.mnemo_detail_people, e.people.joinToString("、")),
+                        style = MaterialTheme.typography.bodySmall)
+                    if (e.tags.isNotEmpty()) Text(stringResource(R.string.mnemo_detail_tags, e.tags.joinToString("  ")),
+                        style = MaterialTheme.typography.bodySmall)
+                    e.source?.let { Text(stringResource(R.string.mnemo_detail_source, it), style = MaterialTheme.typography.bodySmall) }
                     if (e.quotes.isNotEmpty()) {
                         Spacer(Modifier.height(12.dp))
-                        Text("原文", style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold)
+                        Text(stringResource(R.string.mnemo_detail_quotes), style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold)
                         e.quotes.forEach { q ->
                             Text("「$q」", style = MaterialTheme.typography.bodyMedium,
                                 modifier = Modifier.padding(top = 4.dp).clip(RoundedCornerShape(8.dp))
@@ -211,14 +319,258 @@ private data class MnemoEntry(
                     Text(e.id, style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 10.sp)
                     Spacer(Modifier.height(8.dp))
-                    TextButton(onClick = { selected = null }, modifier = Modifier.align(Alignment.End)) { Text("关闭") }
+                    TextButton(onClick = { selected = null }, modifier = Modifier.align(Alignment.End)) {
+                        Text(stringResource(R.string.mnemo_close))
+                    }
                 }
             }
         }
     }
 
+    if (confirmUninstall) {
+        AlertDialog(
+            onDismissRequest = { confirmUninstall = false },
+            title = { Text(stringResource(R.string.mnemo_semantic_uninstall)) },
+            text = { Text(stringResource(R.string.mnemo_semantic_uninstall_confirm)) },
+            confirmButton = {
+                TextButton(onClick = {
+                    confirmUninstall = false
+                    scope.launch {
+                        busy = true
+                        val msg = withContext(Dispatchers.IO) { uninstallSemantic(context) }
+                        semanticOn = checkSemantic()
+                        notice = msg
+                        busy = false
+                    }
+                }) { Text(stringResource(R.string.mnemo_confirm)) }
+            },
+            dismissButton = { TextButton(onClick = { confirmUninstall = false }) { Text(stringResource(R.string.mnemo_close)) } },
+        )
+    }
+
+    if (showTaxonomy) {
+        TaxonomyDialog(onDismiss = { showTaxonomy = false }, onNotice = { notice = it })
+    }
+
     notice?.let { msg ->
-        AlertDialog(onDismissRequest = { notice = null }, title = { Text("导入结果") },
-            text = { Text(msg) }, confirmButton = { TextButton(onClick = { notice = null }) { Text("确定") } })
+        AlertDialog(onDismissRequest = { notice = null }, title = { Text(stringResource(R.string.mnemo_import_result)) },
+            text = { Text(msg) }, confirmButton = { TextButton(onClick = { notice = null }) { Text(stringResource(R.string.mnemo_confirm)) } })
+    }
+}
+
+/** 语义检索安装：uv 装独立 python -> venv -> 清华源装依赖 -> 模型已就位则验 hash；幂等。 */
+private fun installSemantic(context: android.content.Context): String {
+    // 脚本内不使用 shell 变量，全部写字面路径，避免 Kotlin raw string 的 $ 模板插值编译错误
+    val script = """
+        set -e
+        if [ ! -x /root/.hermes/mnemo/venv/bin/python ]; then
+          if [ ! -x /root/.hermes/mnemo/runtime/cpython-3.14.9-linux-aarch64-gnu/bin/python3 ]; then
+            /root/.hermes/tools/uv-0.13.5-linux-arm64/uv python install 3.14.9 --install-dir /root/.hermes/mnemo/runtime
+          fi
+          /root/.hermes/mnemo/runtime/cpython-3.14.9-linux-aarch64-gnu/bin/python3 -m venv /root/.hermes/mnemo/venv
+          /root/.hermes/tools/uv-0.13.5-linux-arm64/uv pip install --python /root/.hermes/mnemo/venv/bin/python --index-url https://pypi.tuna.tsinghua.edu.cn/simple onnxruntime==1.32.0 tokenizers==0.22.1
+        fi
+        /root/.hermes/mnemo/venv/bin/python /root/.hermes/mnemo/mnemo.py status
+    """.trimIndent()
+    return runShell(context, script, "mnemo_semantic_install_done")
+}
+
+/** 语义检索卸载：只删 mnemo 自己的 runtime/venv/models，绝不碰 Hermes。 */
+private fun uninstallSemantic(context: android.content.Context): String {
+    val script = """
+        rm -rf /root/.hermes/mnemo/runtime /root/.hermes/mnemo/venv /root/.hermes/mnemo/models
+        echo DONE
+    """.trimIndent()
+    return runShell(context, script, "mnemo_semantic_uninstall_done", successMark = "DONE")
+}
+
+private fun runShell(
+    context: android.content.Context, script: String,
+    okResKey: String, successMark: String = "\"semantic\": true",
+): String {
+    return try {
+        val p = BootstrapRuntime(context).processBuilder("/bin/sh", "-c", script).start()
+        val out = p.inputStream.bufferedReader().use { it.readText() }
+        val err = p.errorStream.bufferedReader().use { it.readText() }
+        p.waitFor(300, TimeUnit.SECONDS)
+        if (out.contains(successMark.replace(" ", "")) || out.replace(" ", "").contains(successMark.replace(" ", "")) ||
+            out.contains(successMark)) {
+            context.getString(when (okResKey) {
+                "mnemo_semantic_install_done" -> R.string.mnemo_semantic_install_done
+                else -> R.string.mnemo_semantic_uninstall_done
+            })
+        } else {
+            context.getString(R.string.mnemo_semantic_fail, (err + out).take(200))
+        }
+    } catch (e: Exception) {
+        context.getString(R.string.mnemo_semantic_fail, e.message ?: "unknown")
+    }
+}
+
+/**
+ * 词表页：分类（单选语义，这里只维护列表）/人物（多选）两分区。
+ * taxonomy.yml 形如：
+ *   cats:
+ *     - 决定
+ *     # - 停用过的分类
+ *   people:
+ *     - 张三
+ * 删除词条 = 停用（改成注释行），不抹除已记录条目。
+ */
+@Composable
+private fun TaxonomyDialog(onDismiss: () -> Unit, onNotice: (String) -> Unit) {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    var cats by remember { mutableStateOf<List<String>>(emptyList()) }
+    var people by remember { mutableStateOf<List<String>>(emptyList()) }
+    var input by remember { mutableStateOf("") }
+    var confirmDisable by remember { mutableStateOf<String?>(null) }
+
+    fun parseYaml(text: String): TaxonomyState {
+        var section = ""
+        val cs = mutableListOf<String>()
+        val ps = mutableListOf<String>()
+        text.lineSequence().forEach { line ->
+            val trimmed = line.trim()
+            when {
+                trimmed.startsWith("cats:") -> section = "cats"
+                trimmed.startsWith("people:") -> section = "people"
+                trimmed.startsWith("- ") -> {
+                    val v = trimmed.removePrefix("- ").trim()
+                    if (v.isNotBlank()) (if (section == "cats") cs else if (section == "people") ps else mutableListOf()).add(v)
+                }
+            }
+        }
+        return TaxonomyState(cs, ps)
+    }
+
+    fun renderYaml(c: List<String>, p: List<String>): String {
+        val sb = StringBuilder("# mnemo 词表（可选）。删除本文件 = 不启用词表，记录不受限制\n")
+        sb.append("cats:\n")
+        c.forEach { sb.append("  - ").append(it).append("\n") }
+        sb.append("people:\n")
+        p.forEach { sb.append("  - ").append(it).append("\n") }
+        return sb.toString()
+    }
+
+    suspend fun loadTaxonomy() = withContext(Dispatchers.IO) {
+        val r = GuestFileManager.read(context, "/root/.hermes/mnemo/taxonomy.yml")
+        if (r.ok) parseYaml(r.output) else TaxonomyState(emptyList(), emptyList())
+    }
+
+    suspend fun saveTaxonomy(c: List<String>, p: List<String>): String = withContext(Dispatchers.IO) {
+        try {
+            val tmp = "/tmp/mnemo-taxonomy.yml"
+            val data = renderYaml(c, p).toByteArray(Charsets.UTF_8)
+            val proc = BootstrapRuntime(context).processBuilder("/bin/sh", "-c", "cat > $tmp && echo OK").start()
+            DataOutputStream(proc.outputStream).use { it.write(data); it.flush() }
+            val out = proc.inputStream.bufferedReader().use { it.readText() }
+            proc.waitFor(20, TimeUnit.SECONDS)
+            if (!out.contains("OK")) return@withContext context.getString(R.string.mnemo_taxonomy_save_fail, "write tmp failed")
+            val mv = BootstrapRuntime(context).processBuilder(
+                "/bin/sh", "-c", "mv $tmp /root/.hermes/mnemo/taxonomy.yml && echo OK").start()
+            val out2 = mv.inputStream.bufferedReader().use { it.readText() }
+            mv.waitFor(20, TimeUnit.SECONDS)
+            if (out2.contains("OK")) context.getString(R.string.mnemo_taxonomy_saved)
+            else context.getString(R.string.mnemo_taxonomy_save_fail, "move failed")
+        } catch (e: Exception) {
+            context.getString(R.string.mnemo_taxonomy_save_fail, e.message ?: "unknown")
+        }
+    }
+
+    LaunchedEffect(Unit) {
+        val t = loadTaxonomy()
+        cats = t.cats
+        people = t.people
+    }
+
+    Dialog(onDismissRequest = onDismiss) {
+        Card(shape = RoundedCornerShape(16.dp), modifier = Modifier.fillMaxWidth().padding(8.dp)) {
+            Column(Modifier.padding(18.dp)) {
+                Text(stringResource(R.string.mnemo_taxonomy_title), style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.Bold)
+                Text(stringResource(R.string.mnemo_taxonomy_hint), style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 4.dp))
+
+                Spacer(Modifier.height(12.dp))
+                Text(stringResource(R.string.mnemo_taxonomy_cats), style = MaterialTheme.typography.labelLarge,
+                    fontWeight = FontWeight.Bold)
+                Column(Modifier.fillMaxWidth()) {
+                    if (cats.isEmpty()) Text(stringResource(R.string.mnemo_taxonomy_empty),
+                        style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    cats.forEach { c ->
+                        Row(Modifier.fillMaxWidth().padding(vertical = 2.dp), verticalAlignment = Alignment.CenterVertically) {
+                            Text(c, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
+                            TextButton(onClick = { confirmDisable = c }) {
+                                Text(stringResource(R.string.mnemo_close))
+                            }
+                        }
+                    }
+                }
+                OutlinedTextField(value = input, onValueChange = { input = it }, singleLine = true,
+                    label = { Text(stringResource(R.string.mnemo_taxonomy_input_hint)) },
+                    modifier = Modifier.fillMaxWidth())
+                TextButton(onClick = {
+                    val v = input.trim()
+                    if (v.isNotBlank() && v !in cats) {
+                        val next = cats + v
+                        cats = next
+                        input = ""
+                        scope.launch { onNotice(saveTaxonomy(next, people)) }
+                    }
+                }) { Text(stringResource(R.string.mnemo_taxonomy_add_cat)) }
+
+                Spacer(Modifier.height(8.dp))
+                Text(stringResource(R.string.mnemo_taxonomy_people), style = MaterialTheme.typography.labelLarge,
+                    fontWeight = FontWeight.Bold)
+                Column(Modifier.fillMaxWidth()) {
+                    if (people.isEmpty()) Text(stringResource(R.string.mnemo_taxonomy_empty),
+                        style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    people.forEach { p ->
+                        Row(Modifier.fillMaxWidth().padding(vertical = 2.dp), verticalAlignment = Alignment.CenterVertically) {
+                            Text(p, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
+                            TextButton(onClick = { confirmDisable = p }) {
+                                Text(stringResource(R.string.mnemo_close))
+                            }
+                        }
+                    }
+                }
+                OutlinedTextField(value = input, onValueChange = { input = it }, singleLine = true,
+                    label = { Text(stringResource(R.string.mnemo_taxonomy_input_hint)) },
+                    modifier = Modifier.fillMaxWidth())
+                TextButton(onClick = {
+                    val v = input.trim()
+                    if (v.isNotBlank() && v !in people) {
+                        val next = people + v
+                        people = next
+                        input = ""
+                        scope.launch { onNotice(saveTaxonomy(cats, next)) }
+                    }
+                }) { Text(stringResource(R.string.mnemo_taxonomy_add_person)) }
+
+                Spacer(Modifier.height(12.dp))
+                TextButton(onClick = onDismiss, modifier = Modifier.align(Alignment.End)) {
+                    Text(stringResource(R.string.mnemo_close))
+                }
+            }
+        }
+    }
+
+    confirmDisable?.let { name ->
+        AlertDialog(
+            onDismissRequest = { confirmDisable = null },
+            text = { Text(stringResource(R.string.mnemo_taxonomy_disable_confirm, name)) },
+            confirmButton = {
+                TextButton(onClick = {
+                    val nextCats = cats.filter { it != name }
+                    val nextPeople = people.filter { it != name }
+                    cats = nextCats
+                    people = nextPeople
+                    confirmDisable = null
+                    scope.launch { onNotice(saveTaxonomy(nextCats, nextPeople)) }
+                }) { Text(stringResource(R.string.mnemo_confirm)) }
+            },
+            dismissButton = { TextButton(onClick = { confirmDisable = null }) { Text(stringResource(R.string.mnemo_close)) } },
+        )
     }
 }

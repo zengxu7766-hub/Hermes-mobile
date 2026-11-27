@@ -14,75 +14,113 @@ import java.io.File
  *
  * 幂等铁律：events.jsonl 一旦非空 -> 永不覆盖/清空；程序文件（mnemo.py/包装/SKILL.md）
  * 随 App 版本比对更新，故 install() 既是"首次注入"也是"损坏修复"。
+ * 语义检索环境（runtime/venv/models）由 UI 手动装，install() 不碰。
  */
 object MnemoInstaller {
 
-    /** 铺设结果，供向导/UI 展示。skipped=true 表示数据原本已存在（未覆盖）。 */
     data class Result(val skipped: Boolean, val message: String)
 
-    /** 骨架健康状态：problems 为空即正常，否则列出缺失/损坏项。 */
-    data class Health(val healthy: Boolean, val problems: List<String>)
+    /** 结构化健康检查项：id 唯一；autoFixable=false 的项 UI 置灰，只能提示。 */
+    data class HealthIssue(
+        val id: String,
+        val label: String,
+        val severity: Severity,
+        val autoFixable: Boolean,
+    )
+
+    enum class Severity { OK, MISSING, DAMAGED, INFO }
+
+    /** 勾选式检查结果：issues 里只列"需要用户注意"的项；ok=true 表示全绿。 */
+    data class Health(val ok: Boolean, val issues: List<HealthIssue>)
 
     private fun rootfs(filesDir: File) = File(filesDir, "runtime-data/ubuntu")
 
     private fun wrapperBytes(): ByteArray = ("#!/bin/sh\n" +
         "exec python3 /root/.hermes/mnemo/mnemo.py \"\$@\"\n").toByteArray(Charsets.UTF_8)
 
+    private val taxonomySkeleton = (
+        "# mnemo 词表（可选）。删除本文件 = 不启用词表，记录不受限制\n" +
+        "cats:\n" +
+        "people:\n"
+        ).toByteArray(Charsets.UTF_8)
+
     /**
-     * 检测骨架是否完整：4 个组成部分（mnemo.py / SKILL.md / wrapper / events.jsonl）都在，
-     * 且程序文件内容与 App 内置版本一致（不一致即视为损坏或待更新，需 install 修复）。
-     * 不修改任何文件。
+     * 只检查、不修改。列出结构化问题清单供 UI 勾选式修复。
+     * 核心数据 events.jsonl 损坏只报告（autoFixable=false），绝不覆盖。
+     * 语义检索环境仅报告状态（autoFixable=false，走 UI 安装/卸载入口）。
      */
     fun health(context: Context): Health {
         val root = rootfs(context.filesDir)
         val scriptBytes = context.assets.open("runtime/mnemo/mnemo.py").use { it.readBytes() }
         val skillBytes = context.assets.open("runtime/mnemo/SKILL.md").use { it.readBytes() }
+        val issues = mutableListOf<HealthIssue>()
+        // 程序文件：缺失/内容异常都可自动修复
+        data class Check(val file: File, val bytes: ByteArray, val id: String, val label: String)
         val checks = listOf(
-            Triple(File(root, "root/.hermes/mnemo/mnemo.py"), scriptBytes, "mnemo.py"),
-            Triple(File(root, "root/.hermes/skills/mnemo/SKILL.md"), skillBytes, "SKILL.md"),
-            Triple(File(root, "usr/local/bin/mnemo"), wrapperBytes(), "mnemo 命令"),
+            Check(File(root, "root/.hermes/mnemo/mnemo.py"), scriptBytes, "mnemo_py", "mnemo.py"),
+            Check(File(root, "root/.hermes/skills/mnemo/SKILL.md"), skillBytes, "skill", "SKILL.md"),
+            Check(File(root, "usr/local/bin/mnemo"), wrapperBytes(), "wrapper", "mnemo 命令"),
         )
-        val problems = mutableListOf<String>()
-        checks.forEach { (file, expected, label) ->
+        checks.forEach { c ->
             when {
-                !file.isFile -> problems.add("$label 缺失")
-                !file.readBytes().contentEquals(expected) -> problems.add("$label 内容异常")
+                !c.file.isFile -> issues.add(HealthIssue(c.id, "${c.label} 缺失", Severity.MISSING, true))
+                !c.file.readBytes().contentEquals(c.bytes) -> issues.add(HealthIssue(c.id, "${c.label} 内容异常", Severity.DAMAGED, true))
             }
         }
-        if (!File(root, "root/.hermes/mnemo/events.jsonl").isFile) problems.add("事件库缺失")
-        return Health(problems.isEmpty(), problems)
+        // 事件库：缺失可建空库；非空损坏只报警不可修
+        val events = File(root, "root/.hermes/mnemo/events.jsonl")
+        if (!events.isFile) {
+            issues.add(HealthIssue("events", "事件库缺失", Severity.MISSING, true))
+        } else {
+            val bad = events.readLines().any { line ->
+                if (line.isBlank()) false else try {
+                    org.json.JSONObject(line); false
+                } catch (e: Exception) { true }
+            }
+            if (bad) issues.add(HealthIssue("events", "事件库存在损坏行（只报告，不覆盖）", Severity.DAMAGED, false))
+        }
+        // taxonomy 空骨架缺失：可恢复（行为不变）
+        val taxonomy = File(root, "root/.hermes/mnemo/taxonomy.yml")
+        if (!taxonomy.isFile) issues.add(HealthIssue("taxonomy", "词表骨架缺失（可选）", Severity.INFO, true))
+        // 语义检索环境：只报告，走 UI 安装/卸载
+        val venv = File(root, "root/.hermes/mnemo/venv/bin/python")
+        val model = File(root, "root/.hermes/mnemo/models/embed-int8.onnx")
+        if (!venv.isFile || !model.isFile) {
+            issues.add(HealthIssue("semantic_env", "语义检索未安装（可在记忆页安装）", Severity.INFO, false))
+        }
+        return Health(issues.isEmpty(), issues)
     }
 
     /**
      * 幂等铺设骨架。返回 skipped=true 表示因已有数据而整体跳过。
-     * 任何异常向上抛，由向导记为错误，不影响其它步骤。
+     * 只修程序文件 + taxonomy + 空库；events.jsonl 非空绝不覆盖；语义环境不碰。
      */
-    fun install(context: Context): Result {
+    fun install(context: Context): Result = installSelected(context, null)
+
+    /**
+     * 按勾选的 id 选择性修复。ids=null 表示全部可修项；空集合表示不修。
+     * 无论哪种，events.jsonl 非空绝不覆盖；autoFixable=false 的项一律跳过。
+     */
+    fun installSelected(context: Context, ids: Set<String>?): Result {
         val root = rootfs(context.filesDir)
         val dataDir = File(root, "root/.hermes/mnemo")
         val events = File(dataDir, "events.jsonl")
-
-        // 数据保护铁律：记录铺设前数据是否存在且非空，后续绝不覆盖/清空 events.jsonl。
         val dataKept = events.isFile && events.length() > 0
 
-        // 读 assets 固化内容（mnemo.py / SKILL.md）
+        fun wanted(id: String) = ids == null || ids.contains(id)
+
         val scriptBytes = context.assets.open("runtime/mnemo/mnemo.py").use { it.readBytes() }
         val skillBytes = context.assets.open("runtime/mnemo/SKILL.md").use { it.readBytes() }
-
-        // 程序文件：随 App 版本更新，内容有变化才原子覆盖（字节比对，避免无谓重写）
-        writeIfChanged(File(dataDir, "mnemo.py"), scriptBytes, executable = true)
-        // SKILL.md 落到 guest 的 skills 目录（用户明确路径）
-        writeIfChanged(File(root, "root/.hermes/skills/mnemo/SKILL.md"), skillBytes)
-        // /usr/local/bin/mnemo 包装脚本，裸命令可调
-        writeIfChanged(File(root, "usr/local/bin/mnemo"), wrapperBytes(), executable = true)
-
-        // 空库：仅当不存在时创建，绝不截断已有文件
-        if (!events.exists()) {
+        if (wanted("mnemo_py")) writeIfChanged(File(dataDir, "mnemo.py"), scriptBytes, executable = true)
+        if (wanted("skill")) writeIfChanged(File(root, "root/.hermes/skills/mnemo/SKILL.md"), skillBytes)
+        if (wanted("wrapper")) writeIfChanged(File(root, "usr/local/bin/mnemo"), wrapperBytes(), executable = true)
+        if (wanted("taxonomy")) writeIfChanged(File(dataDir, "taxonomy.yml"), taxonomySkeleton)
+        // 空库：仅当不存在时创建；非空绝不截断（即使勾选了 events 也不覆盖已有数据）
+        if (wanted("events") && !events.exists()) {
             events.parentFile?.mkdirs()
             events.createNewFile()
         }
-
-        return if (dataKept) Result(true, "mnemo 已存在，数据未覆盖（程序文件已同步）")
+        return if (dataKept) Result(true, "mnemo 数据未覆盖（程序文件已同步）")
                else Result(false, "mnemo 骨架已铺设")
     }
 
