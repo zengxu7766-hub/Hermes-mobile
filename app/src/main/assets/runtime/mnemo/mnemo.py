@@ -461,6 +461,11 @@ def cmd_update(args):
     for key in BUSINESS_FIELDS:
         if key in raw:
             merged[key] = raw[key]
+    # P3-1：archived 不在 BUSINESS_FIELDS，但需允许 update 设置归档位，
+    # 否则规范里"太碎条目 archived:true 沉底"在 CLI 层无路可走。
+    # 不传 archived 时沿用旧值（merged 已含），只在显式给出时覆盖；normalize 负责 bool 转换。
+    if "archived" in raw:
+        merged["archived"] = raw["archived"]
     items[idx] = normalize(merged, for_update=True)
     atomic_write_all(items)
     print("updated " + args.id)
