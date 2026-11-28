@@ -1,8 +1,22 @@
-# Hermes Mobile
+<p align="center">
+  <img src="docs/poster.png" alt="Hermes for Android 宣传海报" width="360">
+</p>
+
+<h1 align="center">Hermes for Android —— 把 AI 网关装进你的手机</h1>
 
 <p align="center">
-  <strong>在 Android 手机上本地运行 Hermes Agent 的宿主外壳</strong>
+  <strong>无需依赖云端，所有运算本地运行。一款 App，就是专属于你的私有 AI 智能中枢。</strong>
 </p>
+
+- ▫️ **本地终端**：内置终端环境，随时直连本地，调试、部署、热更新一站式完成
+- ▫️ **全平台消息接入**：QQ、微信、飞书一键对接，在常用聊天软件里随时唤起 AI
+- ▫️ **Cron 定时任务调度**：后台周期执行，关闭 App 也能自动运行，日志清理、心跳巡检、周期提醒全自动
+- ▫️ **记忆库 + 语义检索**：Python 模型本地独立运行，记住事件、人物、标签；所有数据仅保存在本机
+- ▫️ **人设 & 技能自由扩展**：记忆、人设、模型配置、技能四大模块自由编排，打造懂你的专属 AI 分身
+
+**你的数据，只属于你。**
+
+---
 
 Hermes Mobile 是一个 Android 应用外壳：它本身**不内置任何运行环境或模型**，而是在首次启动时引导安装 [Hermes Agent](https://github.com/NousResearch/hermes-agent) 官方发行版（通用 Linux / glibc 版），并在手机上提供本地管理界面。
 
@@ -11,10 +25,10 @@ Hermes Mobile 是一个 Android 应用外壳：它本身**不内置任何运行�
 ## 特性
 
 - **纯外壳，按需安装**：APK 不含运行时/镜像/软件包，首启引导安装 Hermes 官方发行版
-- **完整管理界面**：Jetpack Compose 界面——首页、终端、文件管理、定时任务、备份、日志、WebView、前台服务保活
+- **完整管理界面**：Jetpack Compose 界面——首页、终端、文件管理、定时任务、备份、日志、记忆库、WebView、前台服务保活
 - **通用 Linux 版路线**：官方 `install.sh`（glibc），与 PRoot Ubuntu 生态一致，不依赖 Termux 的 bionic 包
 - **后台保活**：前台服务 + 电池优化豁免引导
-- **外接记忆 mnemo**：底栏「记忆」页管理事件流水——列表/搜索/详情/导入备份；支持关键词检索与可选的语义检索（独立环境，不碰 Hermes）；勾选式骨架修复、词表设置
+- **外接记忆 mnemo**：底栏「记忆库」页管理事件流水——列表/搜索/详情/导入备份；支持关键词检索与可选的语义检索（独立环境，不碰 Hermes）；勾选式骨架修复、词表设置
 
 ## 外接记忆 mnemo
 
