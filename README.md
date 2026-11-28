@@ -56,7 +56,7 @@ Agent 的生活叙事情景记忆，与 Hermes 自带记忆、日记应用分开
 
 ## 致谢
 
-[Hermes Agent](https://github.com/NousResearch/hermes-agent)（MIT）· [hermes-for-android](https://github.com/JunWan666/hermes-for-android)（MIT，本项目外壳来源）· [PRoot](https://github.com/proot-me/proot) · Ubuntu
+[Hermes Agent](https://github.com/NousResearch/hermes-agent)（MIT）· [astrbot-for-android](https://github.com/JunWan666/astrbot-for-android)（MIT，本项目外壳来源）· [PRoot](https://github.com/proot-me/proot) · Ubuntu
 
 ## 许可
 

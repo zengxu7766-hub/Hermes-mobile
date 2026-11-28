@@ -56,7 +56,7 @@ Requires JDK 17 + Android SDK 35. Pushing to `main` triggers GitHub Actions to b
 
 ## Credits
 
-[Hermes Agent](https://github.com/NousResearch/hermes-agent) (MIT) · [hermes-for-android](https://github.com/JunWan666/hermes-for-android) (MIT, shell origin) · [PRoot](https://github.com/proot-me/proot) · Ubuntu
+[Hermes Agent](https://github.com/NousResearch/hermes-agent) (MIT) · [astrbot-for-android](https://github.com/JunWan666/astrbot-for-android) (MIT, shell origin) · [PRoot](https://github.com/proot-me/proot) · Ubuntu
 
 ## License
 
