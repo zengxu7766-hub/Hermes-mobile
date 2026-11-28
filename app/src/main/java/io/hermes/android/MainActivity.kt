@@ -396,7 +396,7 @@ class MainActivity : LocalizedActivity() {
             bottomBar = { if (selectedService != null) ServiceBottomBar(if (logViewerVisible) ServiceRoute.LOGS else serviceRoute) { route ->
                 if (route == ServiceRoute.LOGS) openLogs(LogCategory.valueOf(requireNotNull(selectedService).name))
                 else { logViewerVisible = false; logText = ""; serviceRoute = route }
-            } else if (page != ManagerPage.TERMINAL || !WindowInsets.isImeVisible) ManagerBottomBar(page) {
+            } else if (page != ManagerPage.SETTINGS && (page != ManagerPage.TERMINAL || !WindowInsets.isImeVisible)) ManagerBottomBar(page) {
                 page = it; logViewerVisible = false; logText = ""; selectedService = null; settingsRoute = SettingsRoute.ROOT
             } },
         ) { insets ->

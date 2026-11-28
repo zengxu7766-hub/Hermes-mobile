@@ -1,5 +1,6 @@
 <resources>
-    <string name="mnemo_title">事件记忆</string>
+    <string name="mnemo_tab_label">记忆库</string>
+    <string name="mnemo_title">记忆库</string>
     <string name="mnemo_search_hint">搜索事件 / 人物 / 标签</string>
     <string name="mnemo_import">导入</string>
     <string name="mnemo_import_result">导入结果</string>

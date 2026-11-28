@@ -141,7 +141,8 @@ private data class TaxonomyState(val cats: List<String>, val people: List<String
         }
     }
 
-    Box(modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
+    Box(modifier.fillMaxSize().background(UiTokens.backgroundBrush())) {
+        HomeWaveBackdrop()
         Column(Modifier.fillMaxSize().padding(horizontal = 16.dp, vertical = 12.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(stringResource(R.string.mnemo_title), style = MaterialTheme.typography.headlineSmall,
@@ -150,7 +151,7 @@ private data class TaxonomyState(val cats: List<String>, val people: List<String
             }
 
             // 语义检索卡
-            Card(shape = RoundedCornerShape(14.dp), modifier = Modifier.fillMaxWidth()) {
+            AppCard(Modifier.fillMaxWidth()) {
                 Column(Modifier.padding(14.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Text(stringResource(R.string.mnemo_semantic_title), style = MaterialTheme.typography.titleMedium,
@@ -194,7 +195,7 @@ private data class TaxonomyState(val cats: List<String>, val people: List<String
             Spacer(Modifier.height(10.dp))
 
             // 健康检查卡（勾选式）
-            Card(shape = RoundedCornerShape(14.dp), modifier = Modifier.fillMaxWidth()) {
+            AppCard(Modifier.fillMaxWidth()) {
                 Column(Modifier.padding(14.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Text(stringResource(R.string.mnemo_health_title), style = MaterialTheme.typography.titleMedium,
@@ -287,8 +288,7 @@ private data class TaxonomyState(val cats: List<String>, val people: List<String
                     }
                     else -> LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         items(filtered, key = { it.id }) { e ->
-                            Card(modifier = Modifier.fillMaxWidth().clickable { selected = e },
-                                shape = RoundedCornerShape(14.dp), colors = CardDefaults.cardColors()) {
+                            AppCard(Modifier.fillMaxWidth().clickable { selected = e }) {
                                 Column(Modifier.padding(14.dp)) {
                                     Text(e.whenText, style = MaterialTheme.typography.bodySmall,
                                         color = MaterialTheme.colorScheme.onSurfaceVariant)

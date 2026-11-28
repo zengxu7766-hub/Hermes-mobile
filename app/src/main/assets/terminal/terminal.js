@@ -269,7 +269,15 @@
     const term = new Terminal({
       fontFamily:'monospace',fontSize,scrollback:2000,cursorBlink:true,
       allowProposedApi:false,allowTransparency:false,convertEol:false,
-      theme:{background:'#121826',foreground:'#e5eaf3',cursor:'#7ba3ff',selectionBackground:'#35558c'},
+      // 浅色命令区主题：中性浅灰底 + 深字整套反转；ANSI 同步为浅底可读色板
+      theme:{
+        background:'#E8EAEE', foreground:'#2A3444', cursor:'#2E5CA6', cursorAccent:'#E8EAEE',
+        selectionBackground:'#C5DCF5',
+        black:'#2A3444', red:'#C0392B', green:'#1E8449', yellow:'#9A6B0B',
+        blue:'#2E5CA6', magenta:'#8E44AD', cyan:'#117A8B', white:'#5A6472',
+        brightBlack:'#7A8494', brightRed:'#D9534F', brightGreen:'#2E9E5B', brightYellow:'#8A6000',
+        brightBlue:'#4A7BC8', brightMagenta:'#A569BD', brightCyan:'#2AA5B5', brightWhite:'#3A4452'
+      },
       linkHandler:{activate:() => {}}
     });
     const fit = new FitAddon.FitAddon(); term.loadAddon(fit); term.open(element);

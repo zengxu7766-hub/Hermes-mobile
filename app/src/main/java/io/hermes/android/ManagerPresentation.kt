@@ -44,7 +44,7 @@ internal enum class ManagerPage(private val labelResource: Int, val icon: Int, v
     TERMINAL(R.string.terminal_name, R.drawable.ic_terminal),
     TASKS(R.string.tasks_title, R.drawable.ic_tasks),
     WEBSITES(R.string.websites_title, R.drawable.ic_link),
-    MEMORY(R.string.home_entry_memory, R.drawable.ic_entry_memory),
+    MEMORY(R.string.mnemo_tab_label, R.drawable.ic_memory_tab),
     // 设置页不再占底栏 tab，改由首页右上角齿轮进入；保留枚举值以复用设置页逻辑。
     SETTINGS(R.string.ui_settings, R.drawable.ic_settings, inBottomBar = false),
 ;
