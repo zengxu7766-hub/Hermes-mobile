@@ -169,6 +169,7 @@ internal class TerminalPage(
             if (ready) syncSessions()
         }
         Column(modifier.background(Brush.verticalGradient(listOf(TerminalTokens.BgTop, TerminalTokens.BgMid, TerminalTokens.BgBottom)))
+            .statusBarsPadding()
             .imePadding()
             .padding(start = TerminalTokens.PagePad, end = TerminalTokens.PagePad, bottom = TerminalTokens.KeypadBottomGap)) {
             // 标题卡（固定）：一整块均匀材质 + 外缘细边 + 卡外柔影。
