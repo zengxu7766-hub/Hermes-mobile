@@ -4,9 +4,8 @@
     <string name="mnemo_import">导入</string>
     <string name="mnemo_import_result">导入结果</string>
     <string name="mnemo_import_fail">导入失败：%1$s</string>
-    <string name="mnemo_count">共 %1$d 条</string>
+    <string name="mnemo_search_prompt">输入关键词搜索记忆事件</string>
     <string name="mnemo_count_filtered">共 %1$d 条 / 总 %2$d</string>
-    <string name="mnemo_empty">还没有记忆条目，让 agent 用 mnemo add 记一条吧</string>
     <string name="mnemo_no_match">没有匹配的事件</string>
     <string name="mnemo_detail_time">时间：%1$s</string>
     <string name="mnemo_detail_people">人物：%1$s</string>

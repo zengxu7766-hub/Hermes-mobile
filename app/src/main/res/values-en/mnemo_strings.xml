@@ -4,9 +4,8 @@
     <string name="mnemo_import">Import</string>
     <string name="mnemo_import_result">Import result</string>
     <string name="mnemo_import_fail">Import failed: %1$s</string>
-    <string name="mnemo_count">%1$d entries</string>
+    <string name="mnemo_search_prompt">Enter a keyword to search memory events</string>
     <string name="mnemo_count_filtered">%1$d entries / %2$d total</string>
-    <string name="mnemo_empty">No entries yet. Ask the agent to record one with mnemo add.</string>
     <string name="mnemo_no_match">No matching events</string>
     <string name="mnemo_detail_time">Time: %1$s</string>
     <string name="mnemo_detail_people">People: %1$s</string>

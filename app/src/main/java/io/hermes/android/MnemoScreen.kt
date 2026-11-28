@@ -60,7 +60,8 @@ private data class TaxonomyState(val cats: List<String>, val people: List<String
     var query by remember { mutableStateOf("") }
     var selected by remember { mutableStateOf<MnemoEntry?>(null) }
     var notice by remember { mutableStateOf<String?>(null) }
-    var loading by remember { mutableStateOf(true) }
+    var loading by remember { mutableStateOf(false) }
+    var dataLoaded by remember { mutableStateOf(false) } // 条目是否已按需读入内存（首次搜索时读一次）
     var health by remember { mutableStateOf<MnemoInstaller.Health?>(null) }
     var checked by remember { mutableStateOf<Set<String>>(emptySet()) }
     var semanticOn by remember { mutableStateOf(false) }
@@ -70,12 +71,14 @@ private data class TaxonomyState(val cats: List<String>, val people: List<String
 
     suspend fun checkHealth() = withContext(Dispatchers.IO) { MnemoInstaller.health(context) }
 
+    /** 按需读取全量事件到内存（仅首次搜索 / 导入后刷新时调用）。 */
     suspend fun load() {
         val r = withContext(Dispatchers.IO) { GuestFileManager.read(context, "/root/.hermes/mnemo/events.jsonl") }
         val list = if (r.ok) r.output.lineSequence().mapNotNull { line ->
             if (line.isBlank()) null else runCatching { MnemoEntry.from(JSONObject(line), line) }.getOrNull()
         }.toList() else emptyList()
         entries = list
+        dataLoaded = true
         loading = false
     }
 
@@ -112,14 +115,22 @@ private data class TaxonomyState(val cats: List<String>, val people: List<String
                 }.getOrElse { context.getString(R.string.mnemo_import_fail, it.message) }
             }
             notice = ok
-            load()
+            if (dataLoaded) load() // 已加载过才刷新缓存；未搜索过不读文件
         }
     }
 
     LaunchedEffect(Unit) {
         health = checkHealth() // 进入页只检查，不自动修复
         semanticOn = checkSemantic()
-        load()
+        // 进页不加载条目：只有用户搜索时才按需读取，避免条目多了进页就卡
+    }
+
+    // 搜索词变化时按需加载一次（缓存后在内存里过滤，不再重复读文件）
+    LaunchedEffect(query) {
+        if (query.isNotBlank() && !dataLoaded) {
+            loading = true
+            load()
+        }
     }
 
     val needles = query.trim().split(Regex("\\s+")).filter { it.isNotEmpty() }
@@ -258,33 +269,37 @@ private data class TaxonomyState(val cats: List<String>, val people: List<String
                 }
             }
             Spacer(Modifier.height(8.dp))
-            Text(
-                if (query.isNotBlank())
-                    stringResource(R.string.mnemo_count_filtered, filtered.size, entries.size)
-                else stringResource(R.string.mnemo_count, filtered.size),
-                style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            Spacer(Modifier.height(6.dp))
-            when {
-                loading -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
-                filtered.isEmpty() -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                    Text(if (entries.isEmpty()) stringResource(R.string.mnemo_empty)
-                         else stringResource(R.string.mnemo_no_match),
+            if (query.isBlank()) {
+                // 默认不加载、不展示条目：搜索才出结果，避免条目多了进页就卡
+                Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                    Text(stringResource(R.string.mnemo_search_prompt),
                         color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
-                else -> LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    items(filtered, key = { it.id }) { e ->
-                        Card(modifier = Modifier.fillMaxWidth().clickable { selected = e },
-                            shape = RoundedCornerShape(14.dp), colors = CardDefaults.cardColors()) {
-                            Column(Modifier.padding(14.dp)) {
-                                Text(e.whenText, style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant)
-                                Spacer(Modifier.height(4.dp))
-                                Text(e.event, style = MaterialTheme.typography.bodyLarge, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                                val meta = (e.people.map { "@$it" } + e.tags).joinToString("  ")
-                                if (meta.isNotBlank()) {
-                                    Spacer(Modifier.height(6.dp))
-                                    Text(meta, style = MaterialTheme.typography.labelSmall,
-                                        color = MaterialTheme.colorScheme.primary)
+            } else {
+                Text(stringResource(R.string.mnemo_count_filtered, filtered.size, entries.size),
+                    style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Spacer(Modifier.height(6.dp))
+                when {
+                    loading -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
+                    filtered.isEmpty() -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                        Text(stringResource(R.string.mnemo_no_match),
+                            color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                    else -> LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        items(filtered, key = { it.id }) { e ->
+                            Card(modifier = Modifier.fillMaxWidth().clickable { selected = e },
+                                shape = RoundedCornerShape(14.dp), colors = CardDefaults.cardColors()) {
+                                Column(Modifier.padding(14.dp)) {
+                                    Text(e.whenText, style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                    Spacer(Modifier.height(4.dp))
+                                    Text(e.event, style = MaterialTheme.typography.bodyLarge, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                                    val meta = (e.people.map { "@$it" } + e.tags).joinToString("  ")
+                                    if (meta.isNotBlank()) {
+                                        Spacer(Modifier.height(6.dp))
+                                        Text(meta, style = MaterialTheme.typography.labelSmall,
+                                            color = MaterialTheme.colorScheme.primary)
+                                    }
                                 }
                             }
                         }

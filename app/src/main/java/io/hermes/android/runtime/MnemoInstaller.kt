@@ -117,7 +117,15 @@ object MnemoInstaller {
         if (wanted("mnemo_py")) writeIfChanged(File(dataDir, "mnemo.py"), scriptBytes, executable = true)
         if (wanted("skill")) writeIfChanged(File(root, "root/.hermes/skills/mnemo/SKILL.md"), skillBytes)
         if (wanted("wrapper")) writeIfChanged(File(root, "usr/local/bin/mnemo"), wrapperBytes(), executable = true)
-        if (wanted("taxonomy")) writeIfChanged(File(dataDir, "taxonomy.yml"), taxonomySkeleton)
+        // taxonomy.yml 是用户数据（词表），与 events.jsonl 同等保护：
+        // 只在文件不存在时创建空骨架，已存在绝不动（哪怕内容不是骨架）。
+        if (wanted("taxonomy")) {
+            val tax = File(dataDir, "taxonomy.yml")
+            if (!tax.exists()) {
+                tax.parentFile?.mkdirs()
+                tax.writeBytes(taxonomySkeleton)
+            }
+        }
         // 空库：仅当不存在时创建；非空绝不截断（即使勾选了 events 也不覆盖已有数据）
         if (wanted("events") && !events.exists()) {
             events.parentFile?.mkdirs()
