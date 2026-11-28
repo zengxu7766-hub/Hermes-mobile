@@ -42,6 +42,21 @@ jobs:
             --sdk "$ANDROID_HOME" \
             --output-dir .cache/native-libs
 
+      - name: Prepare release signing material from secrets
+        # Signing keystore is never committed; reconstruct it in an ignored dir.
+        env:
+          SIGNING_KEYSTORE_B64: ${{ secrets.SIGNING_KEYSTORE_B64 }}
+          SIGNING_PASSWORD: ${{ secrets.SIGNING_PASSWORD }}
+          SIGNING_ALIAS: ${{ secrets.SIGNING_ALIAS }}
+          SIGNING_STORE_FILE: ${{ secrets.SIGNING_STORE_FILE }}
+        run: |
+          mkdir -p .cache/signing
+          echo "$SIGNING_KEYSTORE_B64" | base64 --decode > ".cache/signing/$SIGNING_STORE_FILE"
+          printf 'storeFile=%s\nstorePassword=%s\nkeyAlias=%s\nkeyPassword=%s\n' \
+            "$SIGNING_STORE_FILE" "$SIGNING_PASSWORD" "$SIGNING_ALIAS" "$SIGNING_PASSWORD" \
+            > .cache/signing/release.properties
+          echo "HERMES_RELEASE_SIGNING_PROPERTIES=$GITHUB_WORKSPACE/.cache/signing/release.properties" >> "$GITHUB_ENV"
+
       - name: Build signed release APK
         run: bash gradlew -PnativeLibsDir=../.cache/native-libs assembleBootstrapRelease --stacktrace
 

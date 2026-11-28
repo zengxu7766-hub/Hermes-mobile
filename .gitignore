@@ -52,3 +52,6 @@ test
 
 # Logs exported from a phone belong in the private troubleshooting archive.
 /hermes-napcat-*.log.txt
+
+# 发布签名材料：仅存本地与 GitHub Secrets，绝不入库
+signing/
