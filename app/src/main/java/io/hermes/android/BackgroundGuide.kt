@@ -14,7 +14,6 @@ import android.provider.Settings
 import android.widget.Toast
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
@@ -201,7 +200,7 @@ internal object BackgroundGuide {
 }
 
 @Composable private fun BackgroundStatusBadge(status: BackgroundSettingStatus) {
-    val dark = isSystemInDarkTheme()
+    val dark = ThemeState.isDark
     val color = when {
         !status.complete -> if (dark) UiTokens.Semantic.RESTART_AMBER else UiTokens.Semantic.RESTART_AMBER_FG
         status.manual -> MaterialTheme.colorScheme.primary
@@ -309,7 +308,7 @@ internal object BackgroundGuide {
     AlertDialog(onDismissRequest = onDismiss, title = { Text(topic.title) }, text = {
         Column(Modifier.heightIn(max = 380.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(14.dp)) {
             status?.let {
-                Surface(color = MaterialTheme.colorScheme.surfaceContainerHigh, shape = MaterialTheme.shapes.medium) {
+                Surface(color = UiTokens.Semantic.CARD_SURFACE, shape = MaterialTheme.shapes.medium) {
                     Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         BackgroundStatusBadge(it)
                         Text(it.detail, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)

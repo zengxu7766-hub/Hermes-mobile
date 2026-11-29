@@ -3,7 +3,6 @@ package io.hermes.android
 import androidx.compose.foundation.background
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
@@ -52,7 +51,7 @@ internal enum class ManagerPage(private val labelResource: Int, val icon: Int, v
 }
 
 @Composable internal fun ManagerTheme(content: @Composable () -> Unit) {
-    val colors = if (isSystemInDarkTheme()) darkColorScheme(
+    val colors = if (ThemeState.isDark) darkColorScheme(
         primary = UiTokens.Semantic.BLUE_DARK_PRIMARY, onPrimary = UiTokens.Semantic.BLUE_DARK_ON,
         primaryContainer = UiTokens.Semantic.BLUE_DARK_CONT, onPrimaryContainer = UiTokens.Semantic.BLUE_DARK_ONCONT,
         background = UiTokens.Semantic.DARK_BG, surface = UiTokens.Semantic.DARK_BG,
@@ -64,7 +63,7 @@ internal enum class ManagerPage(private val labelResource: Int, val icon: Int, v
         primaryContainer = UiTokens.Semantic.BLUE_CONT_LIGHT, onPrimaryContainer = UiTokens.Semantic.BLUE_700,
         background = UiTokens.Semantic.HOME_BG_TOP, surface = UiTokens.Semantic.HOME_BG_TOP,
         onSurface = UiTokens.Semantic.SURFACE_INK, onSurfaceVariant = UiTokens.Semantic.SURFACE_INK_ALT,
-        surfaceContainer = UiTokens.Semantic.SURFACE_CONT, surfaceContainerLow = Color.White,
+        surfaceContainer = UiTokens.Semantic.SURFACE_CONT, surfaceContainerLow = UiTokens.Semantic.CARD_SURFACE,
         outlineVariant = UiTokens.Semantic.OUTLINE_DARK,
     )
     val typography = Typography(
@@ -213,7 +212,7 @@ internal enum class ManagerPage(private val labelResource: Int, val icon: Int, v
 
 @Composable internal fun ManagerProcessBadge(process: ProcessState) {
     val color = when (process) {
-        ProcessState.RUNNING -> if (isSystemInDarkTheme()) UiTokens.Semantic.GREEN_BTN_LIGHT_1 else UiTokens.Semantic.SUCCESS_DARK
+        ProcessState.RUNNING -> if (ThemeState.isDark) UiTokens.Semantic.GREEN_BTN_LIGHT_1 else UiTokens.Semantic.SUCCESS_DARK
         ProcessState.CRASHED -> MaterialTheme.colorScheme.error
         ProcessState.STARTING, ProcessState.STOPPING -> UiTokens.Semantic.PROCESS_TRANSITION
         ProcessState.STOPPED -> MaterialTheme.colorScheme.onSurfaceVariant

@@ -82,7 +82,7 @@ internal fun webUiNeedsRecovery(id: ServiceId, state: ManagerState, origin: Stri
             }
         }
     }
-    Surface(Modifier.fillMaxSize().semantics { contentDescription = AppText.get(R.string.ui_webui_recovery_page, id.label) }, color = MaterialTheme.colorScheme.background) {
+    Surface(Modifier.fillMaxSize().semantics { contentDescription = AppText.get(R.string.ui_webui_recovery_page, id.label) }, color = UiTokens.containerColor()) {
         Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(24.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
             Spacer(Modifier.height(10.dp))
             ManagerServiceLogo(id)

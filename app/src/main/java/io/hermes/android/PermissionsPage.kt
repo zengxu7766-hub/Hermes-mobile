@@ -29,7 +29,7 @@ internal fun PermissionsPage(
     val context = LocalContext.current
     var deviceConfirm by remember { mutableStateOf(false) }
     val bridgeState by DeviceBridge.state.collectAsStateWithLifecycle()
-    Surface(Modifier.fillMaxSize()) {
+    Surface(Modifier.fillMaxSize(), color = UiTokens.containerColor()) {
         Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing)) {
             Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                 IconButton(onClick = onBack) {

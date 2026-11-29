@@ -1,6 +1,5 @@
 package io.hermes.android
 
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -259,9 +258,9 @@ internal object UiTokens {
 
     /** 第五层 · Shared：全 App 唯一的背景刷与容器色源头（顶层，不属于任何页面）。 */
     @Composable fun backgroundBrush(): Brush =
-        if (isSystemInDarkTheme()) SolidColor(Semantic.DARK_BG)
+        if (ThemeState.isDark) SolidColor(Semantic.DARK_BG)
         else Brush.verticalGradient(listOf(Semantic.HOME_BG_TOP, Semantic.HOME_BG_BOTTOM))
 
     @Composable fun containerColor(): Color =
-        if (isSystemInDarkTheme()) Semantic.DARK_BG else Semantic.HOME_BG_TOP
+        if (ThemeState.isDark) Semantic.DARK_BG else Semantic.HOME_BG_TOP
 }

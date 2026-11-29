@@ -2,7 +2,6 @@ package io.hermes.android
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.*
@@ -47,7 +46,7 @@ internal fun ManagerState.canStop(id: ServiceId? = null): Boolean = busy ||
 
 @Composable internal fun ManagerActionButton(label: String, onClick: () -> Unit, modifier: Modifier = Modifier,
     tone: ActionTone = ActionTone.PRIMARY, enabled: Boolean = true, description: String = label) {
-    val dark = isSystemInDarkTheme()
+    val dark = ThemeState.isDark
     val accent = when (tone) {
         ActionTone.START, ActionTone.ACCENT -> if (dark) UiTokens.Semantic.GREEN_BTN_LIGHT_2 else UiTokens.Semantic.GREEN_BTN
         ActionTone.STOP -> if (dark) UiTokens.Semantic.STOP_RED_LIGHT else UiTokens.Semantic.STOP_RED
@@ -113,7 +112,7 @@ internal data class ManagerMenuItem(val title: String, val icon: Int, val subtit
                 Row(Modifier.fillMaxWidth().height(rowHeight), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     row.forEach { item ->
                         Surface(Modifier.weight(1f).fillMaxHeight(), shape = MaterialTheme.shapes.medium,
-                            color = MaterialTheme.colorScheme.surfaceContainerLow) {
+                            color = UiTokens.Semantic.CARD_SURFACE) {
                             Row(Modifier.fillMaxSize().clickable(enabled = item.enabled, onClick = item.onClick).padding(horizontal = 14.dp),
                                 verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                                 ManagerGlyph(item.icon, if (item.enabled) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant)

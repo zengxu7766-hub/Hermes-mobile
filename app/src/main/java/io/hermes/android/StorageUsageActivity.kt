@@ -46,7 +46,7 @@ class StorageUsageActivity : LocalizedActivity() {
                 }
             }
             BackHandler { finish() }
-            Surface(Modifier.fillMaxSize()) {
+            Surface(Modifier.fillMaxSize(), color = UiTokens.containerColor()) {
                 Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing).padding(16.dp),
                     verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     Row(Modifier.fillMaxWidth()) {
