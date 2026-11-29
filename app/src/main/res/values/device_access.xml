@@ -4,7 +4,6 @@
     <string name="group_data">数据与维护</string>
     <string name="group_general">通用</string>
     <string name="group_remote">远程连接</string>
-    <string name="group_privilege">特权后端</string>
     <string name="group_background">后台运行</string>
     <string name="group_device_bridge">终端设备访问</string>
     <string name="device_access_title">Android 设备访问</string>

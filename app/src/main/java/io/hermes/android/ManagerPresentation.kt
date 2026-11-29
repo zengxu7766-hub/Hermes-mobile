@@ -26,7 +26,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import io.hermes.android.core.ProcessState
 import io.hermes.android.core.ServiceId
 import io.hermes.android.runtime.ManagerState
 import io.hermes.android.runtime.NetworkSnapshot
@@ -155,20 +154,6 @@ internal enum class ManagerPage(private val labelResource: Int, val icon: Int, v
     }
 }
 
-@Composable internal fun ManagerNotice(title: String, text: String, error: Boolean = false, onClick: () -> Unit) {
-    val color = if (error) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary
-    Surface(Modifier.fillMaxWidth().clickable(onClick = onClick), shape = MaterialTheme.shapes.medium, color = color.copy(alpha = 0.07f)) {
-        Row(Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Icon(painterResource(R.drawable.ic_info), null, Modifier.size(17.dp), tint = color)
-            Column(Modifier.weight(1f)) {
-                Text(title, style = MaterialTheme.typography.labelMedium, color = color)
-                Text(text, maxLines = 2, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.bodySmall, color = color)
-            }
-            Icon(painterResource(R.drawable.ic_chevron), null, Modifier.size(14.dp), tint = color)
-        }
-    }
-}
-
 /** 全 App 统一卡片：60% 冷灰雾填充 + 柔灰细边 + 蓝灰柔影，对齐 DSH 模式（偏灰不泛白）。 */
 @Composable internal fun AppCard(modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
     val shape = RoundedCornerShape(16.dp)
@@ -207,25 +192,6 @@ internal enum class ManagerPage(private val labelResource: Int, val icon: Int, v
             Icon(painterResource(R.drawable.ic_chevron), null, Modifier.size(16.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
         }
         if (divider) HorizontalDivider(Modifier.padding(start = 60.dp), color = MaterialTheme.colorScheme.outlineVariant)
-    }
-}
-
-@Composable internal fun ManagerProcessBadge(process: ProcessState) {
-    val color = when (process) {
-        ProcessState.RUNNING -> if (ThemeState.isDark) UiTokens.Semantic.GREEN_BTN_LIGHT_1 else UiTokens.Semantic.SUCCESS_DARK
-        ProcessState.CRASHED -> MaterialTheme.colorScheme.error
-        ProcessState.STARTING, ProcessState.STOPPING -> UiTokens.Semantic.PROCESS_TRANSITION
-        ProcessState.STOPPED -> MaterialTheme.colorScheme.onSurfaceVariant
-    }
-    Surface(shape = RoundedCornerShape(6.dp), color = color.copy(alpha = 0.09f)) {
-        Row(Modifier.padding(horizontal = 8.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(5.dp)) {
-            Box(Modifier.size(5.dp).background(color, RoundedCornerShape(5.dp)))
-            Text(when (process) {
-                ProcessState.STOPPED -> AppText.get(R.string.ui_stopped); ProcessState.STARTING -> AppText.get(R.string.ui_starting); ProcessState.RUNNING -> AppText.get(R.string.ui_running)
-                ProcessState.STOPPING -> AppText.get(R.string.ui_stopping); ProcessState.CRASHED -> AppText.get(R.string.ui_crashed)
-            }, style = MaterialTheme.typography.labelSmall, color = color)
-        }
     }
 }
 

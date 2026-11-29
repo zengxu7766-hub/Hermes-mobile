@@ -5,8 +5,6 @@
     <string name="language_subtitle" formatted="false">"跟随系统、简体中文或 English"</string>
     <string name="language_system" formatted="false">"跟随系统"</string>
     <string name="action_cancel" formatted="false">"取消"</string>
-    <string name="component_runtime" formatted="false">"运行环境"</string>
-    <string name="component_architecture" formatted="false">"架构"</string>
     <string name="ui_cancel" formatted="false">"取消"</string>
     <string name="ui_service_notifications" formatted="false">"运行通知"</string>
     <string name="ui_battery_optimization" formatted="false">"忽略电池优化"</string>
@@ -198,9 +196,6 @@
     <string name="ui_page">"%1$s页面"</string>
     <string name="ui_app_icon" formatted="false">"应用图标"</string>
     <string name="ui_logo">"%1$s 标识"</string>
-    <string name="ui_starting" formatted="false">"启动中"</string>
-    <string name="ui_stopping" formatted="false">"停止中"</string>
-    <string name="ui_crashed" formatted="false">"异常退出"</string>
     <string name="ui_app_memory" formatted="false">"本应用内存"</string>
     <string name="ui_device_ram" formatted="false">"手机总内存"</string>
     <string name="ui_app_share" formatted="false">"应用占比"</string>

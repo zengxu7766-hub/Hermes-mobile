@@ -5,8 +5,6 @@
     <string name="language_subtitle" formatted="false">"System default, 简体中文 or English"</string>
     <string name="language_system" formatted="false">"System default"</string>
     <string name="action_cancel" formatted="false">"Cancel"</string>
-    <string name="component_runtime" formatted="false">"Runtime"</string>
-    <string name="component_architecture" formatted="false">"Architecture"</string>
     <string name="ui_cancel" formatted="false">"Cancel"</string>
     <string name="ui_service_notifications" formatted="false">"Service notifications"</string>
     <string name="ui_battery_optimization" formatted="false">"Battery optimization"</string>
@@ -198,9 +196,6 @@
     <string name="ui_page">"%1$s page"</string>
     <string name="ui_app_icon" formatted="false">"App icon"</string>
     <string name="ui_logo">"%1$s logo"</string>
-    <string name="ui_starting" formatted="false">"Starting"</string>
-    <string name="ui_stopping" formatted="false">"Stopping"</string>
-    <string name="ui_crashed" formatted="false">"Crashed"</string>
     <string name="ui_app_memory" formatted="false">"App memory"</string>
     <string name="ui_device_ram" formatted="false">"Device RAM"</string>
     <string name="ui_app_share" formatted="false">"App share"</string>
