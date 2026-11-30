@@ -464,6 +464,7 @@ def ensure_index(items, force=False):
     if not missing:
         return True
     ok_all = True
+    fresh = {}   # 本次算出的新向量，锁外计算避免长时间持锁阻塞事件写入
     # 分批，避免一次塞太多
     for i in range(0, len(missing), 32):
         batch = missing[i:i + 32]
@@ -472,20 +473,30 @@ def ensure_index(items, force=False):
             ok_all = False
             break
         for it, v in zip(batch, vecs):
-            vectors[it["id"]] = {
+            fresh[it["id"]] = {
                 "id": it["id"], "hash": item_hash(it), "dim": EMBED_DIM,
                 "model": EMBED_MODEL, "vec": v,
             }
     if ok_all:
-        # 只有全量重建（force）才按全体存活集裁剪，清掉已删除条目的向量。
-        # 增量补嵌时 items 可能只是本次新增/修改的一条，若按它裁剪会把全库其他向量删光
-        # （P0-3 索引自毁）。增量一律保留所有既有向量，只覆盖本次写入的。
-        if force:
-            live = set(ids.keys())
-            rows = [r for k, r in vectors.items() if k in live]
+        # P2-1：向量读-改-写纳入与 events 同一把写锁。持锁后重读最新向量表再合并本次结果，
+        # 避免并发 add 各自基于旧快照写回、互相覆盖导致丢行。embed 已在锁外算好，持锁期只做合并落盘。
+        lfd = _lock_fd()
+        try:
+            fcntl.flock(lfd, fcntl.LOCK_EX)
+            latest = load_vectors()
+            for k, v in fresh.items():
+                latest[k] = v
+            # 只有全量重建（force）才按全体存活集裁剪，清掉已删除条目的向量。
+            # 增量一律保留所有既有向量，只覆盖本次写入的（P0-3 索引自毁防护）。
+            if force:
+                live = set(ids.keys())
+                rows = [r for k, r in latest.items() if k in live]
+            else:
+                rows = list(latest.values())
             write_vectors(rows)
-        else:
-            write_vectors(list(vectors.values()))
+        finally:
+            fcntl.flock(lfd, fcntl.LOCK_UN)
+            os.close(lfd)
     return ok_all
 
 
@@ -633,9 +644,16 @@ def cmd_delete(args):
     atomic_write_all(items, replace_all=True)
     print("deleted " + args.id)
     try:
-        vectors = load_vectors()
-        vectors.pop(ident, None)
-        write_vectors([r for k, r in vectors.items()])
+        # 与 ensure_index 同源：向量读-改-写纳入 .write.lock，避免并发 add/embed 互相覆盖。
+        lfd = _lock_fd()
+        try:
+            fcntl.flock(lfd, fcntl.LOCK_EX)
+            vectors = load_vectors()
+            vectors.pop(ident, None)
+            write_vectors(list(vectors.values()))
+        finally:
+            fcntl.flock(lfd, fcntl.LOCK_UN)
+            os.close(lfd)
     except Exception:
         pass
 
