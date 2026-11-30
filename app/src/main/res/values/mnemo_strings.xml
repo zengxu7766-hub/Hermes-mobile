@@ -63,4 +63,14 @@
     <string name="mnemo_export">导出</string>
     <string name="mnemo_export_done">备份已导出</string>
     <string name="mnemo_export_fail">导出失败：%1$s</string>
+
+    <!-- P2：五维检索 UI（语法提示 / 时间快捷 / 双空态） -->
+    <string name="mnemo_syntax_hint">语法</string>
+    <string name="mnemo_syntax_help">维度:值 定位坐标；值1|值2 表示任一；例如 场景:验收|复测 地点:重庆。不写维度则为全库关键词搜索。</string>
+    <string name="mnemo_time_quick">时间</string>
+    <string name="mnemo_time_today">今天</string>
+    <string name="mnemo_time_week">近7天</string>
+    <string name="mnemo_time_month">近30天</string>
+    <string name="mnemo_empty_filtered">当前坐标下没有匹配的事件</string>
+    <string name="mnemo_remove_coords">移除坐标，全库搜索</string>
 </resources>

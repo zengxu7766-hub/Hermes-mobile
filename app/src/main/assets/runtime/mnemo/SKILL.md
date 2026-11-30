@@ -1,7 +1,7 @@
 ---
 name: mnemo
 description: "外接记忆 mnemo：记事件（mnemo add）、搜回忆（mnemo search）的轻量事件流水。"
-version: 3.1.0
+version: 3.2.0
 author: Hermes Agent
 license: MIT
 metadata:
@@ -13,7 +13,7 @@ metadata:
 
 轻量外接记忆工具：每条事件一行 JSON、追加写入、可检索（关键词默认，语义可选）。不常驻、不开端口、基础功能仅需标准库。
 
-本说明书对应**下一版本定稿 v3.0**（向量检索 + 词表页 + 切换式健康检查 + 卸载），按 B 方案把环境细节抽象化（agent 只通过 `mnemo status` 感知语义环境），随该版本一并固化进安装向导。
+本说明书对应 v3.2（五维检索）：纲（cats）+ 五维坐标（when/people/地点/项目线/场景），检索语法与词表 v3 均由 CLI 实现；环境细节保持抽象化（agent 只通过 `mnemo status` 感知语义环境）。
 
 ## 与其他记忆形式的分工
 
@@ -47,7 +47,9 @@ metadata:
 
 ```bash
 mnemo add < event.json              # 从 stdin 读一整条 JSON（id/created 由脚本生成）
-mnemo search [--q 关键词] [--semantic] [--k 5] [--min 0.42] [--people 人物] [--from 日期] [--to 日期] [--cat 分类] [--tags 标签] [--include-archived]
+mnemo search [位置token...] [--q 关键词] [--semantic|--mode semantic|keyword] [--k 5] [--min 0.42] [--people 人物] [--from 日期] [--to 日期] [--cat 分类] [--tags 标签] [--dim 维度:值] [--max-scan 20000] [--include-archived]
+    # 位置token：维度:值，维内 OR 用 `值1|值2`，跨维 AND；CLI 无引号语义，`|` 一律 OR、`:` 只拆第一个
+mnemo gen-fixture N            # 程序化构造规模集（验收用，兼容 --gen-fixture N 写法）
 mnemo get <id>                      # 按 id 取一条
 mnemo update <id> < event.json      # 按 id 改
 mnemo delete <id>                   # 按 id 删
@@ -59,7 +61,8 @@ mnemo export [--out 路径]            # 导出备份 zip（不指定则写默�
 mnemo import < zip>                 # 从备份恢复（库非空默认拒绝，需 --force）
 ```
 
-输出约定：`search` / `get` / `recent` 输出固定 JSONL（一行一条 JSON，空结果无输出）。检索通道标记走 stderr 一行 `mnemo mode: semantic|keyword`，不进 JSONL；`status` 输出 JSON 含 `mode` 字段。
+输出约定：`search` / `get` / `recent` 输出固定 JSONL（一行一条 JSON，空结果无输出）。检索通道标记走 stderr 一行 `mnemo mode: semantic|keyword`，不进 JSONL；结构化提示走 stderr 一行 `mnemo notice: {"code","level","message"}`（W001–W010 / E001–E002），App 会内联渲染；`status` 输出 JSON 含 `mode` 字段。
+坐标模式零结果时发 `EMPTY_FILTERED` notice 且不降级，用户可移除坐标转全库模式（显式切换，非自动降级）。
 
 ## 条目字段
 
@@ -104,17 +107,22 @@ mnemo import < zip>                 # 从备份恢复（库非空默认拒绝，
 
 ## 词表（taxonomy.yml）
 
-- 只铺空骨架；删除文件 = 不启用词表，一切放行
-- 用户经 UI 面板维护：分类（cats，单选）/人名（people，多选）两套独立列表，删除语义为"停用"，不影响已记录条目
-- 维护方追加纪律：只增不删、留注释
-- 软校验：不在词表的分类/人名提示一句仍写入；文件缺失零校验
+- v3 结构：`schema_version: 3` + cats / people / dims（维度值） / aliases（精确别名）；缺失或损坏即降级（fail-open），删除文件 = 不启用词表，一切放行
+- 降级态：注册/首次提示/同义提示/护栏/别名停用，但维度过滤基于事件 tags 字面匹配照常工作，历史数据可检索
+- 写入侧软校验：新纲/新维度首次提示、新值静默、同义（编辑距离≤1 或内置拼音小表）提示 W005、保留名拒绝 E002、多纲拒绝 E001、护栏 len(dims)>8 提示 W006；均不阻断写入
+- alias 精确命中归一 canonical（不模糊）；只改 aliases，绝不改历史事件数据
+- 用户经 App 词表页维护 cats/people；dims/aliases 由程序维护、UI 保真不抹除
 
 ```yaml
-# mnemo 词表（可选）。删除本文件 = 不启用词表，记录不受限制
-cats:      # 分类
-  # - cat:决定
-people:    # 人名
-  # - 示例人名
+schema_version: 3
+cats: [决定, 约定, 项目, 环境, 家人, 其他]
+people: [主人, 瑶瑶, 阿拾]
+dims:
+  地点: [重庆, 北京]
+  项目线: []
+  场景: [验收, 复测]
+aliases:
+  瑶瑶: [瑶]
 ```
 
 ## 健康检查与修复边界
@@ -143,6 +151,7 @@ people:    # 人名
 
 - `command not found: mnemo` → 骨架未部署，应由安装向导创建
 - 库非空时 `import` 拒绝，恢复需空库或 --force
+- 坐标零结果发 `EMPTY_FILTERED`、`add` 缺 when 发 `W001`、import 缺 when 标 null+`W002`——这些都是 notice，不是错误，照常处理
 - `add`/`update` 走 stdin；底层为临时文件+rename 原子重写，不断电不坏
 - 事件条目保持一句话；生活叙事交日记应用
 - 重装向导不覆盖数据；语义检索环境由 UI 管理，重装不自动删

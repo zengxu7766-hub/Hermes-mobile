@@ -63,4 +63,14 @@
     <string name="mnemo_export">Export</string>
     <string name="mnemo_export_done">Backup exported</string>
     <string name="mnemo_export_fail">Export failed: %1$s</string>
+
+    <!-- P2: five-dimension retrieval UI (syntax / time chips / empty states) -->
+    <string name="mnemo_syntax_hint">Syntax</string>
+    <string name="mnemo_syntax_help">Use dim:value for coordinates; value1|value2 matches either. Example: scene:accept|retest place:Chongqing. Without a dimension it is an all-library keyword search.</string>
+    <string name="mnemo_time_quick">Time</string>
+    <string name="mnemo_time_today">Today</string>
+    <string name="mnemo_time_week">Last 7 days</string>
+    <string name="mnemo_time_month">Last 30 days</string>
+    <string name="mnemo_empty_filtered">No events match the current coordinates</string>
+    <string name="mnemo_remove_coords">Remove coordinates, search all</string>
 </resources>

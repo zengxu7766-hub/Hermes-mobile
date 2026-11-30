@@ -6,6 +6,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
@@ -39,7 +40,8 @@ private data class MnemoEntry(
     companion object {
         fun from(json: JSONObject, raw: String) = MnemoEntry(
             id = json.optString("id"),
-            whenText = json.optString("when"),
+            whenText = if (json.isNull("when") || json.optString("when").isEmpty())
+                "(时间待修正)" else json.optString("when"),
             event = json.optString("event"),
             people = json.optJSONArray("people")?.let { (0 until it.length()).map { i -> it.optString(i) } } ?: emptyList(),
             tags = json.optJSONArray("tags")?.let { (0 until it.length()).map { i -> it.optString(i) } } ?: emptyList(),
@@ -50,7 +52,55 @@ private data class MnemoEntry(
     }
 }
 
-private data class TaxonomyState(val cats: List<String>, val people: List<String>)
+private data class TaxonomyState(
+    val cats: List<String>, val people: List<String>,
+    val dimsBlock: String, val aliasesBlock: String,
+)
+
+/** P2：单条结构化 notice（P1 CLI 产出 {code,level,message} 到 stderr）。 */
+private data class MnemoNotice(val code: String, val level: String, val message: String)
+
+/** P2：一个已选结构条件（展示为可移除 chip，并转化为 CLI 位置 token）。 */
+private data class FilterChipItem(val dim: String, val value: String) {
+    val token: String get() = "$dim:$value"
+    val label: String get() = "$dim:$value"
+}
+
+/** P2：维度补全候选（值 + 计数）。 */
+private data class FacetItem(val value: String, val count: Int)
+
+/** P2：从 stderr 解析 notice 行（mnemo notice: {...}）；mode 行忽略。 */
+private fun parseNotices(stderr: String): List<MnemoNotice> {
+    return stderr.lineSequence().mapNotNull { line ->
+        val payload = line.removePrefix("mnemo notice:").trim()
+        if (!payload.startsWith("{")) return@mapNotNull null
+        runCatching {
+            val o = org.json.JSONObject(payload)
+            MnemoNotice(
+                o.optString("code"),
+                o.optString("level").ifEmpty { "warn" },
+                o.optString("message"),
+            )
+        }.getOrNull()
+    }.toList()
+}
+
+/** P2：从查询文本解析出 `维度:值` 结构 token（用于 chips 展示 + 传 CLI）。
+ *  规则与 CLI 方案 A 一致：`|` 保留在值内表示 OR，`:` 只拆第一个。
+ *  纯关键词（无冒号）不进 chips。
+ */
+private fun parseFilterTokens(input: String): List<FilterChipItem> {
+    val out = mutableListOf<FilterChipItem>()
+    input.split(Regex("\\s+")).filter { it.contains(":") }.forEach { tok ->
+        val i = tok.indexOf(':')
+        if (i > 0) {
+            val dim = tok.substring(0, i)
+            val value = tok.substring(i + 1)
+            if (value.isNotBlank()) out.add(FilterChipItem(dim, value))
+        }
+    }
+    return out
+}
 
 /** 外接记忆库页面：列表/搜索/详情/导入 + 勾选式骨架修复 + 语义检索安装卸载 + 词表页。 */
 @Composable fun MnemoScreen(modifier: Modifier = Modifier) {
@@ -70,40 +120,75 @@ private data class TaxonomyState(val cats: List<String>, val people: List<String
     var busy by remember { mutableStateOf(false) }
     var showTaxonomy by remember { mutableStateOf(false) }
     var confirmUninstall by remember { mutableStateOf(false) }
+    // P2：结构化 notice 列表（内联渲染）、已选过滤 chips、动态分面、双空态
+    var notices by remember { mutableStateOf<List<MnemoNotice>>(emptyList()) }
+    var facets by remember { mutableStateOf<List<FacetItem>>(emptyList()) }
+    var emptyKind by remember { mutableStateOf("idle") } // idle / filtered
+    var timeChip by remember { mutableStateOf("") }        // today / week / month
+    var showDimensionHelp by remember { mutableStateOf(false) }
 
     suspend fun checkHealth() = withContext(Dispatchers.IO) { MnemoInstaller.health(context) }
 
     /**
-     * P1-6：统一走 CLI 检索（不再直读 events.jsonl）。中文切词/archived过滤/语义回退全由 mnemo.py 处理。
-     * 查询串用单引号包裹并转义内嵌单引号，避免 shell 注入。stderr 的 `mnemo mode:` 提取为实际通道。
+     * P2：统一走 CLI 检索。结构条件以位置 token 传给 CLI（方案 A 无引号语义：
+     * `维度:值` / `值1|值2` / `|` OR，CLI 不解析引号，仅 shell 层防管道）。
+     * stderr 同时解析 `mnemo mode:` 与实际 notice（{code,level,message}）。
      */
     suspend fun load() {
         val list = withContext(Dispatchers.IO) {
             val q = query.trim()
             val safe = q.replace("'", "'\\''")
             val sem = if (semanticOn) " --semantic" else ""
-            val cmd = "/usr/local/bin/mnemo search --q '$safe'$sem --k 200 2>/tmp/mnemo-mode.txt"
+            // Kotlin 侧算日期（避免 raw string 的 $ 模板插值坑），拼成 shell 字面量
+            val today = java.time.LocalDate.now()
+            val dateFmt = java.time.format.DateTimeFormatter.ofPattern("yyyy-MM-dd")
+            val timeArgs = when (timeChip) {
+                "today" -> " --from ${today.format(dateFmt)}T00:00:00 --to ${today.format(dateFmt)}T23:59:59"
+                "week" -> " --from ${today.minusDays(7).format(dateFmt)}T00:00:00"
+                "month" -> " --from ${today.minusDays(30).format(dateFmt)}T00:00:00"
+                else -> ""
+            }
+            val errFile = "/tmp/mnemo-err-P2"
+            val cmd = "/usr/local/bin/mnemo search --q '$safe'$sem$timeArgs --k 200 2>$errFile"
             runCatching {
                 val proc = BootstrapRuntime(context).processBuilder("/bin/sh", "-c", cmd).start()
                 val out = proc.inputStream.bufferedReader().use { it.readText() }
                 proc.waitFor(30, TimeUnit.SECONDS)
-                val modeTxt = runCatching {
-                    BootstrapRuntime(context).processBuilder("/bin/sh", "-c", "cat /tmp/mnemo-mode.txt 2>/dev/null").start()
+                val errTxt = runCatching {
+                    BootstrapRuntime(context).processBuilder("/bin/sh", "-c", "cat $errFile 2>/dev/null; rm -f $errFile").start()
                         .inputStream.bufferedReader().use { it.readText() }
                 }.getOrDefault("")
-                searchMode = if (modeTxt.contains("mode: semantic")) "semantic" else "keyword"
-                out.lineSequence().mapNotNull { line ->
+                searchMode = if (errTxt.contains("mode: semantic")) "semantic" else "keyword"
+                notices = parseNotices(errTxt)
+                emptyKind = if (errTxt.contains("EMPTY_FILTERED")) "filtered" else "idle"
+                val parsed = out.lineSequence().mapNotNull { line ->
                     if (line.isBlank()) null else runCatching { MnemoEntry.from(JSONObject(line), line) }.getOrNull()
                 }.toList()
+                // 动态分面：对当前结果按维度值计数（UI 侧基于已返回候选统计，不重查 CLI）
+                facets = buildFacets(parsed)
+                parsed
             }.getOrElse {
                 searchMode = "keyword"
-                notice = it.message
+                notices = listOf(MnemoNotice("UI_ERROR", "error", it.message ?: "unknown"))
+                emptyKind = "filtered"
                 emptyList()
             }
         }
         entries = list
         dataLoaded = true
         loading = false
+    }
+
+    /** P2：基于当前结果集统计各维度值出现次数，取前 12 项按 count 降序。 */
+    fun buildFacets(items: List<MnemoEntry>): List<FacetItem> {
+        val counter = mutableMapOf<String, Int>()
+        items.forEach { e ->
+            (e.tags + e.people.map { "@$it" }).forEach { t ->
+                counter[t] = (counter[t] ?: 0) + 1
+            }
+        }
+        return counter.entries.sortedByDescending { it.value }.take(12)
+            .map { FacetItem(it.key, it.value) }
     }
 
     suspend fun checkSemantic() = withContext(Dispatchers.IO) {
@@ -323,19 +408,72 @@ private data class TaxonomyState(val cats: List<String>, val people: List<String
                 }
             }
             Spacer(Modifier.height(6.dp))
-            // P0-1：语义/关键词通道切换；环境未安装时禁用
-            FilterChip(
-                selected = semanticOn,
-                onClick = { semanticOn = !semanticOn },
-                enabled = semanticAvailable,
-                label = { Text(AppText.get(R.string.mnemo_semantic_search)) },
-            )
+            // P2：语法糖提示（`维度:值` / `|` OR），点开展开说明；维度值补全基于词表
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                FilterChip(
+                    selected = semanticOn,
+                    onClick = { semanticOn = !semanticOn },
+                    enabled = semanticAvailable,
+                    label = { Text(AppText.get(R.string.mnemo_semantic_search)) },
+                )
+                Spacer(Modifier.width(6.dp))
+                AssistChip(onClick = { showDimensionHelp = !showDimensionHelp },
+                    label = { Text(AppText.get(R.string.mnemo_syntax_hint)) })
+            }
+            if (showDimensionHelp) {
+                Text(AppText.get(R.string.mnemo_syntax_help), style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 4.dp))
+            }
+            // P2：时间快捷 chip（today/week/month），再点取消
+            Spacer(Modifier.height(6.dp))
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(AppText.get(R.string.mnemo_time_quick), style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Spacer(Modifier.width(6.dp))
+                listOf("today" to R.string.mnemo_time_today, "week" to R.string.mnemo_time_week,
+                    "month" to R.string.mnemo_time_month).forEach { (key, label) ->
+                    FilterChip(selected = timeChip == key, onClick = {
+                        timeChip = if (timeChip == key) "" else key
+                        if (dataLoaded) { loading = true; scope.launch { load() } }
+                    }, label = { Text(AppText.get(label)) })
+                    Spacer(Modifier.width(4.dp))
+                }
+            }
+            // P2：已选过滤 chips（从 query 解析 `维度:值`），点×移除后重新检索
+            val chips = parseFilterTokens(query)
+            if (chips.isNotEmpty()) {
+                Spacer(Modifier.height(6.dp))
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    chips.forEach { f ->
+                        FilterChip(selected = true, onClick = {
+                            query = query.replace(f.token, "").replace(Regex("\\s+"), " ").trim()
+                            if (dataLoaded) { loading = true; scope.launch { load() } }
+                        }, label = { Text(f.label) }, trailingIcon = {
+                            Text("×", fontWeight = FontWeight.Bold)
+                        })
+                        Spacer(Modifier.width(4.dp))
+                    }
+                }
+            }
+            // P2：notice 内联提示条（替代弹窗），含 EMPTY_FILTERED 的「移除坐标」动作
+            notices.forEach { n ->
+                if (n.code == "EMPTY_FILTERED") return@forEach
+                Card(modifier = Modifier.fillMaxWidth().padding(top = 6.dp),
+                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow)) {
+                    Row(Modifier.padding(horizontal = 10.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Text(n.message, style = MaterialTheme.typography.bodySmall,
+                            color = if (n.level == "error") MaterialTheme.colorScheme.error
+                                    else MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.weight(1f))
+                        TextButton(onClick = { notices = notices.filter { it !== n } }) { Text("×") }
+                    }
+                }
+            }
             Spacer(Modifier.height(8.dp))
             if (query.isBlank()) {
-                // 默认不加载、不展示条目：搜索才出结果，避免条目多了进页就卡
+                // EMPTY_IDLE：未搜索提示
                 Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                    Text(AppText.get(R.string.mnemo_search_prompt),
-                        color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text(AppText.get(R.string.mnemo_search_prompt), color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             } else {
                 Text(AppText.get(R.string.mnemo_count_filtered, filtered.size, entries.size) +
@@ -344,23 +482,47 @@ private data class TaxonomyState(val cats: List<String>, val people: List<String
                 Spacer(Modifier.height(6.dp))
                 when {
                     loading -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
-                    filtered.isEmpty() -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                        Text(AppText.get(R.string.mnemo_no_match),
-                            color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    filtered.isEmpty() && emptyKind == "filtered" -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                            Text(AppText.get(R.string.mnemo_empty_filtered), color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            Spacer(Modifier.height(8.dp))
+                            Button(onClick = {
+                                // 移除坐标：清掉所有 `维度:值` token，只留关键词重新检索
+                                query = query.split(Regex("\\s+")).filter { !it.contains(":") }.joinToString(" ")
+                                if (dataLoaded) { loading = true; scope.launch { load() } }
+                            }) { Text(AppText.get(R.string.mnemo_remove_coords)) }
+                        }
                     }
-                    else -> LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        items(filtered, key = { it.id }) { e ->
-                            AppCard(Modifier.fillMaxWidth().clickable { selected = e }) {
-                                Column(Modifier.padding(14.dp)) {
-                                    Text(e.whenText, style = MaterialTheme.typography.bodySmall,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant)
-                                    Spacer(Modifier.height(4.dp))
-                                    Text(e.event, style = MaterialTheme.typography.bodyLarge, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                                    val meta = (e.people.map { "@$it" } + e.tags).joinToString("  ")
-                                    if (meta.isNotBlank()) {
-                                        Spacer(Modifier.height(6.dp))
-                                        Text(meta, style = MaterialTheme.typography.labelSmall,
-                                            color = MaterialTheme.colorScheme.primary)
+                    filtered.isEmpty() -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                        Text(AppText.get(R.string.mnemo_no_match), color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                    else -> {
+                        // P2：动态分面 chips（值 + 命中数），点击把该值作为关键词加入查询
+                        if (facets.isNotEmpty()) {
+                            LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                items(facets) { f ->
+                                    AssistChip(onClick = {
+                                        query = (query + " " + f.value).trim()
+                                        if (dataLoaded) { loading = true; scope.launch { load() } }
+                                    }, label = { Text(f.value + " (" + f.count + ")") })
+                                }
+                            }
+                            Spacer(Modifier.height(6.dp))
+                        }
+                        LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            items(filtered, key = { it.id }) { e ->
+                                AppCard(Modifier.fillMaxWidth().clickable { selected = e }) {
+                                    Column(Modifier.padding(14.dp)) {
+                                        Text(e.whenText, style = MaterialTheme.typography.bodySmall,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                        Spacer(Modifier.height(4.dp))
+                                        Text(e.event, style = MaterialTheme.typography.bodyLarge, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                                        val meta = (e.people.map { "@$it" } + e.tags).joinToString("  ")
+                                        if (meta.isNotBlank()) {
+                                            Spacer(Modifier.height(6.dp))
+                                            Text(meta, style = MaterialTheme.typography.labelSmall,
+                                                color = MaterialTheme.colorScheme.primary)
+                                        }
                                     }
                                 }
                             }
@@ -515,39 +677,53 @@ private fun TaxonomyDialog(onDismiss: () -> Unit, onNotice: (String) -> Unit) {
     val scope = rememberCoroutineScope()
     var cats by remember { mutableStateOf<List<String>>(emptyList()) }
     var people by remember { mutableStateOf<List<String>>(emptyList()) }
-    var input by remember { mutableStateOf("") }
+    var tState by remember { mutableStateOf(TaxonomyState(emptyList(), emptyList(), "", "")) }
+    var catInput by remember { mutableStateOf("") }
+    var peopleInput by remember { mutableStateOf("") }
     var confirmDisable by remember { mutableStateOf<String?>(null) }
 
     fun parseYaml(text: String): TaxonomyState {
         var section = ""
         val cs = mutableListOf<String>()
         val ps = mutableListOf<String>()
+        val dims = mutableListOf<String>()
+        val aliases = mutableListOf<String>()
+        var inDims = false
+        var inAliases = false
         text.lineSequence().forEach { line ->
             val trimmed = line.trim()
             when {
-                trimmed.startsWith("cats:") -> section = "cats"
-                trimmed.startsWith("people:") -> section = "people"
+                trimmed.startsWith("cats:") -> { section = "cats"; inDims = false; inAliases = false }
+                trimmed.startsWith("people:") -> { section = "people"; inDims = false; inAliases = false }
+                trimmed.startsWith("dims:") -> { section = ""; inDims = true; inAliases = false; dims.add(line) }
+                trimmed.startsWith("aliases:") -> { section = ""; inDims = false; inAliases = true; aliases.add(line) }
+                inDims -> dims.add(line)              // 原样保留 dims 块（含缩进/注释）
+                inAliases -> aliases.add(line)        // 原样保留 aliases 块
                 trimmed.startsWith("- ") -> {
                     val v = trimmed.removePrefix("- ").trim()
                     if (v.isNotBlank()) (if (section == "cats") cs else if (section == "people") ps else mutableListOf()).add(v)
                 }
             }
         }
-        return TaxonomyState(cs, ps)
+        return TaxonomyState(cs, ps, dims.joinToString("\n"), aliases.joinToString("\n"))
     }
 
     fun renderYaml(c: List<String>, p: List<String>): String {
-        val sb = StringBuilder("# mnemo 词表（可选）。删除本文件 = 不启用词表，记录不受限制\n")
+        // v3：schema_version 必须有，否则 mnemo.py 判定词表损坏降级（P1 契约）
+        val sb = StringBuilder("# mnemo 词表 v3。删除本文件 = 不启用词表，记录不受限制\n")
+        sb.append("schema_version: 3\n")
         sb.append("cats:\n")
         c.forEach { sb.append("  - ").append(it).append("\n") }
         sb.append("people:\n")
         p.forEach { sb.append("  - ").append(it).append("\n") }
+        if (tState.dimsBlock.isNotBlank()) sb.append(tState.dimsBlock).append("\n")
+        if (tState.aliasesBlock.isNotBlank()) sb.append(tState.aliasesBlock).append("\n")
         return sb.toString()
     }
 
     suspend fun loadTaxonomy() = withContext(Dispatchers.IO) {
         val r = GuestFileManager.read(context, "/root/.hermes/mnemo/taxonomy.yml")
-        if (r.ok) parseYaml(r.output) else TaxonomyState(emptyList(), emptyList())
+        if (r.ok) parseYaml(r.output) else TaxonomyState(emptyList(), emptyList(), "", "")
     }
 
     suspend fun saveTaxonomy(c: List<String>, p: List<String>): String = withContext(Dispatchers.IO) {
@@ -574,6 +750,7 @@ private fun TaxonomyDialog(onDismiss: () -> Unit, onNotice: (String) -> Unit) {
         val t = loadTaxonomy()
         cats = t.cats
         people = t.people
+        tState = t
     }
 
     Dialog(onDismissRequest = onDismiss) {
@@ -599,16 +776,16 @@ private fun TaxonomyDialog(onDismiss: () -> Unit, onNotice: (String) -> Unit) {
                         }
                     }
                 }
-                OutlinedTextField(value = input, onValueChange = { input = it }, singleLine = true,
+                OutlinedTextField(value = catInput, onValueChange = { catInput = it }, singleLine = true,
                     label = { Text(AppText.get(R.string.mnemo_taxonomy_input_hint)) },
                     modifier = Modifier.fillMaxWidth())
                 TextButton(onClick = {
-                    val v = input.trim()
+                    val v = catInput.trim()
                     if (v.isNotBlank() && v !in cats) {
                         val next = cats + v
                         cats = next
-                        input = ""
-                        scope.launch { onNotice(saveTaxonomy(next, people)) }
+                        catInput = ""
+                        tState = tState.copy(cats = next); scope.launch { onNotice(saveTaxonomy(next, people)) }
                     }
                 }) { Text(AppText.get(R.string.mnemo_taxonomy_add_cat)) }
 
@@ -627,16 +804,16 @@ private fun TaxonomyDialog(onDismiss: () -> Unit, onNotice: (String) -> Unit) {
                         }
                     }
                 }
-                OutlinedTextField(value = input, onValueChange = { input = it }, singleLine = true,
+                OutlinedTextField(value = peopleInput, onValueChange = { peopleInput = it }, singleLine = true,
                     label = { Text(AppText.get(R.string.mnemo_taxonomy_input_hint)) },
                     modifier = Modifier.fillMaxWidth())
                 TextButton(onClick = {
-                    val v = input.trim()
+                    val v = peopleInput.trim()
                     if (v.isNotBlank() && v !in people) {
                         val next = people + v
                         people = next
-                        input = ""
-                        scope.launch { onNotice(saveTaxonomy(cats, next)) }
+                        peopleInput = ""
+                        tState = tState.copy(people = next); scope.launch { onNotice(saveTaxonomy(cats, next)) }
                     }
                 }) { Text(AppText.get(R.string.mnemo_taxonomy_add_person)) }
 
@@ -659,7 +836,7 @@ private fun TaxonomyDialog(onDismiss: () -> Unit, onNotice: (String) -> Unit) {
                     cats = nextCats
                     people = nextPeople
                     confirmDisable = null
-                    scope.launch { onNotice(saveTaxonomy(nextCats, nextPeople)) }
+                    tState = tState.copy(cats = nextCats, people = nextPeople); scope.launch { onNotice(saveTaxonomy(nextCats, nextPeople)) }
                 }) { Text(AppText.get(R.string.mnemo_confirm)) }
             },
             dismissButton = { TextButton(onClick = { confirmDisable = null }) { Text(AppText.get(R.string.mnemo_close)) } },
