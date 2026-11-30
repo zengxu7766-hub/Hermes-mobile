@@ -141,7 +141,6 @@
     <string name="ui_local_snapshots_portable_backups_and_limits" formatted="false">"本机快照、便携备份与容量"</string>
     <string name="ui_runtime_logs_and_diagnostic_exports" formatted="false">"运行日志与诊断导出"</string>
     <string name="ui_permissions_auto_start_and_battery_management" formatted="false">"权限、自启动与电池管理"</string>
-    <string name="ui_updates_app_version_and_licenses" formatted="false">"检查更新、应用版本与许可"</string>
     <string name="ui_check_hermes_updates" formatted="false">"检查 Hermes 更新"</string>
     <string name="ui_import_update_package" formatted="false">"导入更新包"</string>
     <string name="ui_view_prepared_update" formatted="false">"查看待安装更新"</string>
@@ -169,7 +168,6 @@
     <string name="ui_save_configuration_and_data_to_a_file" formatted="false">"保存配置与数据到文件"</string>
     <string name="ui_import_portable_backup" formatted="false">"导入便携备份"</string>
     <string name="ui_select_a_zip_and_review_what_will_be_restored" formatted="false">"选择 ZIP 并核对恢复范围"</string>
-    <string name="ui_check_resources_dependencies_and_webui_settings" formatted="false">"检查资源、依赖与后台配置"</string>
     <string name="ui_storage_usage" formatted="false">"存储使用"</string>
     <string name="ui_view_data_cache_and_backup_sizes" formatted="false">"查看数据、缓存和备份占用"</string>
     <string name="ui_manager_logs" formatted="false">"管理器日志"</string>
@@ -246,7 +244,7 @@
     <string name="ui_download_app_apk" formatted="false">"下载管理器 APK"</string>
     <string name="ui_clear_apk_downloads" formatted="false">"清理 APK 下载"</string>
     <string name="ui_cancel_this_operation" formatted="false">"取消本次操作"</string>
-    <string name="ui_for_hermes_updates_return_to_the_corresponding_entry_under" formatted="false">"Hermes 程序更新请返回“关于”中的对应入口。"</string>
+    <string name="ui_for_hermes_updates_return_to_the_corresponding_entry_under" formatted="false">"Hermes 程序更新请返回设置 → 更新中的对应入口。"</string>
     <string name="ui_delete_incomplete_and_completed_app_apk_downloads_to_free" formatted="false">"删除未完成和已下载的管理器安装包，释放手机空间。"</string>
     <string name="ui_clear" formatted="false">"清理"</string>
     <string name="ui_continue_installation" formatted="false">"继续安装"</string>

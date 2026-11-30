@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="group_runtime">Runtime and permissions</string>
+    <string name="group_update">Updates</string>
     <string name="group_data">Data and maintenance</string>
     <string name="group_general">General</string>
     <string name="group_remote">Remote connections</string>

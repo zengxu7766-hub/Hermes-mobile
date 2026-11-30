@@ -9,7 +9,6 @@
     <string name="backup_import_complete">Backup restored; excluded data was kept.</string>
     <string name="backup_cross_version_hint">Restoring across phones and versions is supported. Programs and runtime are kept. Services are checked after restore and failures roll back.</string>
     <string name="backup_restore_summary">Created: %1$s\nIncludes: %2$s\n\n%3$s\n\nServices will stop and a local recovery snapshot will be created first.</string>
-    <string name="backup_portable_subtitle">Save Hermes data to a file for transfer between phones</string>
     <string name="cpolar_lan_title">LAN access</string>
     <string name="cpolar_lan_hint">Allow devices on the same network to access the cpolar dashboard. Sign in with your official cpolar account.</string>
     <string name="cpolar_lan_confirm">Devices on this network will be able to access port 9200. Running cpolar will restart, briefly disconnecting tunnels.</string>
@@ -18,7 +17,6 @@
     <string name="logs_clear">Clear</string>
     <string name="logs_clear_confirm">Clear this log category and its archives? New logs will continue to be recorded. Services and user data are kept.</string>
     <string name="logs_clear_all">Clear logs</string>
-    <string name="logs_clear_all_hint">Clear manager logs and service history logs that can be safely removed</string>
     <string name="logs_clear_all_confirm">Clear manager logs and service history logs? Open, recently used or unverifiable service logs are kept. Settings, databases and backups are kept.</string>
     <string name="logs_cleared">Logs cleared. Running services will continue producing new logs.</string>
     <string name="upstream_channel">Official GitHub stable release</string>

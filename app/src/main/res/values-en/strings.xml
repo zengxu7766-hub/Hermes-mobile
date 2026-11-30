@@ -141,7 +141,6 @@
     <string name="ui_local_snapshots_portable_backups_and_limits" formatted="false">"Local snapshots, portable backups and limits"</string>
     <string name="ui_runtime_logs_and_diagnostic_exports" formatted="false">"Runtime logs and diagnostic exports"</string>
     <string name="ui_permissions_auto_start_and_battery_management" formatted="false">"Permissions, auto-start and battery management"</string>
-    <string name="ui_updates_app_version_and_licenses" formatted="false">"Updates, app version and licenses"</string>
     <string name="ui_check_hermes_updates" formatted="false">"Check Hermes updates"</string>
     <string name="ui_import_update_package" formatted="false">"Import update package"</string>
     <string name="ui_view_prepared_update" formatted="false">"View prepared update"</string>
@@ -169,7 +168,6 @@
     <string name="ui_save_configuration_and_data_to_a_file" formatted="false">"Save configuration and data to a file"</string>
     <string name="ui_import_portable_backup" formatted="false">"Import portable backup"</string>
     <string name="ui_select_a_zip_and_review_what_will_be_restored" formatted="false">"Select a ZIP and review what will be restored"</string>
-    <string name="ui_check_resources_dependencies_and_webui_settings" formatted="false">"Check resources, dependencies and WebUI settings"</string>
     <string name="ui_storage_usage" formatted="false">"Storage usage"</string>
     <string name="ui_view_data_cache_and_backup_sizes" formatted="false">"View data, cache and backup sizes"</string>
     <string name="ui_manager_logs" formatted="false">"Manager logs"</string>
@@ -246,7 +244,7 @@
     <string name="ui_download_app_apk" formatted="false">"Download app APK"</string>
     <string name="ui_clear_apk_downloads" formatted="false">"Clear APK downloads"</string>
     <string name="ui_cancel_this_operation" formatted="false">"Cancel this operation"</string>
-    <string name="ui_for_hermes_updates_return_to_the_corresponding_entry_under" formatted="false">"For Hermes updates, return to the corresponding entry under About."</string>
+    <string name="ui_for_hermes_updates_return_to_the_corresponding_entry_under" formatted="false">"For Hermes updates, return to the corresponding entry under Settings → Updates."</string>
     <string name="ui_delete_incomplete_and_completed_app_apk_downloads_to_free" formatted="false">"Delete incomplete and completed app APK downloads to free space."</string>
     <string name="ui_clear" formatted="false">"Clear"</string>
     <string name="ui_continue_installation" formatted="false">"Continue installation"</string>

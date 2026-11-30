@@ -30,7 +30,7 @@ internal enum class SettingsRoute(private val titleResource: Int) {
     BACKUPS(R.string.ui_backup_and_restore), PORTABLE(R.string.ui_portable_backups), DIAGNOSTICS(R.string.ui_logs_and_diagnostics), BACKGROUND(R.string.ui_background_operation), BACKGROUND_ASSISTANCE(R.string.background_assistance_group), ABOUT(R.string.ui_about);
     val title: String get() = AppText.get(titleResource)
 
-    val parent get() = when (this) { PROGRAMS, ENVIRONMENT -> ABOUT; PORTABLE -> BACKUPS; BACKGROUND_ASSISTANCE -> BACKGROUND; else -> ROOT }
+    val parent get() = when (this) { PORTABLE -> BACKUPS; BACKGROUND_ASSISTANCE -> BACKGROUND; else -> ROOT }
 }
 internal enum class ServiceRoute(private val titleResource: Int) { STATUS(R.string.ui_overview), CONNECTION(R.string.ui_connection_eebb5), CREDENTIALS(R.string.ui_credentials), LOGS(R.string.ui_logs_894b8), LAN(R.string.ui_connection_eebb5) ;
     val title: String get() = AppText.get(titleResource)
@@ -190,14 +190,38 @@ internal data class ManagerMenuItem(val title: String, val icon: Int, val subtit
         ManagerMenuItem(title, icon, subtitle) { onNavigate(destination) }
     val ready = state.componentsReady && !state.busy
     val items = when (route) {
-        SettingsRoute.ROOT -> listOf(
-            action(AppText.get(R.string.ui_extensions), R.drawable.ic_settings, AppText.get(R.string.ui_ssh_terminal_and_other_optional_features), action = SettingAction.EXTENSIONS),
-            destination(AppText.get(R.string.ui_backup_and_restore), R.drawable.ic_backup, AppText.get(R.string.ui_local_snapshots_portable_backups_and_limits), SettingsRoute.BACKUPS),
-            destination(AppText.get(R.string.ui_logs_and_diagnostics), R.drawable.ic_logs, AppText.get(R.string.ui_runtime_logs_and_diagnostic_exports), SettingsRoute.DIAGNOSTICS),
-            destination(AppText.get(R.string.ui_background_operation), R.drawable.ic_battery, AppText.get(R.string.ui_permissions_auto_start_and_battery_management), SettingsRoute.BACKGROUND),
-            action(AppText.get(R.string.permissions_title), R.drawable.ic_settings, AppText.get(R.string.permissions_subtitle), action = SettingAction.PERMISSIONS),
-            action(AppText.get(R.string.language_title), R.drawable.ic_settings, AppText.get(R.string.language_subtitle), action = SettingAction.LANGUAGE),
-            destination(AppText.get(R.string.ui_about), R.drawable.ic_info, AppText.get(R.string.ui_updates_app_version_and_licenses), SettingsRoute.ABOUT))
+        SettingsRoute.ROOT -> {
+            // Hermes 更新徽标：复用 PROGRAMS 页三态（未检查 / 有更新带版本号 / 无更新）。
+            val rootCheck = HermesUpdater.loadCheckResult(context)
+            val rootHermesBadge: @Composable () -> Unit = {
+                val text = when {
+                    rootCheck.at == 0L -> AppText.get(R.string.upstream_update_not_checked)
+                    rootCheck.available -> {
+                        val version = rootCheck.version
+                        if (version.isNullOrBlank()) AppText.get(R.string.upstream_pending_update)
+                        else AppText.get(R.string.upstream_pending_update_versioned, version)
+                    }
+                    else -> AppText.get(R.string.upstream_no_update)
+                }
+                Text(text, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+            listOf(
+                // 运行与权限（3 项，原样保留）
+                action(AppText.get(R.string.ui_extensions), R.drawable.ic_settings, AppText.get(R.string.ui_ssh_terminal_and_other_optional_features), action = SettingAction.EXTENSIONS),
+                destination(AppText.get(R.string.ui_background_operation), R.drawable.ic_battery, AppText.get(R.string.ui_permissions_auto_start_and_battery_management), SettingsRoute.BACKGROUND),
+                action(AppText.get(R.string.permissions_title), R.drawable.ic_settings, AppText.get(R.string.permissions_subtitle), action = SettingAction.PERMISSIONS),
+                // 更新（3 项：软件 / Hermes 核心 / 运行环境）
+                action(AppText.get(R.string.ui_check_for_updates), R.drawable.ic_update, AppText.get(R.string.ui_app_apk_updates_and_installation), true, SettingAction.CHECK_APP_UPDATE).copy(
+                    badge = { Text(BuildConfig.VERSION_NAME, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }),
+                destination(AppText.get(R.string.ui_hermes_updates), R.drawable.ic_update, AppText.get(R.string.ui_release_notes_maintenance_packages_and_rollback), SettingsRoute.PROGRAMS).copy(badge = rootHermesBadge),
+                destination(AppText.get(R.string.ui_runtime_upgrades), R.drawable.ic_restart, AppText.get(R.string.ui_qq_python_and_underlying_dependencies), SettingsRoute.ENVIRONMENT),
+                // 数据与维护（2 项）
+                destination(AppText.get(R.string.ui_backup_and_restore), R.drawable.ic_backup, AppText.get(R.string.ui_local_snapshots_portable_backups_and_limits), SettingsRoute.BACKUPS),
+                destination(AppText.get(R.string.ui_logs_and_diagnostics), R.drawable.ic_logs, AppText.get(R.string.ui_runtime_logs_and_diagnostic_exports), SettingsRoute.DIAGNOSTICS),
+                // 通用（1 项：语言）
+                action(AppText.get(R.string.language_title), R.drawable.ic_settings, AppText.get(R.string.language_subtitle), action = SettingAction.LANGUAGE),
+            )
+        }
         SettingsRoute.PROGRAMS -> {
             // 「查看待安装更新」副标题随最近一次检查结果三态显示：未检查 / 有更新（带版本号）/ 无更新。
             val savedCheck = HermesUpdater.loadCheckResult(context)
@@ -223,35 +247,33 @@ internal data class ManagerMenuItem(val title: String, val icon: Int, val subtit
         SettingsRoute.BACKUPS -> listOf(
             action(AppText.get(R.string.ui_create_local_backup), R.drawable.ic_backup, AppText.get(R.string.ui_includes_qq_sessions_services_resume_afterward), ready, SettingAction.CREATE_BACKUP),
             action(AppText.get(R.string.ui_manage_backups, backupCount), R.drawable.ic_document, AppText.get(R.string.ui_view_restore_and_delete_local_backups), action = SettingAction.BACKUPS),
-            destination(AppText.get(R.string.ui_portable_backups), R.drawable.ic_export, AppText.get(R.string.backup_portable_subtitle), SettingsRoute.PORTABLE),
+            action(AppText.get(R.string.ui_export_portable_backup), R.drawable.ic_export, AppText.get(R.string.ui_save_configuration_and_data_to_a_file), ready, SettingAction.EXPORT_PORTABLE),
+            action(AppText.get(R.string.ui_import_portable_backup), R.drawable.ic_import, AppText.get(R.string.ui_select_a_zip_and_review_what_will_be_restored), ready, SettingAction.IMPORT_PORTABLE),
             action(AppText.get(R.string.ui_data_and_uninstallation), R.drawable.ic_info, AppText.get(R.string.ui_save_backups_outside_the_app_before_uninstalling), action = SettingAction.DATA_RETENTION))
         SettingsRoute.PORTABLE -> listOf(
             action(AppText.get(R.string.ui_export_portable_backup), R.drawable.ic_export, AppText.get(R.string.ui_save_configuration_and_data_to_a_file), ready, SettingAction.EXPORT_PORTABLE),
             action(AppText.get(R.string.ui_import_portable_backup), R.drawable.ic_import, AppText.get(R.string.ui_select_a_zip_and_review_what_will_be_restored), ready, SettingAction.IMPORT_PORTABLE))
         SettingsRoute.DIAGNOSTICS -> listOf(
-            action(AppText.get(R.string.ui_environment_check_and_repair), R.drawable.ic_settings, AppText.get(R.string.ui_check_resources_dependencies_and_webui_settings), !state.busy, SettingAction.ENVIRONMENT_CHECK),
             action(AppText.get(R.string.ui_storage_usage), R.drawable.ic_backup, AppText.get(R.string.ui_view_data_cache_and_backup_sizes), action = SettingAction.STORAGE_USAGE),
             action(AppText.get(R.string.ui_manager_logs), R.drawable.ic_logs, AppText.get(R.string.ui_service_controls_updates_and_backup_events), action = SettingAction.LOGS),
             action(AppText.get(R.string.ui_runtime_logs), R.drawable.ic_logs, AppText.get(R.string.ui_initialization_and_runtime_maintenance), action = SettingAction.RUNTIME_LOGS),
-            action(AppText.get(R.string.logs_clear_all), R.drawable.ic_logs, AppText.get(R.string.logs_clear_all_hint), !state.busy, SettingAction.CLEAR_LOGS),
             action(AppText.get(R.string.ui_export_diagnostics), R.drawable.ic_export, AppText.get(R.string.ui_device_information_status_and_redacted_logs), !state.busy, SettingAction.DIAGNOSTICS))
         SettingsRoute.BACKGROUND, SettingsRoute.BACKGROUND_ASSISTANCE -> emptyList() // Rendered above with live permission statuses.
+        // 「应用信息」：三个更新职能已上提至 ROOT「更新」分组，此处仅保留版本与许可。
         SettingsRoute.ABOUT -> listOf(
-            action(AppText.get(R.string.ui_check_for_updates), R.drawable.ic_update, AppText.get(R.string.ui_app_apk_updates_and_installation), true, SettingAction.CHECK_APP_UPDATE),
             action(AppText.get(R.string.ui_app_and_component_versions), R.drawable.ic_info, BuildConfig.VERSION_NAME, action = SettingAction.VERSIONS),
-            destination(AppText.get(R.string.ui_hermes_updates), R.drawable.ic_update, AppText.get(R.string.ui_release_notes_maintenance_packages_and_rollback), SettingsRoute.PROGRAMS),
-            destination(AppText.get(R.string.ui_runtime_upgrades), R.drawable.ic_restart, AppText.get(R.string.ui_qq_python_and_underlying_dependencies), SettingsRoute.ENVIRONMENT),
             action(AppText.get(R.string.ui_third_party_licenses), R.drawable.ic_document, AppText.get(R.string.ui_open_source_licenses_and_source_materials), action = SettingAction.LICENSES))
     }
     Column(Modifier.fillMaxSize().semantics { contentDescription = AppText.get(R.string.ui_settings_content) }, verticalArrangement = Arrangement.spacedBy(10.dp)) {
         ManagerStatusStrip(state, onNotice)
         val groups = if (route == SettingsRoute.ROOT) listOf(
-            AppText.get(R.string.group_runtime) to listOf(items[0], items[3], items[4]),
-            AppText.get(R.string.group_data) to listOf(items[1], items[2]),
-            AppText.get(R.string.group_general) to listOf(items[5], items[6]))
+            AppText.get(R.string.group_runtime) to listOf(items[0], items[1], items[2]),
+            AppText.get(R.string.group_update) to listOf(items[3], items[4], items[5]),
+            AppText.get(R.string.group_data) to listOf(items[6], items[7]),
+            AppText.get(R.string.group_general) to listOf(items[8]))
         else listOf(route.title to items)
         GroupedManagerMenu(groups, Modifier.weight(1f))
-        if (route == SettingsRoute.ROOT || route == SettingsRoute.ABOUT) Text("${ProjectIdentity.AUTHOR} · v${BuildConfig.VERSION_NAME}", Modifier.fillMaxWidth(),
+        if (route == SettingsRoute.ROOT) Text("${ProjectIdentity.AUTHOR} · v${BuildConfig.VERSION_NAME}", Modifier.fillMaxWidth().clickable { onNavigate(SettingsRoute.ABOUT) },
             textAlign = androidx.compose.ui.text.style.TextAlign.Center, style = MaterialTheme.typography.labelSmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant)
     }

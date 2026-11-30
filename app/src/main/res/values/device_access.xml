@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="group_runtime">运行与权限</string>
+    <string name="group_update">更新</string>
     <string name="group_data">数据与维护</string>
     <string name="group_general">通用</string>
     <string name="group_remote">远程连接</string>

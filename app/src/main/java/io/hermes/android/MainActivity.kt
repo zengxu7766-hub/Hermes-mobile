@@ -518,7 +518,7 @@ class MainActivity : LocalizedActivity() {
             confirmButton = { TextButton(enabled = !state.busy, onClick = { confirmDiagnostics = false; command("share-diagnostics") }) { Text(AppText.get(R.string.export_share)) } },
             dismissButton = { TextButton(enabled = !state.busy, onClick = { confirmDiagnostics = false; exportDiagnostics.launch("hermes-diagnostics-${System.currentTimeMillis()}.zip") }) { Text(AppText.get(R.string.export_save)) } })
         if (showDataRetention) DataRetentionDialog(
-            onPortableBackup = { showDataRetention = false; settingsRoute = SettingsRoute.PORTABLE },
+            onPortableBackup = { showDataRetention = false; settingsRoute = SettingsRoute.BACKUPS },
             onDismiss = { showDataRetention = false })
         if (confirmPortableExport) PortableBackupExportDialog(onExport = { selection ->
             portableExportMask = selection.mask
