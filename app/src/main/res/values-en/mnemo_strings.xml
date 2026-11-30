@@ -56,4 +56,11 @@
     <string name="mnemo_taxonomy_open">Taxonomy</string>
     <string name="mnemo_taxonomy_saved">Taxonomy saved</string>
     <string name="mnemo_taxonomy_save_fail">Save failed: %1$s</string>
+
+    <string name="mnemo_semantic_search">Semantic</string>
+    <string name="mnemo_mode_semantic">semantic</string>
+    <string name="mnemo_mode_keyword">keyword</string>
+    <string name="mnemo_export">Export</string>
+    <string name="mnemo_export_done">Backup exported</string>
+    <string name="mnemo_export_fail">Export failed: %1$s</string>
 </resources>

@@ -56,4 +56,11 @@
     <string name="mnemo_taxonomy_open">词表</string>
     <string name="mnemo_taxonomy_saved">词表已保存</string>
     <string name="mnemo_taxonomy_save_fail">保存失败：%1$s</string>
+
+    <string name="mnemo_semantic_search">语义搜索</string>
+    <string name="mnemo_mode_semantic">语义</string>
+    <string name="mnemo_mode_keyword">关键词</string>
+    <string name="mnemo_export">导出</string>
+    <string name="mnemo_export_done">备份已导出</string>
+    <string name="mnemo_export_fail">导出失败：%1$s</string>
 </resources>

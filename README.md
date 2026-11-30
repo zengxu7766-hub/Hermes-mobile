@@ -28,7 +28,7 @@ Hermes Mobile 是一个 Android 应用外壳：它本身**不内置任何运行�
 - **完整管理界面**：Jetpack Compose 界面——首页、终端、文件管理、定时任务、备份、日志、记忆库、WebView、前台服务保活
 - **通用 Linux 版路线**：官方 `install.sh`（glibc），与 PRoot Ubuntu 生态一致，不依赖 Termux 的 bionic 包
 - **后台保活**：前台服务 + 电池优化豁免引导
-- **外接记忆 mnemo**：底栏「记忆库」页管理事件流水——列表/搜索/详情/导入备份；支持关键词检索与可选的语义检索（独立环境，不碰 Hermes）；勾选式骨架修复、词表设置
+- **外接记忆 mnemo**：底栏「记忆库」页管理事件流水——统一走 CLI 检索（关键词/语义一键切换）、详情、导入/导出备份；支持中文切词与语义零结果自动回退；勾选式骨架修复、词表设置
 
 ## 外接记忆 mnemo
 
@@ -36,8 +36,10 @@ Agent 的生活叙事情景记忆，与 Hermes 自带记忆、日记应用分开
 
 - 数据：`~/.hermes/mnemo/events.jsonl`（append-only，一行一条 JSON）
 - CLI：`mnemo add/search/get/update/delete/recent/export/import/embed/similar/status`，agent 通过自带 shell 调用，零配置、不碰 `config.yaml`
+- 检索统一走 CLI：App 记忆页不再直读 events.jsonl，`search` 由 CLI 完成中文切词、结构化过滤、语义打分与 archived 过滤；检索通道标记走 stderr，不污染 JSONL 输出
 - 用法说明：`~/.hermes/skills/mnemo/SKILL.md`（由 Hermes agent 维护）
-- 语义检索（可选）：模型 `bge-small-zh-int8`（512 维），独立 python + 依赖装在 `~/.hermes/mnemo/` 内，**不进 APK、不碰 Hermes**，在 App 记忆页手动安装/卸载；离线或环境缺失时自动退回关键词检索，任何失败都不阻塞正常记录
+- 语义检索（可选）：模型 `bge-small-zh-int8`（512 维），独立 python + 依赖装在 `~/.hermes/mnemo/` 内，**不进 APK、不碰 Hermes**，在 App 记忆页手动安装/卸载，搜索框下方可一键切换语义/关键词；语义打分走 venv 内 numpy 批量计算（一次载入、TopK 回传），中文 query 无需空格；离线、环境缺失或语义零结果时自动回退关键词，任何失败都不阻塞正常记录
+- 备份：App 记忆页支持 SAF 导入/导出 zip；CLI `export [--out 路径]` 默认写跟随环境的下载目录（不写死项目名）
 
 ## 构建
 

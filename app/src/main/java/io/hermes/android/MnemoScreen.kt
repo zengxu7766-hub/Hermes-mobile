@@ -24,6 +24,7 @@ import io.hermes.android.runtime.BootstrapRuntime
 import io.hermes.android.runtime.GuestFileManager
 import io.hermes.android.runtime.MnemoInstaller
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.json.JSONObject
@@ -63,19 +64,43 @@ private data class TaxonomyState(val cats: List<String>, val people: List<String
     var dataLoaded by remember { mutableStateOf(false) } // 条目是否已按需读入内存（首次搜索时读一次）
     var health by remember { mutableStateOf<MnemoInstaller.Health?>(null) }
     var checked by remember { mutableStateOf<Set<String>>(emptySet()) }
-    var semanticOn by remember { mutableStateOf(false) }
+    var semanticOn by remember { mutableStateOf(false) }          // 用户当前选择：是否语义检索
+    var semanticAvailable by remember { mutableStateOf(false) }   // 环境是否装好语义（checkSemantic 结果）
+    var searchMode by remember { mutableStateOf("keyword") } // CLI 实际使用的通道（semantic/keyword）
     var busy by remember { mutableStateOf(false) }
     var showTaxonomy by remember { mutableStateOf(false) }
     var confirmUninstall by remember { mutableStateOf(false) }
 
     suspend fun checkHealth() = withContext(Dispatchers.IO) { MnemoInstaller.health(context) }
 
-    /** 按需读取全量事件到内存（仅首次搜索 / 导入后刷新时调用）。 */
+    /**
+     * P1-6：统一走 CLI 检索（不再直读 events.jsonl）。中文切词/archived过滤/语义回退全由 mnemo.py 处理。
+     * 查询串用单引号包裹并转义内嵌单引号，避免 shell 注入。stderr 的 `mnemo mode:` 提取为实际通道。
+     */
     suspend fun load() {
-        val r = withContext(Dispatchers.IO) { GuestFileManager.read(context, "/root/.hermes/mnemo/events.jsonl") }
-        val list = if (r.ok) r.output.lineSequence().mapNotNull { line ->
-            if (line.isBlank()) null else runCatching { MnemoEntry.from(JSONObject(line), line) }.getOrNull()
-        }.toList() else emptyList()
+        val list = withContext(Dispatchers.IO) {
+            val q = query.trim()
+            val safe = q.replace("'", "'\\''")
+            val sem = if (semanticOn) " --semantic" else ""
+            val cmd = "/usr/local/bin/mnemo search --q '$safe'$sem --k 200 2>/tmp/mnemo-mode.txt"
+            runCatching {
+                val proc = BootstrapRuntime(context).processBuilder("/bin/sh", "-c", cmd).start()
+                val out = proc.inputStream.bufferedReader().use { it.readText() }
+                proc.waitFor(30, TimeUnit.SECONDS)
+                val modeTxt = runCatching {
+                    BootstrapRuntime(context).processBuilder("/bin/sh", "-c", "cat /tmp/mnemo-mode.txt 2>/dev/null").start()
+                        .inputStream.bufferedReader().use { it.readText() }
+                }.getOrDefault("")
+                searchMode = if (modeTxt.contains("mode: semantic")) "semantic" else "keyword"
+                out.lineSequence().mapNotNull { line ->
+                    if (line.isBlank()) null else runCatching { MnemoEntry.from(JSONObject(line), line) }.getOrNull()
+                }.toList()
+            }.getOrElse {
+                searchMode = "keyword"
+                notice = it.message
+                emptyList()
+            }
+        }
         entries = list
         dataLoaded = true
         loading = false
@@ -118,27 +143,51 @@ private data class TaxonomyState(val cats: List<String>, val people: List<String
         }
     }
 
+    // SAF 导出：CLI 生成 zip 到临时路径，再把字节写到用户选中的文档位置（与导入对称）。
+    val exportLauncher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/zip")) { uri ->
+        if (uri == null) return@rememberLauncherForActivityResult
+        scope.launch {
+            val msg = withContext(Dispatchers.IO) {
+                runCatching {
+                    // guest 内生成 zip 后 base64 输出到 stdout，宿主解码写 SAF——避免 host/guest 的 /tmp 不同步。
+                    val tmp = "/tmp/mnemo-export.zip"
+                    val cmd = "/usr/local/bin/mnemo export --out $tmp >/dev/null 2>&1 && base64 -w0 $tmp"
+                    val proc = BootstrapRuntime(context).processBuilder("/bin/sh", "-c", cmd).start()
+                    val out = proc.inputStream.bufferedReader().use { it.readText() }
+                    proc.waitFor(30, TimeUnit.SECONDS)
+                    val b64 = out.trim()
+                    if (b64.isEmpty() || b64.length < 100) error(AppText.get(R.string.mnemo_export_fail, b64.take(80)))
+                    val bytes = android.util.Base64.decode(b64, android.util.Base64.DEFAULT)
+                    context.contentResolver.openOutputStream(uri)?.use { it.write(bytes) }
+                        ?: error("open output stream failed")
+                    AppText.get(R.string.mnemo_export_done)
+                }.getOrElse { AppText.get(R.string.mnemo_export_fail, it.message ?: "unknown") }
+            }
+            notice = msg
+        }
+    }
+
     LaunchedEffect(Unit) {
         health = checkHealth() // 进入页只检查，不自动修复
-        semanticOn = checkSemantic()
+        semanticAvailable = checkSemantic()
+        semanticOn = semanticAvailable
         // 进页不加载条目：只有用户搜索时才按需读取，避免条目多了进页就卡
     }
 
-    // 搜索词变化时按需加载一次（缓存后在内存里过滤，不再重复读文件）
-    LaunchedEffect(query) {
-        if (query.isNotBlank() && !dataLoaded) {
+    // P1-6：搜索词或通道变化时走 CLI 重新检索；250ms 防抖避免逐字触发。
+    LaunchedEffect(query, semanticOn) {
+        if (query.isNotBlank()) {
+            delay(250)
             loading = true
             load()
+        } else {
+            dataLoaded = false
+            entries = emptyList()
         }
     }
 
-    val needles = query.trim().split(Regex("\\s+")).filter { it.isNotEmpty() }
-    val filtered = remember(entries, query) {
-        if (needles.isEmpty()) entries else entries.filter { e ->
-            val blob = e.raw.lowercase()
-            needles.all { it.lowercase() in blob }
-        }
-    }
+    // CLI 已完成检索/排序/过滤，UI 直接展示，不再做内存子串过滤。
+    val filtered = entries
 
     Box(modifier.fillMaxSize().background(UiTokens.backgroundBrush())) {
         HomeWaveBackdrop()
@@ -169,7 +218,8 @@ private data class TaxonomyState(val cats: List<String>, val people: List<String
                                     scope.launch {
                                         busy = true
                                         val msg = withContext(Dispatchers.IO) { installSemantic(context) }
-                                        semanticOn = checkSemantic()
+                                        semanticAvailable = checkSemantic()
+                                        semanticOn = semanticAvailable
                                         notice = msg
                                         busy = false
                                     }
@@ -267,7 +317,19 @@ private data class TaxonomyState(val cats: List<String>, val people: List<String
                 Button(onClick = { importLauncher.launch(arrayOf("application/zip")) }) {
                     Text(AppText.get(R.string.mnemo_import))
                 }
+                Spacer(Modifier.width(6.dp))
+                Button(onClick = { exportLauncher.launch("mnemo-backup.zip") }) {
+                    Text(AppText.get(R.string.mnemo_export))
+                }
             }
+            Spacer(Modifier.height(6.dp))
+            // P0-1：语义/关键词通道切换；环境未安装时禁用
+            FilterChip(
+                selected = semanticOn,
+                onClick = { semanticOn = !semanticOn },
+                enabled = semanticAvailable,
+                label = { Text(AppText.get(R.string.mnemo_semantic_search)) },
+            )
             Spacer(Modifier.height(8.dp))
             if (query.isBlank()) {
                 // 默认不加载、不展示条目：搜索才出结果，避免条目多了进页就卡
@@ -276,7 +338,8 @@ private data class TaxonomyState(val cats: List<String>, val people: List<String
                         color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             } else {
-                Text(AppText.get(R.string.mnemo_count_filtered, filtered.size, entries.size),
+                Text(AppText.get(R.string.mnemo_count_filtered, filtered.size, entries.size) +
+                     " · " + AppText.get(if (searchMode == "semantic") R.string.mnemo_mode_semantic else R.string.mnemo_mode_keyword),
                     style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 Spacer(Modifier.height(6.dp))
                 when {
@@ -352,7 +415,8 @@ private data class TaxonomyState(val cats: List<String>, val people: List<String
                     scope.launch {
                         busy = true
                         val msg = withContext(Dispatchers.IO) { uninstallSemantic(context) }
-                        semanticOn = checkSemantic()
+                        semanticAvailable = checkSemantic()
+                        semanticOn = semanticAvailable
                         notice = msg
                         busy = false
                     }
