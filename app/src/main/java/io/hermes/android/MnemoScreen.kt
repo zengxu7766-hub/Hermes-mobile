@@ -129,6 +129,18 @@ private fun parseFilterTokens(input: String): List<FilterChipItem> {
 
     suspend fun checkHealth() = withContext(Dispatchers.IO) { MnemoInstaller.health(context) }
 
+    /** P2：基于当前结果集统计各维度值出现次数，取前 12 项按 count 降序。 */
+    fun buildFacets(items: List<MnemoEntry>): List<FacetItem> {
+        val counter = mutableMapOf<String, Int>()
+        items.forEach { e ->
+            (e.tags + e.people.map { "@$it" }).forEach { t ->
+                counter[t] = (counter[t] ?: 0) + 1
+            }
+        }
+        return counter.entries.sortedByDescending { it.value }.take(12)
+            .map { FacetItem(it.key, it.value) }
+    }
+
     /**
      * P2：统一走 CLI 检索。结构条件以位置 token 传给 CLI（方案 A 无引号语义：
      * `维度:值` / `值1|值2` / `|` OR，CLI 不解析引号，仅 shell 层防管道）。
@@ -177,18 +189,6 @@ private fun parseFilterTokens(input: String): List<FilterChipItem> {
         entries = list
         dataLoaded = true
         loading = false
-    }
-
-    /** P2：基于当前结果集统计各维度值出现次数，取前 12 项按 count 降序。 */
-    fun buildFacets(items: List<MnemoEntry>): List<FacetItem> {
-        val counter = mutableMapOf<String, Int>()
-        items.forEach { e ->
-            (e.tags + e.people.map { "@$it" }).forEach { t ->
-                counter[t] = (counter[t] ?: 0) + 1
-            }
-        }
-        return counter.entries.sortedByDescending { it.value }.take(12)
-            .map { FacetItem(it.key, it.value) }
     }
 
     suspend fun checkSemantic() = withContext(Dispatchers.IO) {
