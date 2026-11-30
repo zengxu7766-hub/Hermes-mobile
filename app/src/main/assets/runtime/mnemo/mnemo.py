@@ -205,6 +205,31 @@ def atomic_write_all(items, replace_all=False):
         os.close(lfd)
 
 
+def display_alias_map(tax):
+    """P3：canonical -> 首个 alias（4.11 S3 输出按 alias 展示）。"""
+    out = {}
+    for canonical, aliases in tax.aliases.items():
+        if aliases:
+            out[canonical] = aliases[0]
+    return out
+
+
+def apply_alias_display(item, amap):
+    """把事件 tags/people 里的 canonical 值替换为 alias 展示（不改原数据，仅输出副本）。"""
+    d = dict(item)
+    tags = item.get("tags", []) or []
+    nt = []
+    for t in tags:
+        if isinstance(t, str) and t.startswith("cat:"):
+            v = t[4:].strip()
+            nt.append("cat:" + amap[v] if v in amap else t)
+        else:
+            nt.append(t)
+    d["tags"] = nt
+    d["people"] = [amap.get(p, p) for p in (item.get("people", []) or [])]
+    return d
+
+
 def emit(items):
     for it in items:
         print(json.dumps(it, ensure_ascii=False, separators=(",", ":")))
@@ -1060,6 +1085,9 @@ def cmd_search(args):
         out = out[:args.limit]
     mode = "semantic" if semantic_ok else "keyword"
     _mark_mode(mode)
+    if getattr(args, "alias_display", False):
+        amap = display_alias_map(load_taxonomy())
+        out = [apply_alias_display(it, amap) for it in out] if amap else out
     emit(out)
     flush_notices()
 
@@ -1287,6 +1315,8 @@ def build_parser():
     s.add_argument("--max-scan", dest="max_scan", type=int, default=MAX_SCAN_DEFAULT)
     s.add_argument("--limit", type=int, default=0)
     s.add_argument("--include-archived", action="store_true", dest="include_archived")
+    s.add_argument("--alias-display", action="store_true", dest="alias_display",
+                   help="输出按 alias 展示 canonical（4.11 S3，默认关闭不改 P1 契约）")
 
     g = sub.add_parser("get", help="按 id 取一条")
     g.add_argument("id")

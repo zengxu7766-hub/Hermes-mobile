@@ -5,6 +5,7 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
@@ -589,7 +590,7 @@ private fun parseFilterTokens(input: String): List<FilterChipItem> {
     }
 
     if (showTaxonomy) {
-        TaxonomyDialog(onDismiss = { showTaxonomy = false }, onNotice = { notice = it })
+        TaxonomyScreen(onDismiss = { showTaxonomy = false }, onNotice = { notice = it })
     }
 
     notice?.let { msg ->
@@ -672,7 +673,7 @@ private fun runShell(
  * 删除词条 = 停用（改成注释行），不抹除已记录条目。
  */
 @Composable
-private fun TaxonomyDialog(onDismiss: () -> Unit, onNotice: (String) -> Unit) {
+private fun TaxonomyScreen(onDismiss: () -> Unit, onNotice: (String) -> Unit) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     var cats by remember { mutableStateOf<List<String>>(emptyList()) }
@@ -681,7 +682,10 @@ private fun TaxonomyDialog(onDismiss: () -> Unit, onNotice: (String) -> Unit) {
     var catInput by remember { mutableStateOf("") }
     var peopleInput by remember { mutableStateOf("") }
     var confirmDisable by remember { mutableStateOf<String?>(null) }
-
+    // P3：别名编辑 / 用量统计 / 词表导入导出
+    var aliasCanonical by remember { mutableStateOf("") }
+    var aliasValue by remember { mutableStateOf("") }
+    var usage by remember { mutableStateOf<List<Pair<String, Int>>>(emptyList()) }
     fun parseYaml(text: String): TaxonomyState {
         var section = ""
         val cs = mutableListOf<String>()
@@ -726,6 +730,91 @@ private fun TaxonomyDialog(onDismiss: () -> Unit, onNotice: (String) -> Unit) {
         if (r.ok) parseYaml(r.output) else TaxonomyState(emptyList(), emptyList(), "", "")
     }
 
+    val aliasExportLauncher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("text/yaml")) { uri ->
+        if (uri == null) return@rememberLauncherForActivityResult
+        scope.launch {
+            val msg = withContext(Dispatchers.IO) {
+                runCatching {
+                    val bytes = renderYaml(cats, people).toByteArray(Charsets.UTF_8)
+                    context.contentResolver.openOutputStream(uri)?.use { it.write(bytes) }
+                        ?: error("open output failed")
+                    AppText.get(R.string.mnemo_taxonomy_export_done)
+                }.getOrElse { AppText.get(R.string.mnemo_taxonomy_io_fail, it.message ?: "unknown") }
+            }
+            onNotice(msg)
+        }
+    }
+    val aliasImportLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri == null) return@rememberLauncherForActivityResult
+        scope.launch {
+            val msg = withContext(Dispatchers.IO) {
+                runCatching {
+                    val text = context.contentResolver.openInputStream(uri)?.use { it.readBytes() }
+                        ?.toString(Charsets.UTF_8) ?: error("read failed")
+                    if (!text.contains("schema_version: 3")) error(AppText.get(R.string.mnemo_taxonomy_bad_v3))
+                    val t = parseYaml(text)
+                    val tmp = "/tmp/mnemo-taxonomy-import.yml"
+                    val proc = BootstrapRuntime(context).processBuilder("/bin/sh", "-c", "cat > $tmp && echo OK").start()
+                    DataOutputStream(proc.outputStream).use { it.write(text.toByteArray(Charsets.UTF_8)); it.flush() }
+                    proc.inputStream.bufferedReader().use { it.readText() }
+                    proc.waitFor(20, TimeUnit.SECONDS)
+                    val mv = BootstrapRuntime(context).processBuilder(
+                        "/bin/sh", "-c", "mv $tmp /root/.hermes/mnemo/taxonomy.yml && echo OK").start()
+                    val ok = mv.inputStream.bufferedReader().use { it.readText() }
+                    mv.waitFor(20, TimeUnit.SECONDS)
+                    if (!ok.contains("OK")) error("move failed")
+                    cats = t.cats; people = t.people; tState = t
+                    AppText.get(R.string.mnemo_taxonomy_import_done)
+                }.getOrElse { AppText.get(R.string.mnemo_taxonomy_io_fail, it.message ?: "unknown") }
+            }
+            onNotice(msg)
+        }
+    }
+
+    /** P3：解析 aliases 原文块为 canonical -> aliases 列表。 */
+    fun parseAliases(block: String): MutableMap<String, MutableList<String>> {
+        val out = linkedMapOf<String, MutableList<String>>()
+        block.lineSequence().forEach { line ->
+            val t = line.trim()
+            if (t == "aliases:") return@forEach
+            val i = t.indexOf(':')
+            if (i <= 0) return@forEach
+            val k = t.substring(0, i).trim()
+            val v = t.substring(i + 1).trim().trim('[', ']')
+            if (k.isNotBlank()) out[k] = v.split(',').map { it.trim().trim('\'', '"') }
+                .filter { it.isNotBlank() }.toMutableList()
+        }
+        return out
+    }
+
+    /** P3：把 canonical -> aliases 写回 aliasesBlock。 */
+    fun writeAliasesBlock(map: Map<String, List<String>>): String {
+        val sb = StringBuilder("aliases:\n")
+        map.forEach { (k, vals) -> sb.append("  ").append(k).append(": [").append(vals.joinToString(", ")).append("]\n") }
+        return sb.toString().trimEnd()
+    }
+
+    /** P3：只读扫描 events.jsonl，统计 cat/people/维度值使用次数（降序前 20）。 */
+    suspend fun loadUsage() = withContext(Dispatchers.IO) {
+        runCatching {
+            val r = GuestFileManager.read(context, "/root/.hermes/mnemo/events.jsonl")
+            if (!r.ok) return@withContext emptyList()
+            val c = mutableMapOf<String, Int>()
+            r.output.lineSequence().filter { it.isNotBlank() }.forEach { line ->
+                runCatching {
+                    val o = org.json.JSONObject(line)
+                    o.optJSONArray("tags")?.let { arr ->
+                        (0 until arr.length()).map { arr.optString(it) }.filter { it.isNotBlank() }.forEach { c[it] = (c[it] ?: 0) + 1 }
+                    }
+                    o.optJSONArray("people")?.let { arr ->
+                        (0 until arr.length()).map { arr.optString(it) }.filter { it.isNotBlank() }.forEach { c["@" + it] = (c["@" + it] ?: 0) + 1 }
+                    }
+                }
+            }
+            c.entries.sortedByDescending { it.value }.take(20).map { it.key to it.value }
+        }.getOrDefault(emptyList())
+    }
+
     suspend fun saveTaxonomy(c: List<String>, p: List<String>): String = withContext(Dispatchers.IO) {
         try {
             val tmp = "/tmp/mnemo-taxonomy.yml"
@@ -751,15 +840,25 @@ private fun TaxonomyDialog(onDismiss: () -> Unit, onNotice: (String) -> Unit) {
         cats = t.cats
         people = t.people
         tState = t
+        usage = loadUsage()
     }
 
-    Dialog(onDismissRequest = onDismiss) {
-        Card(shape = RoundedCornerShape(16.dp), modifier = Modifier.fillMaxWidth().padding(8.dp)) {
-            Column(Modifier.padding(18.dp)) {
-                Text(AppText.get(R.string.mnemo_taxonomy_title), style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold)
-                Text(AppText.get(R.string.mnemo_taxonomy_hint), style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 4.dp))
+    Box(Modifier.fillMaxSize().background(UiTokens.backgroundBrush())) {
+        Column(Modifier.fillMaxSize()) {
+            // 顶部栏：返回 + 标题 + 管理词库（占位动作，与效果图一致）
+            Row(Modifier.fillMaxWidth().statusBarsPadding().padding(horizontal = 12.dp, vertical = 10.dp),
+                verticalAlignment = Alignment.CenterVertically) {
+                IconButton(onClick = onDismiss) { Text("←", style = MaterialTheme.typography.titleLarge) }
+                Text(AppText.get(R.string.mnemo_taxonomy_title), style = MaterialTheme.typography.titleLarge,
+                    fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f), textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+                TextButton(onClick = { onNotice(AppText.get(R.string.mnemo_taxonomy_manage_hint)) }) {
+                    Text(AppText.get(R.string.mnemo_taxonomy_manage))
+                }
+            }
+            Text(AppText.get(R.string.mnemo_taxonomy_hint), style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(horizontal = 18.dp))
+            Column(Modifier.fillMaxSize().weight(1f).verticalScroll(androidx.compose.foundation.rememberScrollState())
+                .padding(horizontal = 14.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
 
                 Spacer(Modifier.height(12.dp))
                 Text(AppText.get(R.string.mnemo_taxonomy_cats), style = MaterialTheme.typography.labelLarge,
@@ -768,11 +867,11 @@ private fun TaxonomyDialog(onDismiss: () -> Unit, onNotice: (String) -> Unit) {
                     if (cats.isEmpty()) Text(AppText.get(R.string.mnemo_taxonomy_empty),
                         style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     cats.forEach { c ->
-                        Row(Modifier.fillMaxWidth().padding(vertical = 2.dp), verticalAlignment = Alignment.CenterVertically) {
-                            Text(c, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
-                            TextButton(onClick = { confirmDisable = c }) {
-                                Text(AppText.get(R.string.mnemo_close))
+                        Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                            Column(Modifier.weight(1f)) {
+                                Text("cat:" + c, style = MaterialTheme.typography.bodyMedium)
                             }
+                            Switch(checked = true, onCheckedChange = { if (!it) confirmDisable = c })
                         }
                     }
                 }
@@ -796,11 +895,9 @@ private fun TaxonomyDialog(onDismiss: () -> Unit, onNotice: (String) -> Unit) {
                     if (people.isEmpty()) Text(AppText.get(R.string.mnemo_taxonomy_empty),
                         style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     people.forEach { p ->
-                        Row(Modifier.fillMaxWidth().padding(vertical = 2.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
                             Text(p, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
-                            TextButton(onClick = { confirmDisable = p }) {
-                                Text(AppText.get(R.string.mnemo_close))
-                            }
+                            Switch(checked = true, onCheckedChange = { if (!it) confirmDisable = p })
                         }
                     }
                 }
@@ -818,11 +915,82 @@ private fun TaxonomyDialog(onDismiss: () -> Unit, onNotice: (String) -> Unit) {
                 }) { Text(AppText.get(R.string.mnemo_taxonomy_add_person)) }
 
                 Spacer(Modifier.height(12.dp))
-                TextButton(onClick = onDismiss, modifier = Modifier.align(Alignment.End)) {
-                    Text(AppText.get(R.string.mnemo_close))
+                // P3-1：别名分区（canonical -> alias 精确映射，只写词表不动历史事件）
+                Text(AppText.get(R.string.mnemo_taxonomy_aliases), style = MaterialTheme.typography.labelLarge,
+                    fontWeight = FontWeight.Bold)
+                val amap = parseAliases(tState.aliasesBlock)
+                if (amap.isEmpty()) {
+                    Text(AppText.get(R.string.mnemo_taxonomy_alias_empty), style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant)
+                } else {
+                    amap.forEach { (canonical, aliases) ->
+                        Text(canonical + " ← " + aliases.joinToString("、"),
+                            style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(vertical = 2.dp))
+                    }
                 }
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    OutlinedTextField(value = aliasCanonical, onValueChange = { aliasCanonical = it }, singleLine = true,
+                        label = { Text(AppText.get(R.string.mnemo_taxonomy_alias_canonical)) },
+                        modifier = Modifier.weight(1f))
+                    Spacer(Modifier.width(6.dp))
+                    OutlinedTextField(value = aliasValue, onValueChange = { aliasValue = it }, singleLine = true,
+                        label = { Text(AppText.get(R.string.mnemo_taxonomy_alias_value)) },
+                        modifier = Modifier.weight(1f))
+                }
+                TextButton(onClick = {
+                    val c = aliasCanonical.trim()
+                    val a = aliasValue.trim()
+                    if (c.isNotBlank() && a.isNotBlank()) {
+                        val next = parseAliases(tState.aliasesBlock)
+                        val list = next.getOrPut(c) { mutableListOf() }
+                        if (a !in list) list.add(a)
+                        tState = tState.copy(aliasesBlock = writeAliasesBlock(next))
+                        aliasCanonical = ""; aliasValue = ""
+                        scope.launch { onNotice(saveTaxonomy(cats, people)) }
+                    }
+                }) { Text(AppText.get(R.string.mnemo_taxonomy_alias_add)) }
+
+                Spacer(Modifier.height(12.dp))
+                // P3-2：用量统计（只读扫描，标注未使用值）
+                Text(AppText.get(R.string.mnemo_taxonomy_usage), style = MaterialTheme.typography.labelLarge,
+                    fontWeight = FontWeight.Bold)
+                if (usage.isEmpty()) {
+                    Text(AppText.get(R.string.mnemo_taxonomy_usage_empty), style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant)
+                } else {
+                    usage.take(12).forEach { (k, n) ->
+                        Text("$k  ($n)", style = MaterialTheme.typography.bodySmall,
+                            color = if (k in cats || k.removePrefix("@") in people) MaterialTheme.colorScheme.onSurface
+                                    else MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.padding(vertical = 1.dp))
+                    }
+                }
+
+                Spacer(Modifier.height(12.dp))
+                // P3-3：词表跨设备导入导出（独立 yaml，与备份 zip 区分）
+                Row {
+                    Button(onClick = { aliasExportLauncher.launch("mnemo-taxonomy.yml") }) {
+                        Text(AppText.get(R.string.mnemo_taxonomy_export))
+                    }
+                    Spacer(Modifier.width(8.dp))
+                    Button(onClick = { aliasImportLauncher.launch(arrayOf("text/yaml", "application/octet-stream", "*/*")) }) {
+                        Text(AppText.get(R.string.mnemo_taxonomy_import))
+                    }
+                }
+
+            } // scroll column
+            // 底部固定栏
+            Row(Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surface)
+                .navigationBarsPadding().padding(horizontal = 14.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+                TextButton(onClick = {
+                    // 重置为默认：清空用户自定义 cats/people/aliases，恢复空 cats/people
+                    cats = emptyList(); people = emptyList()
+                    tState = TaxonomyState(emptyList(), emptyList(), tState.dimsBlock, "")
+                    scope.launch { onNotice(saveTaxonomy(emptyList(), emptyList())) }
+                }, modifier = Modifier.weight(1f)) { Text(AppText.get(R.string.mnemo_taxonomy_reset)) }
+                Button(onClick = onDismiss, modifier = Modifier.weight(1.5f)) { Text(AppText.get(R.string.mnemo_taxonomy_done)) }
             }
-        }
+        } // Box
     }
 
     confirmDisable?.let { name ->

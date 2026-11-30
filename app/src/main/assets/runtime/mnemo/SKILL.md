@@ -1,7 +1,7 @@
 ---
 name: mnemo
 description: "外接记忆 mnemo：记事件（mnemo add）、搜回忆（mnemo search）的轻量事件流水。"
-version: 3.2.0
+version: 3.3.0
 author: Hermes Agent
 license: MIT
 metadata:
@@ -50,6 +50,7 @@ mnemo add < event.json              # 从 stdin 读一整条 JSON（id/created �
 mnemo search [位置token...] [--q 关键词] [--semantic|--mode semantic|keyword] [--k 5] [--min 0.42] [--people 人物] [--from 日期] [--to 日期] [--cat 分类] [--tags 标签] [--dim 维度:值] [--max-scan 20000] [--include-archived]
     # 位置token：维度:值，维内 OR 用 `值1|值2`，跨维 AND；CLI 无引号语义，`|` 一律 OR、`:` 只拆第一个
 mnemo gen-fixture N            # 程序化构造规模集（验收用，兼容 --gen-fixture N 写法）
+    # --alias-display 可选：输出按 alias 展示 canonical（默认关闭，保持数据原样）
 mnemo get <id>                      # 按 id 取一条
 mnemo update <id> < event.json      # 按 id 改
 mnemo delete <id>                   # 按 id 删
@@ -111,7 +112,8 @@ mnemo import < zip>                 # 从备份恢复（库非空默认拒绝，
 - 降级态：注册/首次提示/同义提示/护栏/别名停用，但维度过滤基于事件 tags 字面匹配照常工作，历史数据可检索
 - 写入侧软校验：新纲/新维度首次提示、新值静默、同义（编辑距离≤1 或内置拼音小表）提示 W005、保留名拒绝 E002、多纲拒绝 E001、护栏 len(dims)>8 提示 W006；均不阻断写入
 - alias 精确命中归一 canonical（不模糊）；只改 aliases，绝不改历史事件数据
-- 用户经 App 词表页维护 cats/people；dims/aliases 由程序维护、UI 保真不抹除
+- 用户经 App 词表页维护 cats/people 与别名；dims 由程序维护、UI 保真不抹除；词表页可只读看用量统计、单独导出/导入 v3 词表 yaml
+- `search --alias-display` 让输出按 canonical 的首个别名展示（P3），不改变存储与过滤
 
 ```yaml
 schema_version: 3

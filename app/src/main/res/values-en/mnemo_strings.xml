@@ -73,4 +73,24 @@
     <string name="mnemo_time_month">Last 30 days</string>
     <string name="mnemo_empty_filtered">No events match the current coordinates</string>
     <string name="mnemo_remove_coords">Remove coordinates, search all</string>
+
+    <!-- P3: aliases / usage stats / taxonomy import-export -->
+    <string name="mnemo_taxonomy_aliases">Aliases (canonical &lt;- alias)</string>
+    <string name="mnemo_taxonomy_alias_empty">No aliases yet</string>
+    <string name="mnemo_taxonomy_alias_canonical">Canonical</string>
+    <string name="mnemo_taxonomy_alias_value">Alias</string>
+    <string name="mnemo_taxonomy_alias_add">Add alias</string>
+    <string name="mnemo_taxonomy_usage">Usage (read-only)</string>
+    <string name="mnemo_taxonomy_usage_empty">No data</string>
+    <string name="mnemo_taxonomy_export">Export taxonomy</string>
+    <string name="mnemo_taxonomy_import">Import taxonomy</string>
+    <string name="mnemo_taxonomy_export_done">Taxonomy exported</string>
+    <string name="mnemo_taxonomy_import_done">Taxonomy imported</string>
+    <string name="mnemo_taxonomy_io_fail">Operation failed: %1$s</string>
+    <string name="mnemo_taxonomy_bad_v3">Not a v3 taxonomy (missing schema_version: 3)</string>
+
+    <string name="mnemo_taxonomy_manage">Manage</string>
+    <string name="mnemo_taxonomy_manage_hint">Manage cats/people and aliases; disabling only removes from the vocabulary, recorded events are untouched</string>
+    <string name="mnemo_taxonomy_reset">Reset to default</string>
+    <string name="mnemo_taxonomy_done">Done</string>
 </resources>

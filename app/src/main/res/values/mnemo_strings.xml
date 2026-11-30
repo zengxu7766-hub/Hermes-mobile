@@ -73,4 +73,24 @@
     <string name="mnemo_time_month">近30天</string>
     <string name="mnemo_empty_filtered">当前坐标下没有匹配的事件</string>
     <string name="mnemo_remove_coords">移除坐标，全库搜索</string>
+
+    <!-- P3：完整别名 / 用量统计 / 词表导入导出 -->
+    <string name="mnemo_taxonomy_aliases">别名（canonical ← alias）</string>
+    <string name="mnemo_taxonomy_alias_empty">暂无别名</string>
+    <string name="mnemo_taxonomy_alias_canonical">标准名</string>
+    <string name="mnemo_taxonomy_alias_value">别名</string>
+    <string name="mnemo_taxonomy_alias_add">添加别名</string>
+    <string name="mnemo_taxonomy_usage">用量统计（只读）</string>
+    <string name="mnemo_taxonomy_usage_empty">暂无数据</string>
+    <string name="mnemo_taxonomy_export">导出词表</string>
+    <string name="mnemo_taxonomy_import">导入词表</string>
+    <string name="mnemo_taxonomy_export_done">词表已导出</string>
+    <string name="mnemo_taxonomy_import_done">词表已导入</string>
+    <string name="mnemo_taxonomy_io_fail">操作失败：%1$s</string>
+    <string name="mnemo_taxonomy_bad_v3">不是 v3 词表（缺 schema_version: 3）</string>
+
+    <string name="mnemo_taxonomy_manage">管理词库</string>
+    <string name="mnemo_taxonomy_manage_hint">词库管理：增删分类/人物与别名，停用只从词表移除，不影响已记录事件</string>
+    <string name="mnemo_taxonomy_reset">重置为默认</string>
+    <string name="mnemo_taxonomy_done">完成</string>
 </resources>
