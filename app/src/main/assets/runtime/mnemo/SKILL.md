@@ -47,7 +47,7 @@ metadata:
 
 ```bash
 mnemo add < event.json              # 从 stdin 读一整条 JSON（id/created 由脚本生成）
-mnemo search [--q 关键词] [--semantic] [--k 5] [--min 0.42] [--people 人物] [--from 日期] [--to 日期] [--cat 分类] [--tags 标签]
+mnemo search [--q 关键词] [--semantic] [--k 5] [--min 0.42] [--people 人物] [--from 日期] [--to 日期] [--cat 分类] [--tags 标签] [--include-archived]
 mnemo get <id>                      # 按 id 取一条
 mnemo update <id> < event.json      # 按 id 改
 mnemo delete <id>                   # 按 id 删
@@ -55,11 +55,11 @@ mnemo recent [N]                    # 最近 N 条
 mnemo embed [--rebuild]             # 补缺嵌入 / 全量重建索引
 mnemo similar <id> [--k 5]          # 以某条为种子找相近
 mnemo status                        # 模型/依赖/索引健康自检
-mnemo export                        # 导出备份 zip
+mnemo export [--out 路径]            # 导出备份 zip（不指定则写默认下载目录）
 mnemo import < zip>                 # 从备份恢复（库非空默认拒绝，需 --force）
 ```
 
-输出约定：`search` / `get` / `recent` 输出固定 JSONL（一行一条 JSON，空结果无输出）。
+输出约定：`search` / `get` / `recent` 输出固定 JSONL（一行一条 JSON，空结果无输出）。检索通道标记走 stderr 一行 `mnemo mode: semantic|keyword`，不进 JSONL；`status` 输出 JSON 含 `mode` 字段。
 
 ## 条目字段
 
@@ -88,15 +88,16 @@ mnemo import < zip>                 # 从备份恢复（库非空默认拒绝，
 
 ### 索引与检索
 
-- `vectors.jsonl` 每行：`{id, hash(正文SHA256), dim, model, vec}`；正文未变不重算，换模型整库重建
-- `add` 时环境可用顺手补嵌（~100ms）；整理/删除后 `embed --rebuild`；索引不一致自检自动重建一次
-- 混合打分：余弦初排 + 每命中词 +0.1（封顶 +0.2）；低于 `--min`（默认 0.42）不进结果；默认 `--k 5`
-- 回退链：语义环境缺失 → 静默关键词；索引缺条 → 现场补算；维度不符 → 提示重建；内存不足 → 释放重试一次再退关键词。**任何失败不阻止写入**
-- 重建手动/错峰触发，条数 × ~100ms
+- `vectors.jsonl` 每行：`{id, hash(正文SHA256), dim, model, vec}`；正文/模型任一变化即重算，换模型整库重建
+- `add` 时环境可用顺手补嵌（一次命令只启动一次 venv）；整理/删除后 `embed --rebuild`
+- 语义检索一次载入索引、venv 内 numpy 批量算余弦、只回传 TopK（不再逐条冷启动/全量读索引）；打分含词面加权、轻度时间衰减、archived 降权，归一化后低于 `--min`（默认 0.42）不进结果；默认 `--k 5`
+- 中文 query 无空格时按整串+二元词切分，不依赖空格；语义零结果自动回退关键词并标注 mode
+- 回退链：语义环境缺失/tokenizer 失败 → 静默关键词；索引缺条 → 现场补算；维度/模型不符 → 重建；语义算出向量但零结果 → 关键词。**任何失败不阻止写入**
+- 单写者锁（fcntl.flock）保护 append/整体写，避免多会话并发丢数据；导出/恢复不覆盖既有库（非空默认拒绝，需 --force）
 
 ## 备份与恢复
 
-- export 包含 `events.jsonl` + `taxonomy.yml`，zip 内 manifest（version=2, count, sha256）
+- export 包含 `events.jsonl` + `taxonomy.yml`，zip 内 manifest（version=2, count, sha256）；`--out` 可指定 zip 路径，不指定写默认下载目录（跟随环境，不写死项目名）
 - import 兼容旧格式（version=1，仅 events+manifest）；先验 sha256 再逐行验 JSON 原子写入
 - `vectors.jsonl` 与语义检索环境均为派生/可再生数据，不进备份
 - 恢复顺序：铺骨架 → import → embed 重建
