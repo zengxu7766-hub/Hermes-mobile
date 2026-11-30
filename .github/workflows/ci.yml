@@ -22,3 +22,5 @@ jobs:
         run: python -B -c "import ast; from pathlib import Path; [ast.parse(p.read_text(encoding='utf8'), filename=str(p)) for p in Path('tools').rglob('*.py')]"
       - name: Compile application sources
         run: bash gradlew :core:compileKotlin :app:compileBootstrapReleaseKotlin
+      - name: Check resource unification gates (7 checks, staged enforcement)
+        run: python3 -B tools/check_resource_unification.py

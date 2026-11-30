@@ -50,21 +50,7 @@ internal enum class ManagerPage(private val labelResource: Int, val icon: Int, v
 }
 
 @Composable internal fun ManagerTheme(content: @Composable () -> Unit) {
-    val colors = if (ThemeState.isDark) darkColorScheme(
-        primary = UiTokens.Semantic.BLUE_DARK_PRIMARY, onPrimary = UiTokens.Semantic.BLUE_DARK_ON,
-        primaryContainer = UiTokens.Semantic.BLUE_DARK_CONT, onPrimaryContainer = UiTokens.Semantic.BLUE_DARK_ONCONT,
-        background = UiTokens.Semantic.DARK_BG, surface = UiTokens.Semantic.DARK_BG,
-        onSurface = UiTokens.Semantic.DISABLED_BG, onSurfaceVariant = UiTokens.Semantic.DARK_ON_SURFACE,
-        surfaceContainer = UiTokens.Semantic.DARK_CONTAINER, surfaceContainerLow = UiTokens.Semantic.DARK_SURFACE_LOW,
-        outlineVariant = UiTokens.Semantic.DARK_OUTLINE,
-    ) else lightColorScheme(
-        primary = UiTokens.Semantic.BLUE_600, onPrimary = Color.White,
-        primaryContainer = UiTokens.Semantic.BLUE_CONT_LIGHT, onPrimaryContainer = UiTokens.Semantic.BLUE_700,
-        background = UiTokens.Semantic.HOME_BG_TOP, surface = UiTokens.Semantic.HOME_BG_TOP,
-        onSurface = UiTokens.Semantic.SURFACE_INK, onSurfaceVariant = UiTokens.Semantic.SURFACE_INK_ALT,
-        surfaceContainer = UiTokens.Semantic.SURFACE_CONT, surfaceContainerLow = UiTokens.Semantic.CARD_SURFACE,
-        outlineVariant = UiTokens.Semantic.OUTLINE_DARK,
-    )
+    val colors = AppTheme.colorScheme()
     val typography = Typography(
         headlineSmall = TextStyle(fontSize = 23.sp, lineHeight = 30.sp, fontWeight = FontWeight.Bold),
         titleLarge = TextStyle(fontSize = 19.sp, lineHeight = 26.sp, fontWeight = FontWeight.SemiBold),

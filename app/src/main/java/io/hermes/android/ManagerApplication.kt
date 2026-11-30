@@ -9,6 +9,7 @@ class ManagerApplication : Application(), Application.ActivityLifecycleCallbacks
     override fun onCreate() {
         super.onCreate()
         AppText.initialize(this)
+        ThemeState.initialize(this)
         registerActivityLifecycleCallbacks(this)
     }
 
