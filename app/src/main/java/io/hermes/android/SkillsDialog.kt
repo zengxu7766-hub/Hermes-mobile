@@ -193,10 +193,10 @@ import kotlinx.coroutines.withContext
 }
 
 private fun categoryLabel(category: String) = when (category) {
-    "web" -> "网页搜索"; "productivity" -> "效率工具"; "creative" -> "创意设计"
-    "research" -> "研究资料"; "media" -> "影音媒体"; "email" -> "邮件"
-    "autonomous-ai-agents" -> "自主智能体"; "software-development" -> "软件开发"
-    "note-taking" -> "笔记"; "social-media" -> "社交媒体"; "other" -> "其它"
+    "web" -> AppText.get(R.string.skill_cat_web); "productivity" -> AppText.get(R.string.skill_cat_productivity); "creative" -> AppText.get(R.string.skill_cat_creative)
+    "research" -> AppText.get(R.string.skill_cat_research); "media" -> AppText.get(R.string.skill_cat_media); "email" -> AppText.get(R.string.skill_cat_email)
+    "autonomous-ai-agents" -> AppText.get(R.string.skill_cat_autonomous_ai_agents); "software-development" -> AppText.get(R.string.skill_cat_software_development)
+    "note-taking" -> AppText.get(R.string.skill_cat_note_taking); "social-media" -> AppText.get(R.string.skill_cat_social_media); "other" -> AppText.get(R.string.skill_cat_other)
     else -> category
 }
 

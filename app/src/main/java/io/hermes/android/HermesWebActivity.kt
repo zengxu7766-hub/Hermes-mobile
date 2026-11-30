@@ -23,7 +23,7 @@ class HermesWebActivity : LocalizedActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         val url = intent.getStringExtra("url") ?: HermesGateway.DASHBOARD_URL
-        title = "Hermes 网页端"
+        title = AppText.get(R.string.ui_hermes_web)
 
         // 状态栏深色底 + 浅色字，与网页端深色主题一致，字体清晰可辨
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
@@ -53,13 +53,13 @@ class HermesWebActivity : LocalizedActivity() {
             layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
         }
         val status = TextView(this).apply {
-            text = "Hermes网页端"
+            text = AppText.get(R.string.ui_hermes_web)
             textSize = 14f
             layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
         }
         val refresh = android.widget.ImageButton(this).apply {
             setImageResource(R.drawable.ic_restart)
-            contentDescription = "刷新"
+            contentDescription = AppText.get(R.string.ui_refresh)
             layoutParams = LinearLayout.LayoutParams(96, 96)
             setOnClickListener { webView.reload() }
         }

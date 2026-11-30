@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- S3-R3 format strings, following AppText.locale -->
+    <string name="fmt_datetime">MMM d, HH:mm</string>
+    <string name="fmt_file_meta">%1$s · %2$d lines · UTF-8</string>
+    <string name="fmt_percent">%.1f%%</string>
+    <string name="cron_days_short">%1$d d</string>
+    <string name="ui_page_index_short">%1$d / %2$d</string>
+
+    <!-- S3-R2 previously hardcoded UI text -->
+    <string name="ui_hermes_web">Hermes Web</string>
+    <string name="ui_start_failed">Failed to start</string>
+    <string name="ui_restart_failed">Failed to restart</string>
+    <string name="mnemo_import_read_failed">Cannot read backup file</string>
+    <string name="mnemo_import_write_failed">Failed to write guest temp file</string>
+    <string name="mnemo_unknown_error">Unknown error</string>
+
+    <!-- Skill category names -->
+    <string name="skill_cat_web">Web Search</string>
+    <string name="skill_cat_productivity">Productivity</string>
+    <string name="skill_cat_creative">Creative</string>
+    <string name="skill_cat_research">Research</string>
+    <string name="skill_cat_media">Media</string>
+    <string name="skill_cat_email">Email</string>
+    <string name="skill_cat_autonomous_ai_agents">Autonomous AI Agents</string>
+    <string name="skill_cat_software_development">Software Development</string>
+    <string name="skill_cat_note_taking">Note Taking</string>
+    <string name="skill_cat_social_media">Social Media</string>
+    <string name="skill_cat_other">Other</string>
+</resources>

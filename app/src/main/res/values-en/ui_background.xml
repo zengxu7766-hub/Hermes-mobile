@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="ui_service_notifications">"Service notifications"</string>
+    <string name="ui_battery_optimization">"Battery optimization"</string>
+    <string name="ui_background_battery_limits">"Background battery limits"</string>
+    <string name="ui_auto_start_permissions">"Auto-start permissions"</string>
+    <string name="ui_lock_recent_task">"Lock recent task"</string>
+    <string name="ui_background_operation_guide">"Background operation guide"</string>
+    <string name="ui_notifications_are_blocked_enable_them">"Notifications are blocked; enable them"</string>
+    <string name="ui_app_notifications_are_allowed_but_the_service_notification_channel">"App notifications are allowed, but the service notification channel is blocked"</string>
+    <string name="ui_service_notifications_are_allowed">"Service notifications are allowed"</string>
+    <string name="ui_exempt_from_system_battery_optimization">"Exempt from system battery optimization"</string>
+    <string name="ui_system_battery_optimization_still_applies">"System battery optimization still applies"</string>
+    <string name="ui_open_app_notification_settings">"Open app notification settings"</string>
+    <string name="ui_view_battery_optimization_list">"View battery optimization list"</string>
+    <string name="ui_request_battery_exemption">"Request battery exemption"</string>
+    <string name="ui_open_background_battery_settings">"Open background battery settings"</string>
+    <string name="ui_open_app_details_and_follow_the_steps">"Open app details and follow the steps"</string>
+    <string name="ui_open_auto_start_management">"Open auto-start management"</string>
+    <string name="ui_go_home_then_lock_the_recent_task">"Go home, then lock the recent task"</string>
+    <string name="ui_ok">"OK"</string>
+    <string name="ui_close">"Close"</string>
+    <string name="ui_setup_recommendations_and_runtime_limitations">"Setup recommendations and runtime limitations"</string>
+    <string name="ui_this_shortcut_is_unavailable_follow_the_steps_above_to">"This shortcut is unavailable. Follow the steps above to change the setting manually."</string>
+    <string name="ui_opened_an_alternative_settings_page_follow_the_steps_above">"Opened an alternative settings page. Follow the steps above to continue."</string>
+    <string name="ui_app_to_configure">"App to configure: %1$s"</string>
+</resources>

@@ -257,7 +257,7 @@ class MainActivity : LocalizedActivity() {
                 try {
                     withContext(Dispatchers.IO) { HermesGateway.start(this@MainActivity) }
                 } catch (e: Exception) {
-                    showNotice("Hermes", e.message ?: "启动失败")
+                    showNotice("Hermes", e.message ?: AppText.get(R.string.ui_start_failed))
                 }
             }
         }
@@ -271,7 +271,7 @@ class MainActivity : LocalizedActivity() {
                 try {
                     withContext(Dispatchers.IO) { HermesGateway.restart(this@MainActivity) }
                 } catch (e: Exception) {
-                    showNotice("Hermes", e.message ?: "重启失败")
+                    showNotice("Hermes", e.message ?: AppText.get(R.string.ui_restart_failed))
                 }
             }
         }

@@ -134,7 +134,7 @@ internal data class ManagerMenuItem(val title: String, val icon: Int, val subtit
             if (pages > 1) Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 ManagerActionButton(AppText.get(R.string.ui_previous), { selectedPage = current - 1 }, tone = ActionTone.NEUTRAL, enabled = current > 0)
-                Text("${current + 1} / $pages", Modifier.weight(1f), style = MaterialTheme.typography.bodySmall,
+                Text(AppFormats.pageIndex(current, pages), Modifier.weight(1f), style = MaterialTheme.typography.bodySmall,
                     textAlign = androidx.compose.ui.text.style.TextAlign.Center)
                 ManagerActionButton(AppText.get(R.string.ui_next), { selectedPage = current + 1 }, tone = ActionTone.NEUTRAL, enabled = current + 1 < pages)
             }

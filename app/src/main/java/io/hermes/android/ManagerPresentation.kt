@@ -205,7 +205,7 @@ internal enum class ManagerPage(private val labelResource: Int, val icon: Int, v
                 }
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     Text(AppText.get(R.string.ui_app_share), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    Text(snapshot.memoryPercent?.let { String.format(AppText.locale, "%.1f%%", it) } ?: "—",
+                    Text(snapshot.memoryPercent?.let { AppFormats.percent(it) } ?: "—",
                         style = if (compact) MaterialTheme.typography.titleMedium else MaterialTheme.typography.titleLarge)
                 }
             }

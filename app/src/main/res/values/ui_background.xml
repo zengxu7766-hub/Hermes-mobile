@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="ui_service_notifications">"运行通知"</string>
+    <string name="ui_battery_optimization">"忽略电池优化"</string>
+    <string name="ui_background_battery_limits">"后台耗电与无限制"</string>
+    <string name="ui_auto_start_permissions">"自启动与关联启动"</string>
+    <string name="ui_lock_recent_task">"锁定最近任务"</string>
+    <string name="ui_background_operation_guide">"后台运行说明"</string>
+    <string name="ui_notifications_are_blocked_enable_them">"通知未允许，建议开启"</string>
+    <string name="ui_app_notifications_are_allowed_but_the_service_notification_channel">"应用通知已允许，但运行通知类别已关闭"</string>
+    <string name="ui_service_notifications_are_allowed">"运行通知已允许"</string>
+    <string name="ui_exempt_from_system_battery_optimization">"已不受系统电池优化限制"</string>
+    <string name="ui_system_battery_optimization_still_applies">"仍受系统电池优化限制"</string>
+    <string name="ui_open_app_notification_settings">"打开本应用通知设置"</string>
+    <string name="ui_view_battery_optimization_list">"查看电池优化列表"</string>
+    <string name="ui_request_battery_exemption">"申请本应用不优化"</string>
+    <string name="ui_open_background_battery_settings">"打开后台耗电设置"</string>
+    <string name="ui_open_app_details_and_follow_the_steps">"打开应用详情并按步骤设置"</string>
+    <string name="ui_open_auto_start_management">"打开自启动管理"</string>
+    <string name="ui_go_home_then_lock_the_recent_task">"返回桌面后锁定任务"</string>
+    <string name="ui_ok">"知道了"</string>
+    <string name="ui_close">"关闭"</string>
+    <string name="ui_setup_recommendations_and_runtime_limitations">"查看设置建议和运行限制"</string>
+    <string name="ui_this_shortcut_is_unavailable_follow_the_steps_above_to">"系统未开放此入口，请按上方路径手动设置。"</string>
+    <string name="ui_opened_an_alternative_settings_page_follow_the_steps_above">"直达入口不可用，已打开备用设置页；请按上方路径继续。"</string>
+    <string name="ui_app_to_configure">"要设置的应用：%1$s"</string>
+</resources>

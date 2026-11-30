@@ -28,8 +28,6 @@ import io.hermes.android.runtime.GuestFileManager
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import java.text.SimpleDateFormat
-import java.util.Date
 import java.util.Locale
 
 private data class MemoryDocState(
@@ -249,6 +247,5 @@ private fun modifiedLabel(mtime: Long?): String {
     if (mtime == null) return "—"
     val diff = System.currentTimeMillis() / 1000 - mtime
     if (diff in 0..60) return AppText.get(R.string.memory_just_now)
-    val fmt = SimpleDateFormat("M月d日 HH:mm", AppText.locale)
-    return AppText.get(R.string.memory_modified_at, fmt.format(Date(mtime * 1000)))
+    return AppText.get(R.string.memory_modified_at, AppFormats.dateTime(mtime))
 }

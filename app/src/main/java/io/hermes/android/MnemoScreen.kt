@@ -14,7 +14,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -99,14 +98,14 @@ private data class TaxonomyState(val cats: List<String>, val people: List<String
             val ok = withContext(Dispatchers.IO) {
                 runCatching {
                     val bytes = context.contentResolver.openInputStream(uri)?.use { it.readBytes() }
-                        ?: error("无法读取备份文件")
+                        ?: error(AppText.get(R.string.mnemo_import_read_failed))
                     val tmp = "/tmp/mnemo-import.zip"
                     val proc = BootstrapRuntime(context).processBuilder(
                         "/bin/sh", "-c", "cat > $tmp && echo __OK__").start()
                     DataOutputStream(proc.outputStream).use { it.write(bytes); it.flush() }
                     val out = proc.inputStream.bufferedReader().use { it.readText() }
                     proc.waitFor(20, TimeUnit.SECONDS)
-                    if (!out.contains("__OK__")) error("写入 guest 临时文件失败")
+                    if (!out.contains("__OK__")) error(AppText.get(R.string.mnemo_import_write_failed))
                     val imp = BootstrapRuntime(context).processBuilder(
                         "/bin/sh", "-c", "/usr/local/bin/mnemo import $tmp 2>&1 || /usr/local/bin/mnemo import --force $tmp 2>&1").start()
                     val impOut = imp.inputStream.bufferedReader().use { it.readText() }
@@ -145,23 +144,23 @@ private data class TaxonomyState(val cats: List<String>, val people: List<String
         HomeWaveBackdrop()
         Column(Modifier.fillMaxSize().padding(horizontal = 16.dp, vertical = 12.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(stringResource(R.string.mnemo_title), style = MaterialTheme.typography.headlineSmall,
+                Text(AppText.get(R.string.mnemo_title), style = MaterialTheme.typography.headlineSmall,
                     fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
-                TextButton(onClick = { showTaxonomy = true }) { Text(stringResource(R.string.mnemo_taxonomy_open)) }
+                TextButton(onClick = { showTaxonomy = true }) { Text(AppText.get(R.string.mnemo_taxonomy_open)) }
             }
 
             // 语义检索卡
             AppCard(Modifier.fillMaxWidth()) {
                 Column(Modifier.padding(14.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text(stringResource(R.string.mnemo_semantic_title), style = MaterialTheme.typography.titleMedium,
+                        Text(AppText.get(R.string.mnemo_semantic_title), style = MaterialTheme.typography.titleMedium,
                             fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
-                        Text(if (semanticOn) stringResource(R.string.mnemo_semantic_on) else stringResource(R.string.mnemo_semantic_off),
+                        Text(if (semanticOn) AppText.get(R.string.mnemo_semantic_on) else AppText.get(R.string.mnemo_semantic_off),
                             color = if (semanticOn) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
                             style = MaterialTheme.typography.labelLarge)
                     }
                     if (!busy) {
-                        Text(stringResource(R.string.mnemo_semantic_install_hint),
+                        Text(AppText.get(R.string.mnemo_semantic_install_hint),
                             style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
                             modifier = Modifier.padding(top = 4.dp))
                         Row(modifier = Modifier.padding(top = 8.dp)) {
@@ -174,10 +173,10 @@ private data class TaxonomyState(val cats: List<String>, val people: List<String
                                         notice = msg
                                         busy = false
                                     }
-                                }) { Text(stringResource(R.string.mnemo_semantic_install)) }
+                                }) { Text(AppText.get(R.string.mnemo_semantic_install)) }
                             } else {
                                 OutlinedButton(onClick = { confirmUninstall = true }) {
-                                    Text(stringResource(R.string.mnemo_semantic_uninstall))
+                                    Text(AppText.get(R.string.mnemo_semantic_uninstall))
                                 }
                             }
                         }
@@ -185,8 +184,8 @@ private data class TaxonomyState(val cats: List<String>, val people: List<String
                         Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 8.dp)) {
                             CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp)
                             Spacer(Modifier.width(8.dp))
-                            Text(if (semanticOn) stringResource(R.string.mnemo_semantic_uninstalling)
-                                 else stringResource(R.string.mnemo_semantic_installing))
+                            Text(if (semanticOn) AppText.get(R.string.mnemo_semantic_uninstalling)
+                                 else AppText.get(R.string.mnemo_semantic_installing))
                         }
                     }
                 }
@@ -198,18 +197,18 @@ private data class TaxonomyState(val cats: List<String>, val people: List<String
             AppCard(Modifier.fillMaxWidth()) {
                 Column(Modifier.padding(14.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text(stringResource(R.string.mnemo_health_title), style = MaterialTheme.typography.titleMedium,
+                        Text(AppText.get(R.string.mnemo_health_title), style = MaterialTheme.typography.titleMedium,
                             fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
                         TextButton(onClick = {
                             scope.launch { health = checkHealth(); checked = emptySet() }
-                        }) { Text(stringResource(R.string.mnemo_health_check)) }
+                        }) { Text(AppText.get(R.string.mnemo_health_check)) }
                     }
                     val h = health
                     if (h == null || h.ok) {
-                        Text(stringResource(R.string.mnemo_health_ok), style = MaterialTheme.typography.bodySmall,
+                        Text(AppText.get(R.string.mnemo_health_ok), style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.primary)
                     } else {
-                        Text(stringResource(R.string.mnemo_health_hint), style = MaterialTheme.typography.bodySmall,
+                        Text(AppText.get(R.string.mnemo_health_hint), style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant)
                         Spacer(Modifier.height(4.dp))
                         h.issues.forEach { issue ->
@@ -227,11 +226,11 @@ private data class TaxonomyState(val cats: List<String>, val people: List<String
                                             else MaterialTheme.colorScheme.onSurfaceVariant,
                                     modifier = Modifier.weight(1f))
                                 Text(
-                                    if (!issue.autoFixable) stringResource(R.string.mnemo_nofix)
+                                    if (!issue.autoFixable) AppText.get(R.string.mnemo_nofix)
                                     else when (issue.severity) {
-                                        MnemoInstaller.Severity.MISSING -> stringResource(R.string.mnemo_severity_missing)
-                                        MnemoInstaller.Severity.DAMAGED -> stringResource(R.string.mnemo_severity_damaged)
-                                        else -> stringResource(R.string.mnemo_severity_info)
+                                        MnemoInstaller.Severity.MISSING -> AppText.get(R.string.mnemo_severity_missing)
+                                        MnemoInstaller.Severity.DAMAGED -> AppText.get(R.string.mnemo_severity_damaged)
+                                        else -> AppText.get(R.string.mnemo_severity_info)
                                     },
                                     style = MaterialTheme.typography.labelSmall,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -251,7 +250,7 @@ private data class TaxonomyState(val cats: List<String>, val people: List<String
                                 }
                             }
                         }, enabled = checked.isNotEmpty()) {
-                            Text(stringResource(R.string.mnemo_health_repair))
+                            Text(AppText.get(R.string.mnemo_health_repair))
                         }
                     }
                 }
@@ -261,29 +260,29 @@ private data class TaxonomyState(val cats: List<String>, val people: List<String
             Row(verticalAlignment = Alignment.CenterVertically) {
                 OutlinedTextField(
                     value = query, onValueChange = { query = it },
-                    label = { Text(stringResource(R.string.mnemo_search_hint)) },
+                    label = { Text(AppText.get(R.string.mnemo_search_hint)) },
                     singleLine = true, modifier = Modifier.weight(1f),
                 )
                 Spacer(Modifier.width(8.dp))
                 Button(onClick = { importLauncher.launch(arrayOf("application/zip")) }) {
-                    Text(stringResource(R.string.mnemo_import))
+                    Text(AppText.get(R.string.mnemo_import))
                 }
             }
             Spacer(Modifier.height(8.dp))
             if (query.isBlank()) {
                 // 默认不加载、不展示条目：搜索才出结果，避免条目多了进页就卡
                 Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                    Text(stringResource(R.string.mnemo_search_prompt),
+                    Text(AppText.get(R.string.mnemo_search_prompt),
                         color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             } else {
-                Text(stringResource(R.string.mnemo_count_filtered, filtered.size, entries.size),
+                Text(AppText.get(R.string.mnemo_count_filtered, filtered.size, entries.size),
                     style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 Spacer(Modifier.height(6.dp))
                 when {
                     loading -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
                     filtered.isEmpty() -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                        Text(stringResource(R.string.mnemo_no_match),
+                        Text(AppText.get(R.string.mnemo_no_match),
                             color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                     else -> LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -315,15 +314,15 @@ private data class TaxonomyState(val cats: List<String>, val people: List<String
                 Column(Modifier.padding(18.dp)) {
                     Text(e.event, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
                     Spacer(Modifier.height(8.dp))
-                    Text(stringResource(R.string.mnemo_detail_time, e.whenText), style = MaterialTheme.typography.bodySmall)
-                    if (e.people.isNotEmpty()) Text(stringResource(R.string.mnemo_detail_people, e.people.joinToString("、")),
+                    Text(AppText.get(R.string.mnemo_detail_time, e.whenText), style = MaterialTheme.typography.bodySmall)
+                    if (e.people.isNotEmpty()) Text(AppText.get(R.string.mnemo_detail_people, e.people.joinToString("、")),
                         style = MaterialTheme.typography.bodySmall)
-                    if (e.tags.isNotEmpty()) Text(stringResource(R.string.mnemo_detail_tags, e.tags.joinToString("  ")),
+                    if (e.tags.isNotEmpty()) Text(AppText.get(R.string.mnemo_detail_tags, e.tags.joinToString("  ")),
                         style = MaterialTheme.typography.bodySmall)
-                    e.source?.let { Text(stringResource(R.string.mnemo_detail_source, it), style = MaterialTheme.typography.bodySmall) }
+                    e.source?.let { Text(AppText.get(R.string.mnemo_detail_source, it), style = MaterialTheme.typography.bodySmall) }
                     if (e.quotes.isNotEmpty()) {
                         Spacer(Modifier.height(12.dp))
-                        Text(stringResource(R.string.mnemo_detail_quotes), style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold)
+                        Text(AppText.get(R.string.mnemo_detail_quotes), style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold)
                         e.quotes.forEach { q ->
                             Text("「$q」", style = MaterialTheme.typography.bodyMedium,
                                 modifier = Modifier.padding(top = 4.dp).clip(RoundedCornerShape(8.dp))
@@ -335,7 +334,7 @@ private data class TaxonomyState(val cats: List<String>, val people: List<String
                         color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 10.sp)
                     Spacer(Modifier.height(8.dp))
                     TextButton(onClick = { selected = null }, modifier = Modifier.align(Alignment.End)) {
-                        Text(stringResource(R.string.mnemo_close))
+                        Text(AppText.get(R.string.mnemo_close))
                     }
                 }
             }
@@ -345,8 +344,8 @@ private data class TaxonomyState(val cats: List<String>, val people: List<String
     if (confirmUninstall) {
         AlertDialog(
             onDismissRequest = { confirmUninstall = false },
-            title = { Text(stringResource(R.string.mnemo_semantic_uninstall)) },
-            text = { Text(stringResource(R.string.mnemo_semantic_uninstall_confirm)) },
+            title = { Text(AppText.get(R.string.mnemo_semantic_uninstall)) },
+            text = { Text(AppText.get(R.string.mnemo_semantic_uninstall_confirm)) },
             confirmButton = {
                 TextButton(onClick = {
                     confirmUninstall = false
@@ -357,9 +356,9 @@ private data class TaxonomyState(val cats: List<String>, val people: List<String
                         notice = msg
                         busy = false
                     }
-                }) { Text(stringResource(R.string.mnemo_confirm)) }
+                }) { Text(AppText.get(R.string.mnemo_confirm)) }
             },
-            dismissButton = { TextButton(onClick = { confirmUninstall = false }) { Text(stringResource(R.string.mnemo_close)) } },
+            dismissButton = { TextButton(onClick = { confirmUninstall = false }) { Text(AppText.get(R.string.mnemo_close)) } },
         )
     }
 
@@ -368,8 +367,8 @@ private data class TaxonomyState(val cats: List<String>, val people: List<String
     }
 
     notice?.let { msg ->
-        AlertDialog(onDismissRequest = { notice = null }, title = { Text(stringResource(R.string.mnemo_import_result)) },
-            text = { Text(msg) }, confirmButton = { TextButton(onClick = { notice = null }) { Text(stringResource(R.string.mnemo_confirm)) } })
+        AlertDialog(onDismissRequest = { notice = null }, title = { Text(AppText.get(R.string.mnemo_import_result)) },
+            text = { Text(msg) }, confirmButton = { TextButton(onClick = { notice = null }) { Text(AppText.get(R.string.mnemo_confirm)) } })
     }
 }
 
@@ -429,7 +428,7 @@ private fun runShell(
                 .filter { it.isNotBlank() && !it.startsWith("Downloading") && !it.startsWith("Downloaded") }
                 .toList()
             val brief = lines.takeLast(3).joinToString(" / ").take(160)
-            context.getString(R.string.mnemo_semantic_fail, brief.ifBlank { "未知错误" })
+            context.getString(R.string.mnemo_semantic_fail, brief.ifBlank { AppText.get(R.string.mnemo_unknown_error) })
         }
     } catch (e: Exception) {
         context.getString(R.string.mnemo_semantic_fail, e.message ?: "unknown")
@@ -516,28 +515,28 @@ private fun TaxonomyDialog(onDismiss: () -> Unit, onNotice: (String) -> Unit) {
     Dialog(onDismissRequest = onDismiss) {
         Card(shape = RoundedCornerShape(16.dp), modifier = Modifier.fillMaxWidth().padding(8.dp)) {
             Column(Modifier.padding(18.dp)) {
-                Text(stringResource(R.string.mnemo_taxonomy_title), style = MaterialTheme.typography.titleMedium,
+                Text(AppText.get(R.string.mnemo_taxonomy_title), style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.Bold)
-                Text(stringResource(R.string.mnemo_taxonomy_hint), style = MaterialTheme.typography.bodySmall,
+                Text(AppText.get(R.string.mnemo_taxonomy_hint), style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 4.dp))
 
                 Spacer(Modifier.height(12.dp))
-                Text(stringResource(R.string.mnemo_taxonomy_cats), style = MaterialTheme.typography.labelLarge,
+                Text(AppText.get(R.string.mnemo_taxonomy_cats), style = MaterialTheme.typography.labelLarge,
                     fontWeight = FontWeight.Bold)
                 Column(Modifier.fillMaxWidth()) {
-                    if (cats.isEmpty()) Text(stringResource(R.string.mnemo_taxonomy_empty),
+                    if (cats.isEmpty()) Text(AppText.get(R.string.mnemo_taxonomy_empty),
                         style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     cats.forEach { c ->
                         Row(Modifier.fillMaxWidth().padding(vertical = 2.dp), verticalAlignment = Alignment.CenterVertically) {
                             Text(c, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
                             TextButton(onClick = { confirmDisable = c }) {
-                                Text(stringResource(R.string.mnemo_close))
+                                Text(AppText.get(R.string.mnemo_close))
                             }
                         }
                     }
                 }
                 OutlinedTextField(value = input, onValueChange = { input = it }, singleLine = true,
-                    label = { Text(stringResource(R.string.mnemo_taxonomy_input_hint)) },
+                    label = { Text(AppText.get(R.string.mnemo_taxonomy_input_hint)) },
                     modifier = Modifier.fillMaxWidth())
                 TextButton(onClick = {
                     val v = input.trim()
@@ -547,25 +546,25 @@ private fun TaxonomyDialog(onDismiss: () -> Unit, onNotice: (String) -> Unit) {
                         input = ""
                         scope.launch { onNotice(saveTaxonomy(next, people)) }
                     }
-                }) { Text(stringResource(R.string.mnemo_taxonomy_add_cat)) }
+                }) { Text(AppText.get(R.string.mnemo_taxonomy_add_cat)) }
 
                 Spacer(Modifier.height(8.dp))
-                Text(stringResource(R.string.mnemo_taxonomy_people), style = MaterialTheme.typography.labelLarge,
+                Text(AppText.get(R.string.mnemo_taxonomy_people), style = MaterialTheme.typography.labelLarge,
                     fontWeight = FontWeight.Bold)
                 Column(Modifier.fillMaxWidth()) {
-                    if (people.isEmpty()) Text(stringResource(R.string.mnemo_taxonomy_empty),
+                    if (people.isEmpty()) Text(AppText.get(R.string.mnemo_taxonomy_empty),
                         style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     people.forEach { p ->
                         Row(Modifier.fillMaxWidth().padding(vertical = 2.dp), verticalAlignment = Alignment.CenterVertically) {
                             Text(p, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
                             TextButton(onClick = { confirmDisable = p }) {
-                                Text(stringResource(R.string.mnemo_close))
+                                Text(AppText.get(R.string.mnemo_close))
                             }
                         }
                     }
                 }
                 OutlinedTextField(value = input, onValueChange = { input = it }, singleLine = true,
-                    label = { Text(stringResource(R.string.mnemo_taxonomy_input_hint)) },
+                    label = { Text(AppText.get(R.string.mnemo_taxonomy_input_hint)) },
                     modifier = Modifier.fillMaxWidth())
                 TextButton(onClick = {
                     val v = input.trim()
@@ -575,11 +574,11 @@ private fun TaxonomyDialog(onDismiss: () -> Unit, onNotice: (String) -> Unit) {
                         input = ""
                         scope.launch { onNotice(saveTaxonomy(cats, next)) }
                     }
-                }) { Text(stringResource(R.string.mnemo_taxonomy_add_person)) }
+                }) { Text(AppText.get(R.string.mnemo_taxonomy_add_person)) }
 
                 Spacer(Modifier.height(12.dp))
                 TextButton(onClick = onDismiss, modifier = Modifier.align(Alignment.End)) {
-                    Text(stringResource(R.string.mnemo_close))
+                    Text(AppText.get(R.string.mnemo_close))
                 }
             }
         }
@@ -588,7 +587,7 @@ private fun TaxonomyDialog(onDismiss: () -> Unit, onNotice: (String) -> Unit) {
     confirmDisable?.let { name ->
         AlertDialog(
             onDismissRequest = { confirmDisable = null },
-            text = { Text(stringResource(R.string.mnemo_taxonomy_disable_confirm, name)) },
+            text = { Text(AppText.get(R.string.mnemo_taxonomy_disable_confirm, name)) },
             confirmButton = {
                 TextButton(onClick = {
                     val nextCats = cats.filter { it != name }
@@ -597,9 +596,9 @@ private fun TaxonomyDialog(onDismiss: () -> Unit, onNotice: (String) -> Unit) {
                     people = nextPeople
                     confirmDisable = null
                     scope.launch { onNotice(saveTaxonomy(nextCats, nextPeople)) }
-                }) { Text(stringResource(R.string.mnemo_confirm)) }
+                }) { Text(AppText.get(R.string.mnemo_confirm)) }
             },
-            dismissButton = { TextButton(onClick = { confirmDisable = null }) { Text(stringResource(R.string.mnemo_close)) } },
+            dismissButton = { TextButton(onClick = { confirmDisable = null }) { Text(AppText.get(R.string.mnemo_close)) } },
         )
     }
 }

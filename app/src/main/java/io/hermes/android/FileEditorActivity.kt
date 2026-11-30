@@ -301,7 +301,7 @@ private fun FileEditorScreen(path: String, name: String, onClose: () -> Unit) {
                         Text(name, color = textColor, fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold,
                             fontSize = 16.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                         val lineCount = textField.text.lineCount()
-                        Text("$path · $lineCount 行 · UTF-8", color = muted, fontSize = 9.5.sp, maxLines = 1,
+                        Text(AppFormats.fileMeta(path, lineCount), color = muted, fontSize = 9.5.sp, maxLines = 1,
                             overflow = TextOverflow.Ellipsis)
                     }
                     Box(contentAlignment = Alignment.TopEnd) {

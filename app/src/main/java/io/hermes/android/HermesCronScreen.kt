@@ -300,7 +300,7 @@ import kotlinx.coroutines.withContext
                         Text(datePart, color = UiTokens.Semantic.TEXT_PRIMARY, fontSize = 12.sp,
                             modifier = Modifier.weight(1f))
                         Text(timePart, color = UiTokens.Semantic.TEXT_MUTED, fontSize = 12.sp)
-                        if (index == 0 && daysLeft != null) Text("$daysLeft 天",
+                        if (index == 0 && daysLeft != null) Text(AppFormats.days(daysLeft),
                             color = UiTokens.Semantic.PRIMARY, fontSize = 12.sp, fontWeight = FontWeight.Medium)
                     }
                 }
@@ -353,9 +353,7 @@ private fun scheduleKind(expr: String): String = when {
 /** 从「M月d日 HH:mm」或 ISO 串里粗略算出距今天数。 */
 private fun daysUntil(next: String): Int? {
     if (next.isEmpty()) return null
-    val match = Regex("(\\d+)月(\\d+)日").find(next) ?: return null
-    val month = match.groupValues[1].toIntOrNull() ?: return null
-    val day = match.groupValues[2].toIntOrNull() ?: return null
+    val (month, day) = AppFormats.parseMonthDay(next) ?: return null
     val cal = java.util.Calendar.getInstance()
     val target = cal.clone() as java.util.Calendar
     target.set(java.util.Calendar.MONTH, month - 1)

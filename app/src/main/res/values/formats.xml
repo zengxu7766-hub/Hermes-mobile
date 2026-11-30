@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- S3-R3 格式串：集中时间/百分比/文件元信息/分页/天数，跟随 AppText.locale -->
+    <string name="fmt_datetime">M月d日 HH:mm</string>
+    <string name="fmt_file_meta">%1$s · %2$d 行 · UTF-8</string>
+    <string name="fmt_percent">%.1f%%</string>
+    <string name="cron_days_short">%1$d 天</string>
+    <string name="ui_page_index_short">%1$d / %2$d</string>
+
+    <!-- S3-R2 UI 硬编码文案入资源 -->
+    <string name="ui_hermes_web">Hermes 网页端</string>
+    <string name="ui_start_failed">启动失败</string>
+    <string name="ui_restart_failed">重启失败</string>
+    <string name="mnemo_import_read_failed">无法读取备份文件</string>
+    <string name="mnemo_import_write_failed">写入 guest 临时文件失败</string>
+    <string name="mnemo_unknown_error">未知错误</string>
+
+    <!-- 技能分类名 -->
+    <string name="skill_cat_web">网页搜索</string>
+    <string name="skill_cat_productivity">效率工具</string>
+    <string name="skill_cat_creative">创意设计</string>
+    <string name="skill_cat_research">研究资料</string>
+    <string name="skill_cat_media">影音媒体</string>
+    <string name="skill_cat_email">邮件</string>
+    <string name="skill_cat_autonomous_ai_agents">自主智能体</string>
+    <string name="skill_cat_software_development">软件开发</string>
+    <string name="skill_cat_note_taking">笔记</string>
+    <string name="skill_cat_social_media">社交媒体</string>
+    <string name="skill_cat_other">其它</string>
+</resources>
