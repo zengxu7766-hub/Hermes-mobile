@@ -6,6 +6,10 @@
 约定：add/update 从 stdin 读 JSON；search/get/recent 输出 JSONL；错误走 stderr。
 语义检索：依赖独立 venv（~/.hermes/mnemo/venv/bin/python），缺失时静默退关键词，
          任何向量环节失败都不阻止写入。
+
+五维检索（v2.6）：纲 cats + 坐标 五维（when/people/地点/项目线/场景）。
+检索语法：位置 token `维度:值`，`值1|值2` 维内 OR，`|` 一律 OR、`:` 只拆第一个，
+CLI 层无引号语义；违规值跳过并 W004。排序契约见 4.10（含 null 兜底）。
 """
 import sys
 import os
@@ -15,8 +19,7 @@ import tempfile
 import zipfile
 import argparse
 import subprocess
-from datetime import datetime
-import time
+from datetime import datetime, timezone
 import fcntl
 
 HOME = os.environ.get("HOME", "/root")
@@ -28,10 +31,15 @@ MODELS = os.path.join(DATA_DIR, "models")
 VENV_PY = os.path.join(DATA_DIR, "venv", "bin", "python")
 EMBED_MODEL = "bge-small-zh-int8"
 EMBED_DIM = 512
-# 导出默认目录：优先环境变量，其次 XDG 下载目录，最后 HOME/Download；不再写死上游项目名。
 BACKUP_DIR = os.environ.get("MNEMO_BACKUP_DIR") or os.environ.get("XDG_DOWNLOAD_DIR") or os.path.join(HOME, "Download")
 
-# 字段默认值（向后兼容：旧记录缺字段时用这些补齐，不让老数据报错）
+# 扫描池上限（5.2）：打分前按 created 写入序取前 N 条进入候选池，默认 20000。
+MAX_SCAN_DEFAULT = 20000
+# 维度保留名（4.4）：不得作为自定义维度名注册。
+RESERVED_DIM_NAMES = {"cats", "dims", "when", "people", "cat", "tags", "dim"}
+# 内置维度名（五轴里走标签的三个 + 纲）。
+BUILTIN_DIM_NAMES = {"地点", "项目线", "场景", "cat"}
+
 DEFAULTS = {
     "id": None,
     "when": None,
@@ -46,19 +54,35 @@ DEFAULTS = {
 }
 BUSINESS_FIELDS = ("when", "people", "event", "tags", "quotes", "source")
 
+# ---------------- notice 结构化（W001-W010 / E001-E002）----------------
+# 每条 notice = {code, level, message}；全部走 stderr，不污染 stdout 的 JSONL。
+_NOTICES = []
 
-def err(msg):
+
+def notice(code, message, level="warn"):
+    _NOTICES.append({"code": code, "level": level, "message": str(message)})
+
+
+def flush_notices():
+    for n in _NOTICES:
+        print("mnemo notice: " + json.dumps(n, ensure_ascii=False, separators=(",", ":")), file=sys.stderr)
+    del _NOTICES[:]
+
+
+def err(msg, code=None):
+    if code:
+        notice(code, msg, "error")
+        flush_notices()
     print("mnemo: " + str(msg), file=sys.stderr)
     sys.exit(1)
 
 
 def now_iso():
-    """本地时区 ISO8601（带偏移），跟随设备/guest 时区，不再固定 +08。"""
+    """本地时区 ISO8601（带偏移），跟随设备/guest 时区。"""
     return datetime.now().astimezone().isoformat(timespec="seconds")
 
 
 def _tz_offset_stamp():
-    """导出文件名用的本地时间戳（带时区偏移紧凑串，避免无时区歧义）。"""
     return datetime.now().astimezone().strftime("%Y%m%d-%H%M%S%z")
 
 
@@ -73,7 +97,13 @@ def make_id(when_value):
     return "evt-{}-{}-{}".format(date_part, "%06d" % ms, rnd)
 
 
-def normalize(raw, for_update=False):
+def _when_missing(item):
+    """when 缺失态：无键、None、空串都算缺失（4.1 null 合法待修正态）。"""
+    w = item.get("when")
+    return w is None or (isinstance(w, str) and not w.strip())
+
+
+def normalize(raw, for_update=False, fill_when=False):
     if not isinstance(raw, dict):
         err("条目必须是 JSON 对象")
     item = {}
@@ -88,12 +118,22 @@ def normalize(raw, for_update=False):
     if not item.get("event"):
         err("事件(event)不能为空")
     if not for_update:
-        if not item.get("when"):
+        if fill_when and _when_missing(item):
             item["when"] = now_iso()
         if not item.get("id"):
             item["id"] = make_id(item["when"])
         if not item.get("created"):
             item["created"] = now_iso()
+    return item
+
+
+def normalize_import(raw):
+    """import 专用（4.1）：when 缺失写 null + when_inferred=import，不填充当下时刻。"""
+    item = normalize(raw)
+    if _when_missing(raw):
+        item["when"] = None
+        item["when_inferred"] = "import"
+        notice("W002", "导入条目缺 when，标记 null（可被全库模式召回，建议 update --when 修正）")
     return item
 
 
@@ -114,7 +154,6 @@ def read_all():
 
 
 def _lock_fd():
-    """单写者锁文件句柄：与 events 同目录，跨进程 fcntl.flock 互斥。"""
     os.makedirs(DATA_DIR, exist_ok=True)
     return os.open(os.path.join(DATA_DIR, ".write.lock"), os.O_RDWR | os.O_CREAT, 0o644)
 
@@ -141,8 +180,6 @@ def atomic_write_all(items, replace_all=False):
     lfd = _lock_fd()
     try:
         fcntl.flock(lfd, fcntl.LOCK_EX)
-        # 持锁期间重读最新全量，避免覆盖其它进程刚 append 的条目（写者串行化）。
-        # import 恢复（replace_all=True）是显式全量替换，不合并现有条目。
         if not replace_all:
             latest = read_all()
             by_id = {it["id"]: it for it in items}
@@ -190,85 +227,353 @@ def find_by_id(items, ident):
     return -1, None
 
 
+def _first_cat(item):
+    """多纲存量事件按首纲归位（4.2 S2）。"""
+    for t in item.get("tags", []) or []:
+        if isinstance(t, str) and t.startswith("cat:") and t[4:].strip():
+            return t[4:].strip()
+    return None
+
+
+def _all_cats(item):
+    out = []
+    for t in item.get("tags", []) or []:
+        if isinstance(t, str) and t.startswith("cat:") and t[4:].strip():
+            out.append(t[4:].strip())
+    return out
+
+# ---------------- 词表 v3（4.12 降级契约 / 4.6 同义 / 4.11 别名）----------------
+# 内置小型拼音表：覆盖常见汉字，用于 4.6「拼音全等」同义检测。
+# guest 纯标准库无拼音包，按用户拍板退化为此小表；表外字不参与拼音判定，仅靠编辑距离。
+_PINYIN_TABLE = {}
+
+
+def _build_pinyin_table():
+    # 常见字 → 全拼（无声调）。只收录记忆场景高频的人名/地名/常用字。
+    groups = {
+        "zhang": "张章长掌涨仗丈", "wang": "王汪亡网往忘", "li": "李理里立力丽历厉利",
+        "zhao": "赵照兆找招朝", "chen": "陈晨沉称辰", "liu": "刘流留六柳",
+        "yang": "杨阳洋羊样养", "huang": "黄皇晃煌", "zhou": "周州舟洲粥",
+        "wu": "吴五午舞武物务", "xu": "徐许需须续", "sun": "孙损笋",
+        "ma": "马码妈吗麻", "zhu": "朱珠猪竹主住注", "hu": "胡虎湖户护",
+        "guo": "郭国果过锅", "he": "何和河合贺", "gao": "高告糕",
+        "lin": "林临邻淋", "luo": "罗落洛螺", "zheng": "郑正争整政",
+        "xie": "谢写鞋协", "song": "宋松送颂", "tang": "唐糖汤趟",
+        "deng": "邓等灯登", "cao": "曹草操", "peng": "彭碰棚",
+        "zeng": "曾增赠", "xiao": "肖笑小校晓孝", "tian": "田天甜填",
+        "dong": "董懂动东冬", "pan": "潘盘判畔", "yuan": "袁源圆远元院",
+        "cai": "蔡才彩采菜", "jiang": "蒋江将讲奖", "yu": "于余鱼雨语玉遇",
+        "du": "杜度读独渡", "ye": "叶夜爷页业", "cheng": "程成城称承诚",
+        "su": "苏素速诉", "wei": "魏伟卫为位味未", "lv": "吕绿旅律",
+        "ding": "丁定订顶", "ren": "任人认仁", "shen": "沈身深神审",
+        "yao": "姚瑶遥要药", "an": "安按暗案", "chang": "常长场厂唱",
+        "chong": "重庆充虫重", "qing": "清青轻情请晴", "wan": "万完晚湾碗",
+        "zhou2": "州舟", "yan": "严言眼烟盐", "zhi": "志智知直支只纸",
+        "zhong": "中钟忠终众", "shan": "山闪善删", "xi": "西希洗喜细系",
+        "nan": "南北难男", "bei": "北备被背杯", "dong2": "东冬懂动",
+        "shang": "上商尚", "hai": "海害孩还", "tian2": "天天甜",
+        "jin": "金今进近紧", "yin": "银音因饮印", "hua": "华花划话画",
+        "mei": "美没每妹", "hao": "好号豪毫", "xing": "星行型姓醒",
+    }
+    for py, chars in groups.items():
+        base = py.rstrip("0123456789")
+        for ch in chars:
+            _PINYIN_TABLE.setdefault(ch, base)
+
+
+_build_pinyin_table()
+
+
+def _pinyin_of(text):
+    """整串拼音全等判定用：每个汉字的拼音拼接，表外字返回 None（退化为不判定）。"""
+    out = []
+    for ch in text.lower():
+        if "\u4e00" <= ch <= "\u9fff":
+            if ch not in _PINYIN_TABLE:
+                return None
+            out.append(_PINYIN_TABLE[ch])
+        elif ch.isalnum():
+            out.append(ch)
+        else:
+            return None
+    return "".join(out) if out else None
+
+
+def _edit_distance_le1(a, b):
+    """编辑距离 ≤1（含相等）。"""
+    if a == b:
+        return True
+    if abs(len(a) - len(b)) > 1:
+        return False
+    if len(a) == len(b):
+        diff = 0
+        for x, y in zip(a, b):
+            if x != y:
+                diff += 1
+                if diff > 1:
+                    return False
+        return True
+    if len(a) > len(b):
+        a, b = b, a
+    i = j = 0
+    skipped = False
+    while i < len(a) and j < len(b):
+        if a[i] == b[j]:
+            i += 1
+            j += 1
+        else:
+            if skipped:
+                return False
+            skipped = True
+            j += 1
+    return True
+
+
+def _is_similar(a, b):
+    """4.6 同义判定：小写归一 + 编辑距离≤1，或拼音全等。"""
+    a, b = str(a).lower(), str(b).lower()
+    if a == b:
+        return True
+    if _edit_distance_le1(a, b):
+        return True
+    pa, pb = _pinyin_of(a), _pinyin_of(b)
+    return bool(pa and pb and pa == pb)
+
+
+class Taxonomy:
+    """v3 词表内存模型。schema_version 缺失/解析失败 → degraded=True（fail-open）。"""
+
+    def __init__(self):
+        self.degraded = True
+        self.schema_version = None
+        self.cats = []            # 有序，保首次提示顺序
+        self.people = []
+        self.dims = {}            # dim名 -> [值...]
+        self.aliases = {}         # canonical -> [alias...]
+        self._reverse_alias = {}  # alias -> canonical
+
+    def rebuild_reverse(self):
+        self._reverse_alias = {}
+        for canonical, aliases in self.aliases.items():
+            for a in aliases:
+                self._reverse_alias[str(a).strip()] = canonical
+
+    def alias_of(self, value):
+        """查询/写入侧精确别名归一（4.11）：alias → canonical，否则原值。"""
+        return self._reverse_alias.get(str(value).strip(), value)
+
+
 def load_taxonomy():
-    """读词表 cats/people 两个集合（taxonomy.yml 是极简 YAML：key: 后接 '  - value' 列表）。
-    文件不存在或解析失败返回空词表 = 不校验。"""
-    cats, people = set(), set()
+    """解析 v3；文件缺失/损坏/schema_version 缺失 → 降级模型（degraded=True）。"""
+    t = Taxonomy()
     if not os.path.isfile(TAXONOMY):
-        return cats, people
+        return t
     try:
+        raw = open(TAXONOMY, "r", encoding="utf-8").read()
+        # 极简 YAML 子集：顶层 key: 后接 '  - value'，或内联 [a, b, c]；aliases 用 canonical: [a, b]。
+        top = {}
         section = None
-        with open(TAXONOMY, "r", encoding="utf-8") as f:
-            for line in f:
-                raw = line.rstrip("\n")
-                if not raw.strip() or raw.lstrip().startswith("#"):
+        for line in raw.splitlines():
+            s = line.rstrip()
+            if not s.strip() or s.lstrip().startswith("#"):
+                continue
+            indented = s.startswith((" ", "\t"))
+            st = s.strip()
+            if not indented:
+                section = None
+                if ":" not in st:
                     continue
-                stripped = raw.strip()
-                if not raw.startswith((" ", "\t")):
-                    section = None
-                    if stripped == "cats:":
-                        section = cats
-                    elif stripped == "people:":
-                        section = people
-                    continue
-                if section is not None and stripped.startswith("-"):
-                    value = stripped.lstrip("-").strip()
-                    value = value.split("#", 1)[0].strip()  # 剔除行内注释
-                    if value.startswith("cat:"):  # 剥前缀，与 warn_taxonomy 的裸名口径一致
-                        value = value[4:].strip()
-                    if value:
-                        section.add(value)
+                key, _, rest = st.partition(":")
+                key = key.strip()
+                rest = rest.strip()
+                if key in ("cats", "people"):
+                    if rest.startswith("["):
+                        top[key] = _parse_inline_list(rest)
+                    else:
+                        section = key          # 块列表：cats:\n  - 值
+                        top[key] = []
+                elif key in ("schema_version",):
+                    top[key] = rest.split("#", 1)[0].strip()
+                elif key in ("dims", "aliases"):
+                    section = key
+                    top[key] = {}
+                continue
+            if section and st.startswith("-"):
+                value = st.lstrip("-").strip().split("#", 1)[0].strip()
+                if value.startswith("cat:"):
+                    value = value[4:].strip()
+                if value and isinstance(top.get(section), dict):
+                    top[section].setdefault("_list", []).append(value)
+                elif value and isinstance(top.get(section), list):
+                    top[section].append(value)   # cats/people 块列表
+                continue
+            if section == "aliases" and ":" in st:
+                k, _, v = st.partition(":")
+                k, v = k.strip(), v.strip()
+                if k and v.startswith("["):
+                    top["aliases"][k] = _parse_inline_list(v)
+                continue
+            if section == "dims" and ":" in st:
+                k, _, v = st.partition(":")
+                k, v = k.strip(), v.strip()
+                if k and v.startswith("["):
+                    top["dims"][k] = _parse_inline_list(v)
+        if "schema_version" not in top:
+            return t
+        t.schema_version = top["schema_version"]
+        try:
+            if int(t.schema_version) < 3:
+                return t
+        except Exception:
+            return t
+        t.cats = list(dict.fromkeys(top.get("cats", []) if isinstance(top.get("cats"), list) else []))
+        t.people = list(dict.fromkeys(top.get("people", []) if isinstance(top.get("people"), list) else []))
+        dims = top.get("dims", {})
+        for k, v in dims.items():
+            if k == "_list":
+                continue
+            t.dims[k] = list(dict.fromkeys(v if isinstance(v, list) else []))
+        t.aliases = {k: list(dict.fromkeys(v)) for k, v in (top.get("aliases", {}) or {}).items()
+                     if k != "_list" and isinstance(v, list)}
+        t.rebuild_reverse()
+        t.degraded = False
+        return t
     except Exception:
-        return set(), set()
-    return cats, people
+        return t
+
+
+def _parse_inline_list(rest):
+    inner = rest.strip().lstrip("[").rstrip("]")
+    return [x.strip().strip("'\"").split("#", 1)[0].strip()
+            for x in inner.split(",") if x.strip() and x.strip().split("#", 1)[0].strip()]
+
+
+def _save_taxonomy(t):
+    """回填词表（自动注册用）。保持 v3 结构，注释简洁。"""
+    lines = ["schema_version: 3", "cats:"]
+    for c in t.cats:
+        lines.append("  - " + c)
+    lines.append("people:")
+    for p in t.people:
+        lines.append("  - " + p)
+    lines.append("dims:")
+    for d, vals in t.dims.items():
+        if vals:
+            lines.append("  " + d + ": [" + ", ".join(vals) + "]")
+        else:
+            lines.append("  " + d + ": []")
+    lines.append("aliases:")
+    for k, vals in t.aliases.items():
+        lines.append("  " + k + ": [" + ", ".join(vals) + "]")
+    os.makedirs(DATA_DIR, exist_ok=True)
+    fd, tmp = tempfile.mkstemp(prefix="taxonomy-", suffix=".yml", dir=DATA_DIR)
+    try:
+        with os.fdopen(fd, "w", encoding="utf-8") as f:
+            f.write("\n".join(lines) + "\n")
+            f.flush()
+            os.fsync(f.fileno())
+        os.replace(tmp, TAXONOMY)
+    except Exception:
+        try:
+            os.unlink(tmp)
+        except OSError:
+            pass
+
+
+def _register_value(t, dim, value, seen_new):
+    """自动注册一个维度值；返回是否真的新增。"""
+    if not value:
+        return False
+    if dim == "cats":
+        bucket = t.cats
+    elif dim == "people":
+        bucket = t.people
+    else:
+        bucket = t.dims.setdefault(dim, [])
+    if value in bucket:
+        return False
+    bucket.append(value)
+    seen_new.append((dim, value))
+    return True
 
 
 def warn_taxonomy(item):
-    """P2-1 软校验：cat: 标签/人不在词表时提示一句，但仍照常写入（不拦截）。"""
-    cats, people = load_taxonomy()
-    if not cats and not people:
+    """写入侧（4.6/4.2/4.4/4.7/4.8）：自动注册 + 首次提示 + 同义提示 + 保留名拒绝 + 护栏。"""
+    # cat 唯一（add 侧 E001）：存储约束，与词表无关，降级态也必须强制
+    cats = _all_cats(item)
+    if len(cats) >= 2:
+        err("一条事件只能一个纲(cat)，实际 {} 个：{}".format(len(cats), ", ".join(cats)), "E001")
+    t = load_taxonomy()
+    if t.degraded:
+        notice("W008", "词表缺失/损坏：已降级，注册/提示/护栏/别名停用，结构过滤照常执行")
         return
-    unknown_cats = []
-    for t in item.get("tags", []) or []:
-        if isinstance(t, str) and t.startswith("cat:"):
-            name = t[4:].strip()
-            if name and cats and name not in cats:
-                unknown_cats.append(name)
-    unknown_people = [p for p in (item.get("people", []) or []) if people and p not in people]
-    tips = []
-    if unknown_cats:
-        tips.append("分类未在词表: " + ", ".join(unknown_cats))
-    if unknown_people:
-        tips.append("人物未在词表: " + ", ".join(str(p) for p in unknown_people))
-    if tips:
-        print("mnemo 提示（已照常写入）: " + "；".join(tips), file=sys.stderr)
+    seen_new = []
+    # alias 归一（4.11）：写入时 alias 精确命中 → canonical，不新增注册
+    tags = item.get("tags", []) or []
+    norm_tags = []
+    for tg in tags:
+        if isinstance(tg, str) and tg.startswith("cat:"):
+            v = tg[4:].strip()
+            cv = t.alias_of(v)
+            norm_tags.append("cat:" + cv if cv != v else tg)
+        else:
+            norm_tags.append(tg)
+    item["tags"] = norm_tags
+    people = [t.alias_of(p) for p in (item.get("people", []) or [])]
+    item["people"] = people
+    # 同义提示（写入侧，模糊检测）：同维度内比对，alias 精确命中不提示
+    # 覆盖 cats/people 及所有自定义维度（4.6「同维度内比对」）
+    syn_groups = [("cats", [x[4:] for x in norm_tags if isinstance(x, str) and x.startswith("cat:")], t.cats),
+                  ("people", people, t.people)]
+    for d, vals in t.dims.items():
+        dim_values = [x[len(d)+1:] for x in norm_tags
+                      if isinstance(x, str) and x.startswith(d + ":") and ":" not in x[len(d)+1:]]
+        syn_groups.append((d, dim_values, vals))
+    for dim, values, bucket in syn_groups:
+        for v in values:
+            if not v or v in bucket or t.alias_of(v) != v:
+                continue
+            hit = next((b for b in bucket if _is_similar(v, b)), None)
+            if hit:
+                notice("W005", "同义提示：{} '{}' 与词表 '{}' 相近，建议统一写法".format(dim, v, hit))
+    # 自动注册（新值静默，新维度首次提示）
+    for v in [t2[4:] for t2 in norm_tags if isinstance(t2, str) and t2.startswith("cat:")]:
+        if v and v not in t.cats:
+            _register_value(t, "cats", v, seen_new)
+            notice("W004", "新分类 '{}' 已注册（首次提示）".format(v))
+    for p in people:
+        if p and p not in t.people:
+            _register_value(t, "people", p, seen_new)
+    for rawtag in norm_tags:
+        if not isinstance(rawtag, str) or ":" not in rawtag or rawtag.startswith("#"):
+            continue
+        d, _, v = rawtag.partition(":")
+        if not d or d in RESERVED_DIM_NAMES and d not in BUILTIN_DIM_NAMES:
+            notice("E002", "保留名 '{}' 不得注册为维度名，已跳过".format(d), "error")
+            continue
+        if d in ("cat",):
+            continue
+        if ":" in v or "|" in v:
+            notice("W003", "标签 '{}' 含保留字符，原样写入但不注册、不参与维度过滤".format(rawtag))
+            continue
+        if v and v not in t.dims.get(d, []):
+            newkey = d not in t.dims
+            _register_value(t, d, v, seen_new)
+            if newkey:
+                notice("W004", "新维度 '{}' 已注册（首次提示）".format(d))
+    # 护栏：len(dims) 自定义维度数 > 8 提示不阻止
+    if len(t.dims) > 8:
+        notice("W006", "自定义维度数 {} > 8，建议收敛".format(len(t.dims)))
+    if seen_new:
+        _save_taxonomy(t)
 
-
-# ---------------- 语义检索（可选，失败静默） ----------------
-
-def item_text(it):
-    """用于嵌入/关键词命中的正文：event + people + tags + quotes。"""
-    parts = [it.get("event", "")]
-    parts += list(it.get("people", []) or [])
-    parts += list(it.get("tags", []) or [])
-    parts += list(it.get("quotes", []) or [])
-    return " ".join(str(p) for p in parts if p)
-
-
-def item_hash(it):
-    return hashlib.sha256(item_text(it).encode("utf-8")).hexdigest()
-
-
-_ENV_READY = None  # 进程级缓存：一条 CLI 命令内只探测一次，避免每条记录 spawn venv python
-
-
-# 中文高频虚词：长 query 里这些单字/二元噪声大，不作为检索词
+# ---------------- 查询解析（方案 A：无引号语义 / 首拆冒号 / | 一律 OR）----------------
+# 中文高频虚词
 _STOP_ZH = set("的了在是我你他她和与及有这那把被从对为以之其于上下中是个们")
 
 
 def tokenize_query(q):
-    """P0-5：有空格按空格切；无空格（中文）按整串 + 二元词切，避免整串子串匹配零结果。
-    长 query 不保留独立单字（虚词噪声大），只有整条 query 本身≤2字时才用单字。"""
+    """关键词切词：有空格按空格，无空格按整串+二元词。返回保序去重的词列表。"""
     q = (q or "").strip()
     if not q:
         return []
@@ -279,7 +584,6 @@ def tokenize_query(q):
         parts += [q[i:i + 2] for i in range(len(q) - 1)]
         if len(q) <= 2:
             parts += list(q)
-    # 保序去重；过滤纯虚词单元
     seen, out = set(), []
     for p in parts:
         pl = p.lower()
@@ -294,18 +598,145 @@ def tokenize_query(q):
     return out
 
 
-def _recency_factor(when_value):
-    """轻度时间衰减：30 天内 1.0，之后线性降到 0.85 底（叙事记忆近期更相关）。"""
+def parse_query_tokens(tokens, dim_args=None):
+    """把位置 token + --dim 解析成结构条件。
+    返回 (conditions, keywords, has_filter)。
+    conditions: {dim: [值...]}，dim 取 'cat'/'people'/'when'/'地点'/'项目线'/'场景'/自定义。
+    方案 A：`|` 一律 OR；`:` 只拆第一个；值含 `:` 或 `|` → 跳过该条件 W004；
+    无冒号 token 视为关键词；`--tags` 不在本函数（走旧语义）。
+    """
+    conditions = {}
+    keywords = []
+    dim_args = dim_args or []
+
+    def add_val(dim, raw):
+        # 别名归一（降级态 aliases 不可用 → 只认 canonical）
+        value = tax.alias_of(raw)
+        if ":" in value or "|" in value or not value:
+            notice("W004", "查询值 '{}' 含保留字符，跳过该维度条件".format(raw))
+            return False
+        conditions.setdefault(dim, [])
+        if value not in conditions[dim]:
+            conditions[dim].append(value)
+        return True
+
+    tax = load_taxonomy()
+    all_tokens = list(tokens) + list(dim_args)
+    for tok in all_tokens:
+        tok = str(tok)
+        if ":" not in tok:
+            keywords.append(tok)
+            continue
+        dim, _, rest = tok.partition(":")   # 只拆第一个冒号
+        dim = dim.strip()
+        if not dim:
+            keywords.append(tok)
+            continue
+        # `值1|值2` 维内 OR；管道来自位置 token 的多值
+        for v in rest.split("|"):
+            v = v.strip()
+            if v:
+                add_val(dim, v)
+    # 有结构条件即坐标模式
+    return conditions, keywords, bool(conditions)
+
+
+def _to_utc(iso):
+    """ISO8601（带或不带偏移）→ UTC 可比较字符串；解析失败返回 None。"""
+    if not iso:
+        return None
     try:
-        t = datetime.fromisoformat(when_value).timestamp()
+        dt = datetime.fromisoformat(str(iso))
+        if dt.tzinfo is None:
+            dt = dt.replace(tzinfo=timezone.utc)
+        return dt.astimezone(timezone.utc).isoformat()
     except Exception:
-        return 1.0
-    days = max(0.0, (time.time() - t) / 86400.0)
-    return 1.0 if days <= 30 else max(0.85, 1.0 - (days - 30) * 0.001)
+        return None
+
+
+def match_dimensions(it, conditions, tax):
+    """事件是否满足全部结构条件（跨维 AND，维内 OR）。返回 (matched, hit_axes)。
+    hit_axes = 精确命中的轴数（仅统计查询显式给出的轴）。
+    4.2 S2：多纲存量只按首纲参与纲级匹配。
+    """
+    hit = 0
+    for dim, wanted in conditions.items():
+        if not wanted:
+            continue
+        if dim == "cat":
+            first = _first_cat(it)
+            ok = bool(first and any(w == first for w in wanted))
+        elif dim == "people":
+            ppl = it.get("people", []) or []
+            ok = any(any(w == p for p in ppl) for w in wanted)
+        elif dim == "when":
+            # 时间区间：wanted 形如 ['>=ISO', '<=ISO'] 或单值前缀匹配。
+            # 4.1/验收16：带偏移的 ISO 统一转 UTC 比较，避免跨偏移字典序错位。
+            when = it.get("when")
+            if not when:
+                ok = False
+            else:
+                ok = True
+                wu = _to_utc(when)
+                for w in wanted:
+                    if w.startswith(">="):
+                        if wu is None or wu < _to_utc(w[2:]):
+                            ok = False
+                    elif w.startswith("<="):
+                        if wu is None or wu > _to_utc(w[2:]):
+                            ok = False
+                    else:
+                        if not str(when).startswith(w):
+                            ok = False
+        else:
+            # 自定义维度（地点/项目线/场景/扩展）：基于 tags 的 `维度:值` 字面匹配，
+            # 不依赖词表（4.12 方案 b，降级态照常工作）。
+            tags = it.get("tags", []) or []
+            present = set()
+            for tg in tags:
+                if isinstance(tg, str) and ":" in tg:
+                    d, _, v = tg.partition(":")
+                    if d == dim:
+                        present.add(v.strip())
+            ok = any(w in present for w in wanted)
+        if not ok:
+            return False, 0
+        hit += 1
+    return True, hit
+
+
+def _sort_time_value(it):
+    """排序键 when 轴：when 缺失(null) 以 created 参与比较（4.10 null 兜底）。"""
+    return it.get("when") or it.get("created") or ""
+
+
+def contract_sort(scored):
+    """4.10 锁定排序键：(round(score,4)↓, 坐标命中轴数↓, when↓(null用created), id↓)。
+    稳定排序从次要键到主要键依次排（字符串无法取负，用 reverse 参数）。"""
+    scored.sort(key=lambda x: x[1].get("id") or "", reverse=True)      # id DESC
+    scored.sort(key=lambda x: _sort_time_value(x[1]), reverse=True)     # when DESC（null 用 created）
+    scored.sort(key=lambda x: x[2], reverse=True)                       # 坐标命中轴数 DESC
+    scored.sort(key=lambda x: round(x[0], 4), reverse=True)             # score DESC
+    return scored
+
+# ---------------- 语义检索（可选，失败静默）——沿用原实现 ----------------
+
+def item_text(it):
+    parts = [it.get("event", "")]
+    parts += list(it.get("people", []) or [])
+    parts += list(it.get("tags", []) or [])
+    parts += list(it.get("quotes", []) or [])
+    return " ".join(str(p) for p in parts if p)
+
+
+def item_hash(it):
+    return hashlib.sha256(item_text(it).encode("utf-8")).hexdigest()
+
+
+_ENV_READY = None
 
 
 def env_ready():
-    """语义环境是否就绪：venv python + 模型文件 + onnxruntime/tokenizers/numpy 三依赖可 import。"""
     global _ENV_READY
     if _ENV_READY is not None:
         return _ENV_READY
@@ -315,9 +746,8 @@ def env_ready():
         _ENV_READY = False
         return False
     try:
-        r = subprocess.run(
-            [VENV_PY, "-c", "import onnxruntime, tokenizers, numpy"],
-            stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=15)
+        r = subprocess.run([VENV_PY, "-c", "import onnxruntime, tokenizers, numpy"],
+                           stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=15)
         _ENV_READY = (r.returncode == 0)
         return _ENV_READY
     except Exception:
@@ -362,14 +792,11 @@ def write_vectors(rows):
 
 
 def embed_worker(texts):
-    """用独立 venv python 计算嵌入。输入文本列表，输出二维向量列表；失败返回 None。"""
     if not env_ready():
         return None
     payload = json.dumps(texts, ensure_ascii=False)
     tok_path = os.path.join(MODELS, "tokenizer.json")
     model_path = os.path.join(MODELS, "embed-int8.onnx")
-    # 这段是发给 venv python 的源串，用 str.replace 注入路径（不用 % 格式化，避免路径中的 % 干扰）。
-    # tokenizer 失败不再伪造 token id：脚本直接异常退出，主进程据此返回 None 回退关键词。
     code = (
         "import sys,json,numpy as np,onnxruntime as ort\n"
         "d=json.loads(sys.stdin.read())\n"
@@ -403,9 +830,6 @@ def embed_worker(texts):
 
 
 def score_worker(query, candidates):
-    """P0-2：一次 spawn venv python，numpy 批量算 query 与所有候选向量的余弦，
-    只回传 [(id, score)] 的 TopK（不把 512×N 浮点序列化两次）。candidates=[(id, vec)]。
-    失败返回 None，调用方回退关键词。"""
     if not env_ready() or not candidates or not query:
         return None
     ids = [c[0] for c in candidates]
@@ -448,7 +872,6 @@ def score_worker(query, candidates):
 
 
 def ensure_index(items, force=False):
-    """给缺向量的条目补嵌；返回是否全部成功。失败不影响写入主流程。"""
     if not env_ready():
         return False
     vectors = load_vectors()
@@ -464,8 +887,7 @@ def ensure_index(items, force=False):
     if not missing:
         return True
     ok_all = True
-    fresh = {}   # 本次算出的新向量，锁外计算避免长时间持锁阻塞事件写入
-    # 分批，避免一次塞太多
+    fresh = {}
     for i in range(0, len(missing), 32):
         batch = missing[i:i + 32]
         vecs = embed_worker([item_text(it) for it in batch])
@@ -478,16 +900,12 @@ def ensure_index(items, force=False):
                 "model": EMBED_MODEL, "vec": v,
             }
     if ok_all:
-        # P2-1：向量读-改-写纳入与 events 同一把写锁。持锁后重读最新向量表再合并本次结果，
-        # 避免并发 add 各自基于旧快照写回、互相覆盖导致丢行。embed 已在锁外算好，持锁期只做合并落盘。
         lfd = _lock_fd()
         try:
             fcntl.flock(lfd, fcntl.LOCK_EX)
             latest = load_vectors()
             for k, v in fresh.items():
                 latest[k] = v
-            # 只有全量重建（force）才按全体存活集裁剪，清掉已删除条目的向量。
-            # 增量一律保留所有既有向量，只覆盖本次写入的（P0-3 索引自毁防护）。
             if force:
                 live = set(ids.keys())
                 rows = [r for k, r in latest.items() if k in live]
@@ -514,11 +932,13 @@ def cosine(a, b):
 # ---------------- 命令 ----------------
 
 def cmd_add(args):
-    item = normalize(read_stdin_json())
+    raw = read_stdin_json()
+    if _when_missing(raw):
+        notice("W001", "add 缺 when，已填充当下时刻（含设备偏移）")
+    item = normalize(raw, fill_when=True)
+    warn_taxonomy(item)
     append_one(item)
     print(item["id"])
-    warn_taxonomy(item)
-    # 顺手补嵌（失败不影响写入）
     try:
         ensure_index([item])
     except Exception:
@@ -526,79 +946,122 @@ def cmd_add(args):
 
 
 def _mark_mode(mode):
-    """检索通道标记走 stderr，不污染 stdout 的 JSONL 数据契约。"""
     print("mnemo mode: " + mode, file=sys.stderr)
 
 
 def cmd_search(args):
-    needles = tokenize_query(args.q)
-    items = read_all()
-    # 先做结构化过滤（与检索通道无关）
+    tax = load_taxonomy()
+    # 结构条件解析：位置 token + --dim + --cat/--people（旧参数纳入条件）+ --f/--t（时间区间）
+    pos_tokens = args.positional or []
+    dim_args = args.dim or []
+    conditions, keywords, has_filter = parse_query_tokens(pos_tokens, dim_args)
+
+    if args.people:
+        conditions.setdefault("people", [])
+        for p in args.people:
+            pv = tax.alias_of(p)
+            if pv not in conditions["people"]:
+                conditions["people"].append(pv)
+    if args.cat:
+        conditions.setdefault("cat", [])
+        for c in str(args.cat).split("|"):
+            cv = tax.alias_of(c.strip())
+            if cv and cv not in conditions["cat"]:
+                conditions["cat"].append(cv)
+    if args.f or args.t:
+        whens = []
+        if args.f:
+            whens.append(">=" + args.f)
+        if args.t:
+            whens.append("<=" + args.t)
+        conditions["when"] = whens
+    has_filter = bool(conditions)
+
+    all_items = read_all()
+    # 全库模式扫描池：按 created 写入序取最新 max_scan 条（4.12 null 事件按 created 参与不沉底）
+    if not has_filter:
+        pool = sorted(all_items, key=lambda x: x.get("created") or "")[-args.max_scan:]
+        if len(all_items) > args.max_scan:
+            notice("W009", "全库模式命中扫描池上限 {}，仅扫描最新 {} 条".format(args.max_scan, args.max_scan))
+    else:
+        pool = all_items
+
+    # 结构过滤（坐标模式）
     candidates = []
-    for it in items:
+    for it in pool:
         if it.get("archived") and not args.include_archived:
             continue
-        if args.people and not all(p in it.get("people", []) for p in args.people):
-            continue
-        if args.cat and not any(t == "cat:" + args.cat or t == args.cat for t in it.get("tags", [])):
-            continue
+        if has_filter:
+            ok, hit = match_dimensions(it, conditions, tax)
+            if not ok:
+                continue
+        else:
+            hit = 0
+        # --tags 旧语义：普通/自由标签匹配，不解析冒号、不做结构过滤
         if args.tags and not all(t in it.get("tags", []) for t in args.tags):
             continue
-        when = it.get("when") or ""
-        if args.f and when[:10] < args.f:
-            continue
-        if args.t and when[:10] > args.t:
-            continue
-        candidates.append(it)
+        candidates.append((it, hit))
 
-    want_semantic = bool(args.semantic and needles and env_ready())
-    results = []  # (score, item, via_semantic)
+    if has_filter and not candidates:
+        notice("EMPTY_FILTERED", "坐标条件无命中；可移除坐标进入全库模式", "info")
+        flush_notices()
+        _mark_mode("keyword")
+        return
+
+    # 关键词切词：显式 --q + 解析出的关键词 token
+    needles = tokenize_query(args.q) + [k for tok in keywords for k in tokenize_query(tok)]
+
     semantic_ok = False
+    scored = []  # (score, item, hit_axes)
+    # 4.10：显式 --mode keyword 强制关键词；--mode semantic / --semantic 走语义（环境缺失自动退关键词）
+    force_keyword = (args.mode == "keyword")
+    want_semantic = bool((args.semantic or args.mode == "semantic") and needles and env_ready()
+                         and not force_keyword)
     if want_semantic:
-        # P0-2：循环外一次载入索引，批量打分只 spawn 一次 venv python。
         vectors = load_vectors()
         pairs = [(it["id"], vectors[it["id"]]["vec"])
-                 for it in candidates
+                 for it, _ in candidates
                  if it["id"] in vectors and vectors[it["id"]].get("vec")]
-        scored = score_worker(args.q, pairs) if pairs else None
-        if scored:
-            smap = dict(scored)
-            for it in candidates:
+        sm = score_worker(args.q or " ".join(needles), pairs) if pairs else None
+        if sm:
+            smap = dict(sm)
+            for it, hit in candidates:
                 sc = smap.get(it["id"])
                 if sc is None:
                     continue
-                # 词面命中做加权（不直接相加），时间衰减、archived 降权
                 blob = json.dumps(it, ensure_ascii=False).lower()
-                hit = sum(1 for n in needles if n.lower() in blob)
-                lexical = min(0.1, 0.02 * hit)
-                score = (sc + lexical) * _recency_factor(it.get("when") or "")
+                kw_hits = sum(1 for n in needles if n.lower() in blob)
+                lexical = min(0.2, 0.1 * kw_hits)
+                score = max(0.0, min(1.0, sc)) + lexical
                 if it.get("archived"):
                     score *= 0.9
                 if score >= args.min:
-                    results.append((score, it, True))
-            semantic_ok = bool(results)
-        # 语义算出向量但零结果 → 回退关键词（P0-5）
+                    scored.append((score, it, hit))
+            semantic_ok = bool(scored)
+
     if not semantic_ok:
-        results = []
-        for it in candidates:
+        # 关键词模式：score = 命中查询词数 / 查询词数（4.10）
+        scored = []
+        for it, hit in candidates:
             blob = json.dumps(it, ensure_ascii=False).lower()
-            hit = sum(1 for n in needles if n.lower() in blob)
-            if needles and hit == 0:
+            kw_hits = sum(1 for n in needles if n.lower() in blob)
+            if needles and kw_hits == 0:
                 continue
-            score = (hit / len(needles)) if needles else 0.0
+            score = (kw_hits / len(needles)) if needles else 0.0
             if it.get("archived"):
                 score *= 0.9
-            results.append((score, it, False))
-        results.sort(key=lambda x: -x[0])
+            scored.append((score, it, hit))
 
-    results.sort(key=lambda x: -x[0])
-    out = [it for _, it, _ in results]
+    contract_sort(scored)
+    out = [it for _, it, _ in scored]
     if args.k and args.k > 0:
         out = out[:args.k]
     if args.limit and args.limit > 0:
         out = out[:args.limit]
-    _mark_mode("semantic" if semantic_ok else "keyword")
+    mode = "semantic" if semantic_ok else "keyword"
+    _mark_mode(mode)
     emit(out)
+    flush_notices()
 
 
 def cmd_get(args):
@@ -618,15 +1081,17 @@ def cmd_update(args):
     for key in BUSINESS_FIELDS:
         if key in raw:
             merged[key] = raw[key]
-    # P3-1：archived 不在 BUSINESS_FIELDS，但需允许 update 设置归档位，
-    # 否则规范里"太碎条目 archived:true 沉底"在 CLI 层无路可走。
-    # 不传 archived 时沿用旧值（merged 已含），只在显式给出时覆盖；normalize 负责 bool 转换。
     if "archived" in raw:
         merged["archived"] = raw["archived"]
+    # 4.1：--when 修正不触发重算/注册/护栏/别名（normalize 对已有 when 不动，保持）
     items[idx] = normalize(merged, for_update=True)
     atomic_write_all(items)
     print("updated " + args.id)
-    warn_taxonomy(items[idx])
+    # 4.1：--when / archived 修正不触发注册/同义/护栏/别名重算；
+    # 业务字段（tags/people/event/quotes/source）变化时才跑词表软校验。
+    business_touched = any(k in raw for k in ("tags", "people", "event", "quotes", "source"))
+    if business_touched:
+        warn_taxonomy(items[idx])
     try:
         ensure_index([items[idx]])
     except Exception:
@@ -640,11 +1105,9 @@ def cmd_delete(args):
         err("未找到 id: " + args.id)
     ident = items[idx]["id"]
     del items[idx]
-    # 显式删除：删后 items 即权威全量，必须 replace_all=True，否则合并分支会把刚删的条目从磁盘读回。
     atomic_write_all(items, replace_all=True)
     print("deleted " + args.id)
     try:
-        # 与 ensure_index 同源：向量读-改-写纳入 .write.lock，避免并发 add/embed 互相覆盖。
         lfd = _lock_fd()
         try:
             fcntl.flock(lfd, fcntl.LOCK_EX)
@@ -686,7 +1149,6 @@ def cmd_similar(args):
     seed_row = vectors.get(args.id)
     if not seed_row or not seed_row.get("vec"):
         err("种子条目无向量，请先 embed --rebuild")
-    # 批量：一次 spawn，numpy 算 seed 与所有候选的余弦，只回传 TopK
     pairs = [(it["id"], vectors[it["id"]]["vec"])
              for it in items if it["id"] != args.id
              and it["id"] in vectors and vectors[it["id"]].get("vec")]
@@ -697,14 +1159,10 @@ def cmd_similar(args):
     emit(out[:args.k])
 
 
-
 def cmd_status(args):
-    """轻量环境探针 + 语义可区分性自检；输出 model/dim/indexed/total/mode 供 UI 判断。"""
     ready = env_ready()
     semantic = False
     if ready:
-        # 可区分性自检：两句语义不同的句子余弦应明显 < 0.99。
-        # tokenizer 失败现在返回 None；此检查再挡一层"能出向量但无区分度"的坏环境。
         probe = embed_worker(["今天的天气很好适合出门散步", "量子力学的不确定性原理非常抽象"])
         semantic = bool(probe and len(probe) == 2
                         and all(len(v) == EMBED_DIM for v in probe)
@@ -723,7 +1181,6 @@ def cmd_status(args):
         "vectors_file": os.path.isfile(VECTORS),
         "mode": "semantic" if semantic else "keyword",
     }, ensure_ascii=False))
-
 
 
 def cmd_export(args):
@@ -769,13 +1226,43 @@ def cmd_import(args):
     if manifest.get("sha256") != digest:
         err("SHA256 校验失败，备份可能损坏")
     lines = [ln for ln in data.decode("utf-8").splitlines() if ln.strip()]
-    parsed = [normalize(json.loads(ln)) for ln in lines]
+    parsed = []
+    for ln in lines:
+        raw = json.loads(ln)
+        item = normalize_import(raw)
+        cats = _all_cats(item)
+        if len(cats) >= 2:
+            notice("W010", "存量多纲事件原样导入，检索时按首纲归位: " + ", ".join(cats))
+        parsed.append(item)
     atomic_write_all(parsed, replace_all=True)
     if taxonomy_data is not None:
         os.makedirs(DATA_DIR, exist_ok=True)
         with open(TAXONOMY, "wb") as tf:
             tf.write(taxonomy_data)
     print("imported {} entries".format(len(parsed)))
+    flush_notices()
+
+
+def cmd_gen_fixture(args):
+    """验收 8 用：程序化构造规模集（N 条，含 when:null 与多值样本）。"""
+    n = max(1, int(args.n))
+    out = []
+    base = datetime(2026, 1, 1, tzinfo=timezone.utc)
+    for i in range(n):
+        when = None if i % 50 == 0 else (base + __import__("datetime").timedelta(minutes=i)).isoformat()
+        out.append({
+            "id": "fixture-{:06d}".format(i),
+            "when": when,
+            "created": (base + __import__("datetime").timedelta(minutes=i)).isoformat(),
+            "people": ["主人"] if i % 2 == 0 else [],
+            "event": "规模集事件 {}".format(i),
+            "tags": ["cat:项目"] if i % 3 == 0 else ["地点:重庆", "场景:验收"],
+            "quotes": [],
+            "source": "fixture",
+            "links": [],
+            "archived": False,
+        })
+    emit(out)
 
 
 def build_parser():
@@ -785,8 +1272,10 @@ def build_parser():
     sub.add_parser("add", help="从 stdin 读一条 JSON 写入")
 
     s = sub.add_parser("search", help="查询（JSONL 输出）")
+    s.add_argument("positional", nargs="*", help="位置 token：维度:值，值1|值2 维内 OR")
     s.add_argument("--q", default="")
     s.add_argument("--semantic", action="store_true", help="语义检索（环境缺失自动退关键词）")
+    s.add_argument("--mode", choices=["semantic", "keyword"], default=None, help="显式检索通道")
     s.add_argument("--k", type=int, default=5)
     s.add_argument("--min", type=float, default=0.42)
     s.add_argument("--people", nargs="*", default=[])
@@ -794,6 +1283,8 @@ def build_parser():
     s.add_argument("--to", dest="t", default=None)
     s.add_argument("--cat", default=None)
     s.add_argument("--tags", nargs="*", default=[])
+    s.add_argument("--dim", action="append", default=[], help="维度条件 维度:值，可重复")
+    s.add_argument("--max-scan", dest="max_scan", type=int, default=MAX_SCAN_DEFAULT)
     s.add_argument("--limit", type=int, default=0)
     s.add_argument("--include-archived", action="store_true", dest="include_archived")
 
@@ -825,12 +1316,19 @@ def build_parser():
     i.add_argument("zip")
     i.add_argument("--force", action="store_true")
 
+    gf = sub.add_parser("gen-fixture", help="程序化构造规模集（验收 8）")
+    gf.add_argument("n", type=int)
+
     return p
 
 
 def main():
     parser = build_parser()
-    args = parser.parse_args()
+    argv = list(sys.argv[1:])
+    # 方案写法 `--gen-fixture N` 归一为 argparse 子命令 `gen-fixture N`
+    if argv and argv[0] == "--gen-fixture":
+        argv[0] = "gen-fixture"
+    args = parser.parse_args(argv)
     if not args.cmd:
         parser.print_help()
         return
@@ -846,8 +1344,11 @@ def main():
         "status": cmd_status,
         "export": cmd_export,
         "import": cmd_import,
+        "gen-fixture": cmd_gen_fixture,
     }
     dispatch[args.cmd](args)
+    # 所有命令的 notice 统一在出口冲刷到 stderr（重复 flush 无害：flush 会清空缓冲）
+    flush_notices()
 
 
 if __name__ == "__main__":
