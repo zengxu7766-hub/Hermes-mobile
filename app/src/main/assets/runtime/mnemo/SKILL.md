@@ -1,7 +1,7 @@
 ---
 name: mnemo
 description: "外接记忆 mnemo：记事件（mnemo add）、搜回忆（mnemo search）的轻量事件流水。"
-version: 3.3.0
+version: 3.3.1
 author: Hermes Agent
 license: MIT
 metadata:
@@ -47,7 +47,7 @@ metadata:
 
 ```bash
 mnemo add < event.json              # 从 stdin 读一整条 JSON（id/created 由脚本生成）
-mnemo search [位置token...] [--q 关键词] [--semantic|--mode semantic|keyword] [--k 5] [--min 0.42] [--people 人物] [--from 日期] [--to 日期] [--cat 分类] [--tags 标签] [--dim 维度:值] [--max-scan 20000] [--include-archived]
+mnemo search [位置token...] [--q 关键词] [--semantic|--mode semantic|keyword] [--k 5] [--min 0.42] [--people 人物] [--from|--f 日期] [--to|--t 日期] [--cat 分类] [--tags 标签] [--dim 维度:值] [--max-scan 20000] [--include-archived]
     # 位置token：维度:值，维内 OR 用 `值1|值2`，跨维 AND；CLI 无引号语义，`|` 一律 OR、`:` 只拆第一个
 mnemo gen-fixture N            # 程序化构造规模集（验收用，兼容 --gen-fixture N 写法）
     # --alias-display 可选：输出按 alias 展示 canonical（默认关闭，保持数据原样）
@@ -67,7 +67,7 @@ mnemo import < zip>                 # 从备份恢复（库非空默认拒绝，
 
 ## 条目字段
 
-- `when`：事发时间 ISO8601，如 `2026-11-26T18:30+08:00`（缺省 = 当下）
+- `when`：事发时间 ISO8601，如 `2026-11-26T18:30+08:00`（缺省 = 当下；import 缺 when 写 null 并标 `when_inferred:"import"`，读取/更新会保留该标记）
 - `people`：人物数组，一人一个标准写法，别名不入（"他""她"不行）
 - `event`：事件一句话（必填）；主谓宾 + 明确动词（"决定了""更换了"），实体名（人/项目/设备/App）必须出现
 - `tags`：标签数组；分类用 `cat:` 前缀；状态型条目标 `#状态`
@@ -108,10 +108,11 @@ mnemo import < zip>                 # 从备份恢复（库非空默认拒绝，
 
 ## 词表（taxonomy.yml）
 
-- v3 结构：`schema_version: 3` + cats / people / dims（维度值） / aliases（精确别名）；缺失或损坏即降级（fail-open），删除文件 = 不启用词表，一切放行
+- v3 结构：`schema_version: 3` + cats / people / dims（维度值） / aliases（精确别名）；文件缺失或损坏即降级（fail-open），删除文件 = 不启用词表，一切放行
+- 旧格式词表（仅 cats/people、无 schema_version）自动按 v3 内存升级（补 dims 三键 地点/项目线/场景 + 空 aliases），立即启用纲/维注册；不改写文件，首次注册新值时落盘为 v3
 - 降级态：注册/首次提示/同义提示/护栏/别名停用，但维度过滤基于事件 tags 字面匹配照常工作，历史数据可检索
 - 写入侧软校验：新纲/新维度首次提示、新值静默、同义（编辑距离≤1 或内置拼音小表）提示 W005、保留名拒绝 E002、多纲拒绝 E001、护栏 len(dims)>8 提示 W006；均不阻断写入
-- alias 精确命中归一 canonical（不模糊）；只改 aliases，绝不改历史事件数据
+- alias 精确命中归一 canonical（不模糊）：查询侧与写入侧均生效，写入时 `维度:值` 的值部分（含 cat 与自定义维度）同样归一；只改 aliases，绝不改历史事件数据
 - 用户经 App 词表页维护 cats/people 与别名；dims 由程序维护、UI 保真不抹除；词表页可只读看用量统计、单独导出/导入 v3 词表 yaml
 - `search --alias-display` 让输出按 canonical 的首个别名展示（P3），不改变存储与过滤
 

@@ -135,6 +135,8 @@ class MainActivity : LocalizedActivity() {
         var selectedService by rememberSaveable { mutableStateOf(requestedService) }
         var serviceRoute by rememberSaveable { mutableStateOf(ServiceRoute.STATUS) }
         var settingsRoute by rememberSaveable { mutableStateOf(if (requestedLog != null && requestedService == null) SettingsRoute.DIAGNOSTICS else SettingsRoute.ROOT) }
+        // 词表设置全屏页：打开时隐藏 Scaffold 顶栏/底栏，页面自身提供返回与底部栏
+        var showTaxonomy by remember { mutableStateOf(false) }
         var logViewerVisible by rememberSaveable { mutableStateOf(requestedLog != null) }
         var logService by rememberSaveable { mutableStateOf(requestedLog ?: LogCategory.MANAGER) }
         LaunchedEffect(requestedPage) {
@@ -388,17 +390,17 @@ class MainActivity : LocalizedActivity() {
         Scaffold(
             containerColor = UiTokens.containerColor(),
             contentWindowInsets = if (page == ManagerPage.TERMINAL || page == ManagerPage.WEBSITES || page == ManagerPage.TASKS) WindowInsets(0, 0, 0, 0) else ScaffoldDefaults.contentWindowInsets,
-            topBar = { if (page != ManagerPage.TERMINAL && page != ManagerPage.WEBSITES && page != ManagerPage.TASKS) ManagerHeader(page, state,
+            topBar = { if (!showTaxonomy && page != ManagerPage.TERMINAL && page != ManagerPage.WEBSITES && page != ManagerPage.TASKS) ManagerHeader(page, state,
                 title = if (logViewerVisible) AppText.get(R.string.ui_logs, logService.label) else selectedService?.let { "${it.label} · ${serviceRoute.title}" }
                     ?: settingsRoute.takeIf { page == ManagerPage.SETTINGS && it != SettingsRoute.ROOT }?.title,
                 onBack = if (showBackButton) ({ back() }) else null,
                 onOpenSettings = { page = ManagerPage.SETTINGS; settingsRoute = SettingsRoute.ROOT }) },
-            bottomBar = { if (selectedService != null) ServiceBottomBar(if (logViewerVisible) ServiceRoute.LOGS else serviceRoute) { route ->
+            bottomBar = { if (!showTaxonomy) { if (selectedService != null) ServiceBottomBar(if (logViewerVisible) ServiceRoute.LOGS else serviceRoute) { route ->
                 if (route == ServiceRoute.LOGS) openLogs(LogCategory.valueOf(requireNotNull(selectedService).name))
                 else { logViewerVisible = false; logText = ""; serviceRoute = route }
             } else if (page != ManagerPage.SETTINGS && (page != ManagerPage.TERMINAL || !WindowInsets.isImeVisible)) ManagerBottomBar(page) {
                 page = it; logViewerVisible = false; logText = ""; selectedService = null; settingsRoute = SettingsRoute.ROOT
-            } },
+            } } },
         ) { insets ->
             if (logViewerVisible) ManagerLogViewer(logText, logPaused,
                 onPause = { logPaused = !logPaused }, onCopy = { copy(AppText.get(R.string.ui_current_logs), logText) }, onExport = {
@@ -457,7 +459,8 @@ class MainActivity : LocalizedActivity() {
                         .padding(horizontal = 16.dp).padding(bottom = 12.dp))
                 ManagerPage.MEMORY -> MnemoScreen(
                     modifier = Modifier.fillMaxSize().padding(insets).consumeWindowInsets(insets)
-                        .padding(horizontal = 16.dp).padding(bottom = 12.dp))
+                        .padding(horizontal = 16.dp).padding(bottom = 12.dp),
+                    showTaxonomy = showTaxonomy, onTaxonomyChange = { showTaxonomy = it })
                 ManagerPage.SETTINGS -> Box(Modifier.fillMaxSize().padding(insets).consumeWindowInsets(insets)
                     .padding(horizontal = 16.dp).padding(bottom = 12.dp)) {
                     FixedManagerSettings(settingsRoute, state, onNavigate = { settingsRoute = it },

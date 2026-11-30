@@ -110,6 +110,9 @@ def normalize(raw, for_update=False, fill_when=False):
     for key, default in DEFAULTS.items():
         val = raw.get(key, default)
         item[key] = val
+    # D2：when_inferred 非 DEFAULTS 键，须显式透传，否则读取链路 normalize 会丢标
+    if raw.get("when_inferred") is not None:
+        item["when_inferred"] = raw["when_inferred"]
     for key in ("people", "tags", "quotes", "links"):
         if not isinstance(item[key], list):
             item[key] = []
@@ -366,7 +369,7 @@ def _is_similar(a, b):
 
 
 class Taxonomy:
-    """v3 词表内存模型。schema_version 缺失/解析失败 → degraded=True（fail-open）。"""
+    """v3 词表内存模型。文件缺失/解析失败/旧格式无可用 cats+people → degraded=True（fail-open）；旧格式有 cats/people 则内存升级为 v3。"""
 
     def __init__(self):
         self.degraded = True
@@ -389,7 +392,7 @@ class Taxonomy:
 
 
 def load_taxonomy():
-    """解析 v3；文件缺失/损坏/schema_version 缺失 → 降级模型（degraded=True）。"""
+    """解析 v3；文件缺失/损坏/旧格式无可升级内容 → 降级模型（degraded=True）；旧格式有 cats/people → 内存自动升级 v3。"""
     t = Taxonomy()
     if not os.path.isfile(TAXONOMY):
         return t
@@ -444,6 +447,15 @@ def load_taxonomy():
                 if k and v.startswith("["):
                     top["dims"][k] = _parse_inline_list(v)
         if "schema_version" not in top:
+            # R2：现网旧词表（仅 cats/people）自动升级到内存 v3，立即享受纲/维注册；
+            # 不改写文件，后续写入由 warn_taxonomy 自然落盘为 v3。
+            if top.get("cats") or top.get("people"):
+                t.schema_version = "3"
+                t.cats = list(dict.fromkeys(top.get("cats", [])))
+                t.people = list(dict.fromkeys(top.get("people", [])))
+                t.dims = {"地点": [], "项目线": [], "场景": []}
+                t.aliases = {}
+                t.degraded = False
             return t
         t.schema_version = top["schema_version"]
         try:
@@ -537,10 +549,12 @@ def warn_taxonomy(item):
     tags = item.get("tags", []) or []
     norm_tags = []
     for tg in tags:
-        if isinstance(tg, str) and tg.startswith("cat:"):
-            v = tg[4:].strip()
+        if isinstance(tg, str) and ":" in tg:
+            # D1：cat 与自定义维度统一按「维度:值」的值部分做 alias 精确归一
+            key, _, v = tg.partition(":")
+            v = v.strip()
             cv = t.alias_of(v)
-            norm_tags.append("cat:" + cv if cv != v else tg)
+            norm_tags.append(key + ":" + cv if cv != v else tg)
         else:
             norm_tags.append(tg)
     item["tags"] = norm_tags
@@ -1307,8 +1321,8 @@ def build_parser():
     s.add_argument("--k", type=int, default=5)
     s.add_argument("--min", type=float, default=0.42)
     s.add_argument("--people", nargs="*", default=[])
-    s.add_argument("--from", dest="f", default=None)
-    s.add_argument("--to", dest="t", default=None)
+    s.add_argument("--from", "--f", dest="f", default=None)
+    s.add_argument("--to", "--t", dest="t", default=None)
     s.add_argument("--cat", default=None)
     s.add_argument("--tags", nargs="*", default=[])
     s.add_argument("--dim", action="append", default=[], help="维度条件 维度:值，可重复")
