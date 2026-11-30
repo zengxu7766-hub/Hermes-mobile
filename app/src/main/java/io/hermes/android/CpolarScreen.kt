@@ -108,7 +108,7 @@ import kotlinx.coroutines.withContext
     }
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         ManagerActionButton(AppText.get(R.string.cpolar_overview), { logs = false }, Modifier.weight(1f), if (!logs) ActionTone.PRIMARY else ActionTone.NEUTRAL)
-        ManagerActionButton(AppText.get(R.string.cpolar_logs), { logs = true }, Modifier.weight(1f), if (logs) ActionTone.PRIMARY else ActionTone.NEUTRAL)
+        ManagerActionButton(AppText.get(R.string.common_logs), { logs = true }, Modifier.weight(1f), if (logs) ActionTone.PRIMARY else ActionTone.NEUTRAL)
     }
     confirmation?.let { action ->
         val message = when (action) {
@@ -123,7 +123,7 @@ import kotlinx.coroutines.withContext
                 confirmation = null
                 RuntimeService.command(context, "cpolar-$action")
             }) { Text(AppText.get(R.string.cpolar_confirm)) } },
-            dismissButton = { TextButton(onClick = { confirmation = null }) { Text(AppText.get(R.string.action_cancel)) } })
+            dismissButton = { TextButton(onClick = { confirmation = null }) { Text(AppText.get(R.string.common_cancel)) } })
     }
 }
 
@@ -133,5 +133,5 @@ internal fun cpolarStatus(state: CpolarState): String = AppText.get(when {
     !state.configuration.installed -> R.string.cpolar_not_installed
     state.running && state.webUiReady -> R.string.cpolar_dashboard_ready
     state.running -> R.string.cpolar_connecting
-    else -> R.string.cpolar_stopped
+    else -> R.string.common_stopped
 })

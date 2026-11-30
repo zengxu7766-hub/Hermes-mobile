@@ -32,5 +32,5 @@ import androidx.compose.ui.unit.dp
                     }
                 }
             }
-        }, confirmButton = { TextButton(onClick = onDismiss) { Text(AppText.get(R.string.action_cancel)) } })
+        }, confirmButton = { TextButton(onClick = onDismiss) { Text(AppText.get(R.string.common_cancel)) } })
 }

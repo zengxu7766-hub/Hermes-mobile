@@ -66,8 +66,8 @@ import kotlinx.coroutines.withContext
                     .wrapContentHeight()
                     .shadow(28.dp, RoundedCornerShape(22.dp), ambientColor = UiTokens.Semantic.DIALOG_SCRIM_ALT)
                     .clip(RoundedCornerShape(22.dp))
-                    .border(1.dp, Color.White, RoundedCornerShape(22.dp))
-                    .background(Color.White)
+                    .border(1.dp, AppTheme.colors.outlineOnSurface, RoundedCornerShape(22.dp))
+                    .background(AppTheme.colors.surfaceElevated)
                     .padding(horizontal = 18.dp, vertical = 18.dp)
             ) {
                 // 头部图标 + 关闭
@@ -178,7 +178,7 @@ import kotlinx.coroutines.withContext
             Modifier.size(32.dp).clip(RoundedCornerShape(10.dp)).background(categoryColor(skill.category)),
             contentAlignment = Alignment.Center,
         ) {
-            Icon(painterResource(categoryIcon(skill.category)), null, Modifier.size(18.dp), tint = Color.White)
+            Icon(painterResource(categoryIcon(skill.category)), null, Modifier.size(18.dp), tint = AppTheme.colors.onSurfaceElevated)
         }
         Spacer(Modifier.width(10.dp))
         Column(Modifier.weight(1f)) {
@@ -187,8 +187,8 @@ import kotlinx.coroutines.withContext
         }
         Switch(checked = checked, onCheckedChange = { checked = it; onToggle(it) },
             colors = SwitchDefaults.colors(
-                checkedThumbColor = Color.White, checkedTrackColor = UiTokens.Semantic.ACCENT,
-                uncheckedThumbColor = Color.White, uncheckedTrackColor = UiTokens.Semantic.UNCHECKED_TRACK))
+                checkedThumbColor = AppTheme.colors.onSurfaceElevated, checkedTrackColor = UiTokens.Semantic.ACCENT,
+                uncheckedThumbColor = AppTheme.colors.onSurfaceElevated, uncheckedTrackColor = UiTokens.Semantic.UNCHECKED_TRACK))
     }
 }
 

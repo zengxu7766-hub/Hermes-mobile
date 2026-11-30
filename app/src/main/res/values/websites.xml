@@ -5,9 +5,6 @@
     <string name="filemgr_root">根目录</string>
     <string name="filemgr_folder">文件夹</string>
     <string name="filemgr_up">返回上级</string>
-    <string name="filemgr_refresh">刷新</string>
-    <string name="filemgr_save">保存</string>
-    <string name="filemgr_saving">保存中…</string>
     <string name="filemgr_error">无法读取目录</string>
     <string name="filemgr_read_failed">读取文件失败</string>
     <string name="filemgr_save_failed">保存失败</string>

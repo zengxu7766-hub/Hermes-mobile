@@ -13,7 +13,6 @@
     <string name="model_unsaved_hint">配置尚未保存：保存后写入本地并立即生效</string>
     <string name="model_fetching">拉取中…</string>
     <string name="model_testing">测试中…</string>
-    <string name="model_saving">保存中…</string>
     <string name="model_not_tested">未测试连接</string>
     <string name="model_save_failed">保存失败：%1$s</string>
     <string name="model_fetch_failed">拉取失败：%1$s</string>

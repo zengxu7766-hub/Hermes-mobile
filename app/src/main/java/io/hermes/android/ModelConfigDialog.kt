@@ -66,8 +66,8 @@ import kotlinx.coroutines.withContext
                     .wrapContentHeight()
                     .shadow(28.dp, RoundedCornerShape(22.dp), ambientColor = UiTokens.Semantic.DIALOG_SCRIM_ALT)
                     .clip(RoundedCornerShape(22.dp))
-                    .border(1.dp, Color.White, RoundedCornerShape(22.dp))
-                    .background(Color.White)
+                    .border(1.dp, AppTheme.colors.outlineOnSurface, RoundedCornerShape(22.dp))
+                    .background(AppTheme.colors.surfaceElevated)
                     .padding(horizontal = 20.dp, vertical = 20.dp)
             ) {
                 Box(Modifier.fillMaxWidth()) {
@@ -178,7 +178,7 @@ import kotlinx.coroutines.withContext
                         )
                         DropdownMenu(
                             expanded = expanded, onDismissRequest = { expanded = false },
-                            modifier = Modifier.fillMaxWidth(0.9f).background(Color.White),
+                            modifier = Modifier.fillMaxWidth(0.9f).background(AppTheme.colors.surfaceElevated),
                         ) {
                             models.forEach { m ->
                                 val ctxLabel = if (m.contextLength >= 1_000_000) "${m.contextLength / 1_000_000}M"
@@ -247,7 +247,7 @@ import kotlinx.coroutines.withContext
                         shape = RoundedCornerShape(23.dp),
                         colors = ButtonDefaults.buttonColors(containerColor = UiTokens.Semantic.ACCENT),
                     ) {
-                        Text(if (busy) AppText.get(R.string.model_saving) else AppText.get(R.string.model_save_apply), fontSize = 14.sp)
+                        Text(if (busy) AppText.get(R.string.common_saving) else AppText.get(R.string.model_save_apply), fontSize = 14.sp)
                     }
                     Spacer(Modifier.height(10.dp))
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center,

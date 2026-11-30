@@ -5,9 +5,6 @@
     <string name="filemgr_root">Root</string>
     <string name="filemgr_folder">Folder</string>
     <string name="filemgr_up">Up</string>
-    <string name="filemgr_refresh">Refresh</string>
-    <string name="filemgr_save">Save</string>
-    <string name="filemgr_saving">Saving…</string>
     <string name="filemgr_error">Cannot open directory</string>
     <string name="filemgr_read_failed">Failed to read file</string>
     <string name="filemgr_save_failed">Failed to save</string>

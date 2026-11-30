@@ -53,55 +53,6 @@ import org.json.JSONObject
 import org.json.JSONArray
 import java.io.ByteArrayInputStream
 
-/**
- * 终端页视觉 token（移植自 DSH-mobile，严格取自《终端页_设计与施工规格.pdf》07 节）。
- * 仅用于颜色/圆角/间距/阴影；所有组件只引用 token，禁止裸 hex 与魔法数字。
- * 本 App 一律浅色终端（不随系统深色切换），故 token 为固定浅色值。
- */
-private object TerminalTokens {
-    // 色彩
-    val BgTop = ComposeColor(0xFFEBF2F7)
-    val BgMid = ComposeColor(0xFFE4EDF7)
-    val BgBottom = ComposeColor(0xFFDBE5ED)
-    val Card = ComposeColor(0xD1FFFFFF)          // rgba(255,255,255,.82) 标题卡
-    val CardEdge = ComposeColor(0xF2FFFFFF)      // 标题卡外缘细边
-    val Chip = ComposeColor(0xFFE3E2F5)
-    val ChipDot = ComposeColor(0xFF4B63BA)
-    // 命令区：中性浅灰（规格 #E8EAEE）；靠亮边 + 底缘柔影与底色拉开层次
-    val Terminal = ComposeColor(0xFFE8EAEE)
-    val TerminalEdge = ComposeColor(0xB3FFFFFF)  // 四周微亮边 rgba(255,255,255,.70)
-    // Modifier.shadow 的 ambient/spot 色是实际绘制的阴影色；不用 Surface 原生 elevation——
-    // 半透明/浅色卡上原生 elevation 的 overlay 会把卡面切成偏白色块。
-    val SoftShadow = ComposeColor(0x601A1A1A)    // 约37%黑，清晰且柔和
-    val HeaderShadow = 16.dp                      // 顶栏投影
-    val TerminalShadow = 12.dp                    // 命令模块投影
-    val KeyTray = ComposeColor(0xFFE4EAF3)        // 快捷键托盘底：浅灰蓝
-    val Key = ComposeColor(0xFFF7F9FC)            // 按键：比托盘更白，形成层次
-    val KeyPressed = ComposeColor(0xFFE2E7F0)
-    val KeyModifierActive = ComposeColor(0xFFDDE4F4)
-    val Accent = ComposeColor(0xFF2E5CA6)
-    val Text = ComposeColor(0xFF12161C)
-    val TextSecondary = ComposeColor(0xFF6F7377)
-    val KeyText = ComposeColor(0xFF2A2D33)
-
-    // 圆角 / 间距（dp，基准 390×844pt）
-    val CardRadius = 12.dp
-    val KeyRadius = 10.dp
-    val PagePad = 8.dp
-    val CardPadH = 16.dp
-    val CardPadTop = 12.dp
-    val CardPadBottom = 8.dp
-    val CardGap = 27.dp
-    val TerminalToKeypad = 26.dp
-    val KeyGapX = 6.dp
-    val KeyGapY = 9.dp
-    val KeyHeight = 39.dp
-    val IconHit = 44.dp
-    val IconSize = 22.dp
-    val ChipHeight = 33.dp
-    val KeypadBottomGap = 16.dp                  // 快捷键区与屏幕底部留白
-    val TerminalEdgeWidth = 1.dp                // 命令框四周微亮细边
-}
 
 /** Local, offline terminal renderer. Only RuntimeService can create or own a shell. */
 internal class TerminalPage(
@@ -168,40 +119,40 @@ internal class TerminalPage(
             if (current == null) selectionMode = false
             if (ready) syncSessions()
         }
-        Column(modifier.background(Brush.verticalGradient(listOf(TerminalTokens.BgTop, TerminalTokens.BgMid, TerminalTokens.BgBottom)))
+        Column(modifier.background(Brush.verticalGradient(listOf(UiTokens.Terminal.BgTop, UiTokens.Terminal.BgMid, UiTokens.Terminal.BgBottom)))
             .statusBarsPadding()
             .imePadding()
-            .padding(start = TerminalTokens.PagePad, end = TerminalTokens.PagePad, bottom = TerminalTokens.KeypadBottomGap)) {
+            .padding(start = UiTokens.Terminal.PagePad, end = UiTokens.Terminal.PagePad, bottom = UiTokens.Terminal.KeypadBottomGap)) {
             // 标题卡（固定）：一整块均匀材质 + 外缘细边 + 卡外柔影。
             Surface(
-                modifier = Modifier.shadow(TerminalTokens.HeaderShadow, RoundedCornerShape(TerminalTokens.CardRadius),
-                    clip = false, ambientColor = TerminalTokens.SoftShadow, spotColor = TerminalTokens.SoftShadow),
-                shape = RoundedCornerShape(TerminalTokens.CardRadius),
-                color = TerminalTokens.Card,
-                border = BorderStroke(1.dp, TerminalTokens.CardEdge),
+                modifier = Modifier.shadow(UiTokens.Terminal.HeaderShadow, RoundedCornerShape(UiTokens.Terminal.CardRadius),
+                    clip = false, ambientColor = UiTokens.Terminal.SoftShadow, spotColor = UiTokens.Terminal.SoftShadow),
+                shape = RoundedCornerShape(UiTokens.Terminal.CardRadius),
+                color = UiTokens.Terminal.Card,
+                border = BorderStroke(1.dp, UiTokens.Terminal.CardEdge),
                 shadowElevation = 0.dp, tonalElevation = 0.dp) {
-                Column(Modifier.padding(start = TerminalTokens.CardPadH, end = 4.dp,
-                    top = TerminalTokens.CardPadTop, bottom = TerminalTokens.CardPadBottom)) {
+                Column(Modifier.padding(start = UiTokens.Terminal.CardPadH, end = 4.dp,
+                    top = UiTokens.Terminal.CardPadTop, bottom = UiTokens.Terminal.CardPadBottom)) {
                     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                         Column(Modifier.weight(1f)) {
-                            Text(AppText.get(R.string.terminal_name), style = MaterialTheme.typography.headlineSmall, color = TerminalTokens.Text)
+                            Text(AppText.get(R.string.terminal_name), style = MaterialTheme.typography.headlineSmall, color = UiTokens.Terminal.Text)
                             Text(if (session.running) AppText.get(R.string.terminal_running_count, session.runningCount) else AppText.get(R.string.terminal_session_stopped),
-                                style = MaterialTheme.typography.labelSmall, color = TerminalTokens.TextSecondary)
+                                style = MaterialTheme.typography.labelSmall, color = UiTokens.Terminal.TextSecondary)
                         }
                         IconButton(onClick = { setFont(fontSize - 1) }, enabled = ready && fontSize > 10,
-                            modifier = Modifier.size(TerminalTokens.IconHit).semantics { contentDescription = AppText.get(R.string.terminal_font_smaller) }) {
-                            Text("−", style = MaterialTheme.typography.titleLarge, color = TerminalTokens.Accent) }
+                            modifier = Modifier.size(UiTokens.Terminal.IconHit).semantics { contentDescription = AppText.get(R.string.terminal_font_smaller) }) {
+                            Text("−", style = MaterialTheme.typography.titleLarge, color = UiTokens.Terminal.Accent) }
                         IconButton(onClick = { setFont(fontSize + 1) }, enabled = ready && fontSize < 24,
-                            modifier = Modifier.size(TerminalTokens.IconHit).semantics { contentDescription = AppText.get(R.string.terminal_font_larger) }) {
-                            Text("+", style = MaterialTheme.typography.titleLarge, color = TerminalTokens.Accent) }
+                            modifier = Modifier.size(UiTokens.Terminal.IconHit).semantics { contentDescription = AppText.get(R.string.terminal_font_larger) }) {
+                            Text("+", style = MaterialTheme.typography.titleLarge, color = UiTokens.Terminal.Accent) }
                         IconButton(onClick = { keyboard() }, enabled = ready && current?.running == true,
-                            modifier = Modifier.size(TerminalTokens.IconHit)) {
+                            modifier = Modifier.size(UiTokens.Terminal.IconHit)) {
                             Icon(painterResource(R.drawable.ic_keyboard), AppText.get(R.string.terminal_keyboard),
-                                Modifier.size(TerminalTokens.IconSize), tint = TerminalTokens.Accent) }
+                                Modifier.size(UiTokens.Terminal.IconSize), tint = UiTokens.Terminal.Accent) }
                         Box {
-                            IconButton(onClick = { menu = true }, modifier = Modifier.size(TerminalTokens.IconHit)) {
+                            IconButton(onClick = { menu = true }, modifier = Modifier.size(UiTokens.Terminal.IconHit)) {
                                 Icon(painterResource(R.drawable.ic_more), AppText.get(R.string.terminal_actions),
-                                    Modifier.size(TerminalTokens.IconSize), tint = TerminalTokens.Accent) }
+                                    Modifier.size(UiTokens.Terminal.IconSize), tint = UiTokens.Terminal.Accent) }
                             DropdownMenu(menu, { menu = false }) {
                                 fun closeThen(action: () -> Unit) {
                                     menu = false
@@ -219,29 +170,29 @@ internal class TerminalPage(
                         }
                     }
                     // 标签行（在标题卡内，贴近下沿）
-                    if (selectionMode) Row(Modifier.fillMaxWidth().height(TerminalTokens.ChipHeight).padding(horizontal = 8.dp),
+                    if (selectionMode) Row(Modifier.fillMaxWidth().height(UiTokens.Terminal.ChipHeight).padding(horizontal = 8.dp),
                         horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
-                        for ((label, action) in listOf(R.string.terminal_copy_selection to "copy", R.string.terminal_select_all to "all", R.string.ui_cancel to "cancel")) {
+                        for ((label, action) in listOf(R.string.terminal_copy_selection to "copy", R.string.terminal_select_all to "all", R.string.common_cancel to "cancel")) {
                             TextButton(onClick = { js("TerminalApp.selection(${JSONObject.quote(action)})") },
                                 modifier = Modifier.height(36.dp), contentPadding = PaddingValues(horizontal = 14.dp, vertical = 4.dp)) {
                                 Text(AppText.get(label), style = MaterialTheme.typography.labelMedium)
                             }
                         }
-                    } else Row(Modifier.fillMaxWidth().height(TerminalTokens.ChipHeight).padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                    } else Row(Modifier.fillMaxWidth().height(UiTokens.Terminal.ChipHeight).padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                         Row(Modifier.weight(1f).horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             session.sessions.forEach { tab -> key(tab.id) {
                                 val bringIntoView = remember { BringIntoViewRequester() }
                                 LaunchedEffect(session.selectedId) { if (session.selectedId == tab.id) { withFrameNanos { }; bringIntoView.bringIntoView() } }
                                 InputChip(selected = session.selectedId == tab.id, onClick = { TerminalStore.select(tab.id) },
-                                    modifier = Modifier.bringIntoViewRequester(bringIntoView).height(TerminalTokens.ChipHeight),
+                                    modifier = Modifier.bringIntoViewRequester(bringIntoView).height(UiTokens.Terminal.ChipHeight),
                                     colors = InputChipDefaults.inputChipColors(
-                                        selectedContainerColor = TerminalTokens.Chip,
-                                        selectedLabelColor = TerminalTokens.Text,
+                                        selectedContainerColor = UiTokens.Terminal.Chip,
+                                        selectedLabelColor = UiTokens.Terminal.Text,
                                         containerColor = ComposeColor.Transparent,
-                                        labelColor = TerminalTokens.TextSecondary),
+                                        labelColor = UiTokens.Terminal.TextSecondary),
                                     label = { Text(AppText.get(R.string.terminal_session_label, tab.id), style = MaterialTheme.typography.labelMedium) },
                                     leadingIcon = { Text(if (tab.running) "●" else "○",
-                                        color = if (tab.running) TerminalTokens.ChipDot else TerminalTokens.TextSecondary) },
+                                        color = if (tab.running) UiTokens.Terminal.ChipDot else UiTokens.Terminal.TextSecondary) },
                                     trailingIcon = {
                                         IconButton(onClick = { confirmation = "close" to tab.id }, enabled = !manager.busy,
                                             modifier = Modifier.size(28.dp).semantics { contentDescription = AppText.get(R.string.terminal_close_label, tab.id) }) { Text("×") }
@@ -251,11 +202,11 @@ internal class TerminalPage(
                         }
                         IconButton(onClick = { startSession(newSession = true) }, enabled = enabled && session.sessions.size < TerminalStore.MAX_SESSIONS,
                             modifier = Modifier.semantics { contentDescription = AppText.get(R.string.terminal_new) }) {
-                            Text("+", style = MaterialTheme.typography.headlineSmall, color = TerminalTokens.Accent) }
+                            Text("+", style = MaterialTheme.typography.headlineSmall, color = UiTokens.Terminal.Accent) }
                     }
                 }
             }
-            Spacer(Modifier.height(TerminalTokens.CardGap))
+            Spacer(Modifier.height(UiTokens.Terminal.CardGap))
             if (!manager.environmentInstalled) {
                 Text(AppText.get(R.string.terminal_initialize_first), Modifier.padding(16.dp), style = MaterialTheme.typography.bodyMedium)
             }
@@ -270,37 +221,37 @@ internal class TerminalPage(
                 style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
             if (manager.busy) LinearProgressIndicator(Modifier.fillMaxWidth())
             // 命令区（弹性）：中性浅灰填充 + 四周微亮细边 + 柔和投影；weight(1f) 吃满剩余
-            val terminalShape = RoundedCornerShape(TerminalTokens.CardRadius)
+            val terminalShape = RoundedCornerShape(UiTokens.Terminal.CardRadius)
             Surface(
                 modifier = Modifier.fillMaxWidth().weight(1f)
-                    .shadow(TerminalTokens.TerminalShadow, terminalShape, clip = false,
-                        ambientColor = TerminalTokens.SoftShadow, spotColor = TerminalTokens.SoftShadow),
+                    .shadow(UiTokens.Terminal.TerminalShadow, terminalShape, clip = false,
+                        ambientColor = UiTokens.Terminal.SoftShadow, spotColor = UiTokens.Terminal.SoftShadow),
                 shape = terminalShape,
-                color = TerminalTokens.Terminal, shadowElevation = 0.dp, tonalElevation = 0.dp) {
+                color = UiTokens.Terminal.Terminal, shadowElevation = 0.dp, tonalElevation = 0.dp) {
                 Box(Modifier.fillMaxSize().clip(terminalShape)) {
                     AndroidView(factory = {
                         browser?.also { (it.parent as? ViewGroup)?.removeView(it) } ?: createBrowser()
                     }, modifier = Modifier.fillMaxSize().clipToBounds())
                     // 覆盖层：四周微亮细边，绘制在 WebView 之上
                     Box(Modifier.matchParentSize()
-                        .border(TerminalTokens.TerminalEdgeWidth, TerminalTokens.TerminalEdge, terminalShape))
+                        .border(UiTokens.Terminal.TerminalEdgeWidth, UiTokens.Terminal.TerminalEdge, terminalShape))
                 }
             }
-            Spacer(Modifier.height(TerminalTokens.TerminalToKeypad))
+            Spacer(Modifier.height(UiTokens.Terminal.TerminalToKeypad))
             val keysEnabled = ready && current?.running == true && !manager.busy && !selectionMode
             // 快捷键托盘：浅灰蓝圆角容器托住两行按键
-            Surface(shape = RoundedCornerShape(TerminalTokens.KeyRadius), color = TerminalTokens.KeyTray,
+            Surface(shape = RoundedCornerShape(UiTokens.Terminal.KeyRadius), color = UiTokens.Terminal.KeyTray,
                 modifier = Modifier.fillMaxWidth(), shadowElevation = 0.dp, tonalElevation = 0.dp) {
                 Column(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 10.dp),
-                    verticalArrangement = Arrangement.spacedBy(TerminalTokens.KeyGapY)) {
-                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(TerminalTokens.KeyGapX)) {
+                    verticalArrangement = Arrangement.spacedBy(UiTokens.Terminal.KeyGapY)) {
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(UiTokens.Terminal.KeyGapX)) {
                         Shortcut("Ctrl", control, keysEnabled, Modifier.weight(1f)) { control = !control; js("TerminalApp.ctrl($control)") }
                         for ((label, value) in listOf("Esc" to "\u001b", "↑" to "\u001b[A", "/" to "/")) {
                             Shortcut(label, false, keysEnabled, Modifier.weight(1f)) { js("TerminalApp.key(${JSONObject.quote(value)})") }
                         }
                         Shortcut(AppText.get(R.string.terminal_paste), false, keysEnabled, Modifier.weight(1f)) { paste() }
                     }
-                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(TerminalTokens.KeyGapX)) {
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(UiTokens.Terminal.KeyGapX)) {
                         for ((label, value) in listOf("Tab" to "\t", "←" to "\u001b[D", "↓" to "\u001b[B", "→" to "\u001b[C")) {
                             Shortcut(label, false, keysEnabled, Modifier.weight(1f)) { js("TerminalApp.key(${JSONObject.quote(value)})") }
                         }
@@ -313,13 +264,13 @@ internal class TerminalPage(
             AlertDialog(onDismissRequest = { confirmation = null }, title = { Text(AppText.get(if (action == "close") R.string.terminal_end else R.string.terminal_restart)) },
                 text = { Text(AppText.get(R.string.terminal_end_message)) },
                 confirmButton = { TextButton(onClick = { confirmation = null; if (action == "close") RuntimeService.command(this, "terminal-close", terminalSessionId = id) else startSession(true, id) }) { Text(AppText.get(R.string.ui_ok)) } },
-                dismissButton = { TextButton(onClick = { confirmation = null }) { Text(AppText.get(R.string.ui_cancel)) } })
+                dismissButton = { TextButton(onClick = { confirmation = null }) { Text(AppText.get(R.string.common_cancel)) } })
         }
         pendingPaste?.let { (id, value) ->
             AlertDialog(onDismissRequest = { pendingPaste = null }, title = { Text(AppText.get(R.string.terminal_paste_confirm)) },
                 text = { Text(AppText.get(R.string.terminal_paste_message)) },
                 confirmButton = { TextButton(onClick = { pendingPaste = null; sendPaste(value, id) }) { Text(AppText.get(R.string.terminal_paste)) } },
-                dismissButton = { TextButton(onClick = { pendingPaste = null }) { Text(AppText.get(R.string.ui_cancel)) } })
+                dismissButton = { TextButton(onClick = { pendingPaste = null }) { Text(AppText.get(R.string.common_cancel)) } })
         }
         if (help) AlertDialog(onDismissRequest = { help = false }, title = { Text(AppText.get(R.string.terminal_name)) },
             text = { Text(AppText.get(R.string.terminal_help)) }, confirmButton = { TextButton(onClick = { help = false }) { Text(AppText.get(R.string.ui_ok)) } })
@@ -329,23 +280,23 @@ internal class TerminalPage(
         val interaction = remember { MutableInteractionSource() }
         val pressed by interaction.collectIsPressedAsState()
         val bg = when {
-            !enabled -> TerminalTokens.Key.copy(alpha = 0.5f)
-            pressed -> TerminalTokens.KeyPressed
-            selected -> TerminalTokens.KeyModifierActive
-            else -> TerminalTokens.Key
+            !enabled -> UiTokens.Terminal.Key.copy(alpha = 0.5f)
+            pressed -> UiTokens.Terminal.KeyPressed
+            selected -> UiTokens.Terminal.KeyModifierActive
+            else -> UiTokens.Terminal.Key
         }
-        Button(action, enabled = enabled, shape = RoundedCornerShape(TerminalTokens.KeyRadius),
+        Button(action, enabled = enabled, shape = RoundedCornerShape(UiTokens.Terminal.KeyRadius),
             interactionSource = interaction,
             contentPadding = PaddingValues(horizontal = 6.dp, vertical = 0.dp),
-            modifier = modifier.height(TerminalTokens.KeyHeight).drawBehind {
-                drawLine(ComposeColor.White.copy(alpha = 0.9f), Offset(0f, 1f), Offset(size.width, 1f), 2f)
+            modifier = modifier.height(UiTokens.Terminal.KeyHeight).drawBehind {
+                drawLine(AppTheme.colors.onSurfaceElevated.copy(alpha = 0.9f), Offset(0f, 1f), Offset(size.width, 1f), 2f)
             },
             elevation = ButtonDefaults.buttonElevation(defaultElevation = 4.dp, pressedElevation = 2.dp),
             colors = ButtonDefaults.buttonColors(containerColor = bg,
-                contentColor = if (selected) TerminalTokens.Accent else TerminalTokens.KeyText,
-                disabledContentColor = TerminalTokens.TextSecondary)) {
+                contentColor = if (selected) UiTokens.Terminal.Accent else UiTokens.Terminal.KeyText,
+                disabledContentColor = UiTokens.Terminal.TextSecondary)) {
             Text(label, maxLines = 1, overflow = TextOverflow.Ellipsis,
-                style = MaterialTheme.typography.labelMedium, color = if (selected) TerminalTokens.Accent else TerminalTokens.KeyText)
+                style = MaterialTheme.typography.labelMedium, color = if (selected) UiTokens.Terminal.Accent else UiTokens.Terminal.KeyText)
         }
     }
 

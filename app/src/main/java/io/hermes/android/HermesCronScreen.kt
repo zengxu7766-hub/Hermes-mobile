@@ -92,11 +92,11 @@ import kotlinx.coroutines.withContext
                 Text(AppText.get(R.string.cron_intro), color = muted, fontSize = 12.sp)
             }
             Box(
-                Modifier.size(40.dp).clip(CircleShape).background(Color.White)
+                Modifier.size(40.dp).clip(CircleShape).background(AppTheme.colors.surfaceElevated)
                     .clickable(enabled = !loading) { attempt++ },
                 contentAlignment = Alignment.Center,
             ) {
-                Icon(painterResource(R.drawable.ic_restart), AppText.get(R.string.cron_refresh),
+                Icon(painterResource(R.drawable.ic_restart), AppText.get(R.string.common_refresh),
                     Modifier.size(20.dp), tint = primary)
             }
         }
@@ -113,7 +113,7 @@ import kotlinx.coroutines.withContext
             // ===== 状态卡 =====
             item {
                 Row(
-                    Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(Color.White)
+                    Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(AppTheme.colors.surfaceElevated)
                         .padding(vertical = 18.dp),
                 ) {
                     StatusCell(Modifier.weight(1f),
@@ -158,7 +158,7 @@ import kotlinx.coroutines.withContext
 
         toast?.let { msg ->
             Snackbar(Modifier.align(Alignment.BottomCenter).padding(16.dp),
-                action = { TextButton(onClick = { toast = null }) { Text(AppText.get(R.string.cron_refresh)) } }) {
+                action = { TextButton(onClick = { toast = null }) { Text(AppText.get(R.string.common_refresh)) } }) {
                 Text(msg)
             }
         }
@@ -184,7 +184,7 @@ import kotlinx.coroutines.withContext
     val selected = index == current
     Box(
         Modifier.clip(RoundedCornerShape(10.dp))
-            .background(if (selected) UiTokens.Semantic.SELECTED_BG else Color.White)
+            .background(if (selected) UiTokens.Semantic.SELECTED_BG else AppTheme.colors.surfaceElevated)
             .clickable { onClick(index) }
             .padding(horizontal = 12.dp, vertical = 8.dp),
     ) {
@@ -194,14 +194,14 @@ import kotlinx.coroutines.withContext
 }
 
 @Composable private fun InfoCard(text: String) {
-    Box(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(Color.White).padding(18.dp)) {
+    Box(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(AppTheme.colors.surfaceElevated).padding(18.dp)) {
         Text(text, color = UiTokens.Semantic.TEXT_MUTED, fontSize = 13.sp)
     }
 }
 
 @Composable private fun EmptyCard(title: String, hint: String) {
     Column(
-        Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(Color.White)
+        Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(AppTheme.colors.surfaceElevated)
             .padding(vertical = 56.dp, horizontal = 24.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(12.dp),
@@ -224,7 +224,7 @@ import kotlinx.coroutines.withContext
     val daysLeft = daysUntil(job.nextRunAt)
 
     Column(
-        Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(Color.White).padding(16.dp),
+        Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(AppTheme.colors.surfaceElevated).padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         // 头部：图标 + 名称 + 开关
@@ -315,7 +315,7 @@ import kotlinx.coroutines.withContext
             Text(AppText.get(R.string.cron_all), color = UiTokens.Semantic.PRIMARY, fontSize = 11.sp)
         }
         Column(
-            Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(Color.White)
+            Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(AppTheme.colors.surfaceElevated)
                 .padding(14.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(4.dp),

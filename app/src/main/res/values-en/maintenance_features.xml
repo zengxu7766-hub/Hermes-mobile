@@ -44,4 +44,5 @@
     <string name="upstream_pending_update">Update available, ready to install</string>
     <string name="upstream_pending_update_versioned">Update available · v%1$s</string>
     <string name="upstream_no_update">No updates available</string>
+    <string name="backup_invalid_parent">Invalid backup parent directory</string>
 </resources>

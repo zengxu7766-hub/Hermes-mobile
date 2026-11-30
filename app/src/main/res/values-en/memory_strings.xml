@@ -8,8 +8,6 @@
     <string name="memory_chars_modified">"%1$d chars - %2$s"</string>
     <string name="memory_just_now">just now</string>
     <string name="memory_modified_at">modified %1$s</string>
-    <string name="memory_save">Save</string>
-    <string name="memory_saving">Saving…</string>
     <string name="memory_load_failed">Read failed: %1$s</string>
     <string name="memory_save_failed">Save failed: %1$s</string>
     <string name="memory_not_found">File does not exist; it will be created on save</string>

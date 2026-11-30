@@ -12,8 +12,6 @@
     <string name="perm_not_granted">Not granted</string>
     <string name="perm_storage_hint">Allow access to all phone files for exchange between the sandbox and external storage.</string>
     <string name="cfg_channel_title">Messaging Channel</string>
-    <string name="cfg_save">Save</string>
-    <string name="cfg_saving">Saving…</string>
     <string name="cfg_saved">Saved. Restart the gateway to apply.</string>
     <string name="cfg_save_env_failed">Failed to write credentials. Check storage permission.</string>
     <string name="cfg_save_enabled_failed">Failed to save the channel switch. Please retry.</string>

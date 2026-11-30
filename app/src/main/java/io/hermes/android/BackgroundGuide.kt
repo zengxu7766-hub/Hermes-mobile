@@ -200,11 +200,11 @@ internal object BackgroundGuide {
 }
 
 @Composable private fun BackgroundStatusBadge(status: BackgroundSettingStatus) {
-    val dark = ThemeState.isDark
+    val appColors = AppTheme.colors
     val color = when {
-        !status.complete -> if (dark) UiTokens.Semantic.RESTART_AMBER else UiTokens.Semantic.RESTART_AMBER_FG
+        !status.complete -> appColors.badgePending
         status.manual -> MaterialTheme.colorScheme.primary
-        else -> if (dark) UiTokens.Semantic.GREEN_BTN_LIGHT_2 else UiTokens.Semantic.GREEN_BTN
+        else -> appColors.badgeOk
     }
     Surface(shape = MaterialTheme.shapes.small, color = color.copy(alpha = .10f)) {
         Text(status.label, Modifier.padding(horizontal = 8.dp, vertical = 4.dp).widthIn(max = 132.dp),
@@ -243,7 +243,7 @@ internal object BackgroundGuide {
                 }
             }
         }
-        Surface(shape = MaterialTheme.shapes.medium, color = UiTokens.Semantic.CARD_SURFACE) {
+        Surface(shape = MaterialTheme.shapes.medium, color = AppTheme.colors.surfaceCard) {
             Row(Modifier.fillMaxWidth().toggleable(hideRecents, role = Role.Switch, onValueChange = { hidden ->
                 if (RecentTaskVisibility.setHidden(context, hidden)) hideRecents = hidden
                 else Toast.makeText(context, AppText.get(R.string.background_hide_recents_failed), Toast.LENGTH_LONG).show()
@@ -256,7 +256,7 @@ internal object BackgroundGuide {
                 Switch(checked = hideRecents, onCheckedChange = null)
             }
         }
-        Surface(shape = MaterialTheme.shapes.medium, color = UiTokens.Semantic.CARD_SURFACE) {
+        Surface(shape = MaterialTheme.shapes.medium, color = AppTheme.colors.surfaceCard) {
             Row(Modifier.fillMaxWidth().clickable(onClick = onAssistance).padding(horizontal = 12.dp, vertical = 12.dp),
                 verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 ManagerGlyph(R.drawable.ic_settings, MaterialTheme.colorScheme.primary)
@@ -270,7 +270,7 @@ internal object BackgroundGuide {
         }
         Text(AppText.get(R.string.background_system_group), Modifier.padding(horizontal = 4.dp, vertical = 4.dp),
             style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        Surface(shape = MaterialTheme.shapes.medium, color = UiTokens.Semantic.CARD_SURFACE) {
+        Surface(shape = MaterialTheme.shapes.medium, color = AppTheme.colors.surfaceCard) {
             Column {
                 items.forEachIndexed { index, item ->
                     Row(Modifier.fillMaxWidth().clickable(onClick = item.onClick).heightIn(min = 48.dp)
@@ -308,7 +308,7 @@ internal object BackgroundGuide {
     AlertDialog(onDismissRequest = onDismiss, title = { Text(topic.title) }, text = {
         Column(Modifier.heightIn(max = 380.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(14.dp)) {
             status?.let {
-                Surface(color = UiTokens.Semantic.CARD_SURFACE, shape = MaterialTheme.shapes.medium) {
+                Surface(color = AppTheme.colors.surfaceCard, shape = MaterialTheme.shapes.medium) {
                     Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         BackgroundStatusBadge(it)
                         Text(it.detail, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)

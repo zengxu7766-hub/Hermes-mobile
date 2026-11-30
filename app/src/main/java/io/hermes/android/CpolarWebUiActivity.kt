@@ -67,7 +67,7 @@ class CpolarWebUiActivity : LocalizedActivity() {
         icon(AppText.get(R.string.ui_close), R.drawable.ic_close) { finish() }
         icon(AppText.get(R.string.ui_more_actions), R.drawable.ic_more) { anchor ->
             PopupMenu(this, anchor).apply {
-                menu.add(0, 1, 0, AppText.get(R.string.ui_page_zoom_b29fc, scale.percent))
+                menu.add(0, 1, 0, AppText.get(R.string.ui_page_zoom_with_value, scale.percent))
                 menu.add(0, 2, 1, AppText.get(R.string.ui_open_in_browser))
                 setOnMenuItemClickListener {
                     if (it.itemId == 1) scale.choose(webView) else openExternal(CpolarEngine.WEB_UI_URL)
@@ -184,7 +184,7 @@ class CpolarWebUiActivity : LocalizedActivity() {
         recovery.visibility = if (state.running && state.webUiReady && !failure && (loaded || loading)) View.GONE else View.VISIBLE
         message.text = AppText.get(when {
             !state.configuration.installed -> R.string.cpolar_not_installed
-            !state.running -> R.string.cpolar_stopped
+            !state.running -> R.string.common_stopped
             failure || state.error != null -> R.string.cpolar_webui_unavailable
             else -> R.string.cpolar_connecting
         })

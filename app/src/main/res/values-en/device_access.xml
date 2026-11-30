@@ -21,4 +21,6 @@
     <string name="device_accessibility_description">Only when Android device access and its corresponding toggles are enabled, allows this App’s local terminal tools to read the current UI, tap and enter text. Does not run tasks automatically, access password fields or operate while locked.</string>
     <string name="device_access_confirm">Local terminals, extensions and agent tools within this App can read device and App state. Screen reading and input require separate toggles below.
 Uses a private local socket, with no LAN listener. Turn it off here or in the notification at any time. Access must be enabled again after the App process restarts.</string>
+    <string name="debug_battery_title">Screen-off battery exemption</string>
+    <string name="debug_battery_detail">Relaxes idle restrictions for this app only, but cannot stop vendor cleanup.</string>
 </resources>

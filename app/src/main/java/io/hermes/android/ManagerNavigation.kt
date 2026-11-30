@@ -32,7 +32,7 @@ internal enum class SettingsRoute(private val titleResource: Int) {
 
     val parent get() = when (this) { PORTABLE -> BACKUPS; BACKGROUND_ASSISTANCE -> BACKGROUND; else -> ROOT }
 }
-internal enum class ServiceRoute(private val titleResource: Int) { STATUS(R.string.ui_overview), CONNECTION(R.string.ui_connection_eebb5), CREDENTIALS(R.string.ui_credentials), LOGS(R.string.ui_logs_894b8), LAN(R.string.ui_connection_eebb5) ;
+internal enum class ServiceRoute(private val titleResource: Int) { STATUS(R.string.ui_overview), CONNECTION(R.string.ui_connection_plain), CREDENTIALS(R.string.ui_credentials), LOGS(R.string.common_logs), LAN(R.string.ui_connection_plain) ;
     val title: String get() = AppText.get(titleResource)
 }
 internal enum class SettingAction { VERSIONS, CHECK_UPDATE, CHECK_APP_UPDATE, ONLINE_UPDATE, APPLY_UPDATE, ROLLBACK,
@@ -46,20 +46,20 @@ internal fun ManagerState.canStop(id: ServiceId? = null): Boolean = busy ||
 
 @Composable internal fun ManagerActionButton(label: String, onClick: () -> Unit, modifier: Modifier = Modifier,
     tone: ActionTone = ActionTone.PRIMARY, enabled: Boolean = true, description: String = label) {
-    val dark = ThemeState.isDark
+    val appColors = AppTheme.colors
     val accent = when (tone) {
-        ActionTone.START, ActionTone.ACCENT -> if (dark) UiTokens.Semantic.GREEN_BTN_LIGHT_2 else UiTokens.Semantic.GREEN_BTN
-        ActionTone.STOP -> if (dark) UiTokens.Semantic.STOP_RED_LIGHT else UiTokens.Semantic.STOP_RED
-        ActionTone.RESTART -> if (dark) UiTokens.Semantic.RESTART_AMBER else UiTokens.Semantic.RESTART_AMBER_DARK
+        ActionTone.START, ActionTone.ACCENT -> appColors.actionStart
+        ActionTone.STOP -> appColors.actionStop
+        ActionTone.RESTART -> appColors.actionRestart
         else -> MaterialTheme.colorScheme.primary
     }
     val colors = when (tone) {
         ActionTone.PRIMARY -> ButtonDefaults.buttonColors()
         ActionTone.ACCENT -> ButtonDefaults.buttonColors(containerColor = accent,
-            contentColor = if (dark) UiTokens.Semantic.GREEN_ON else Color.White)
+            contentColor = appColors.onAction)
         ActionTone.NEUTRAL -> ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.surfaceContainer,
             contentColor = MaterialTheme.colorScheme.onSurface)
-        else -> ButtonDefaults.buttonColors(containerColor = accent.copy(alpha = if (dark) .18f else .10f)
+        else -> ButtonDefaults.buttonColors(containerColor = accent.copy(alpha = appColors.actionDimAlpha)
             .compositeOver(MaterialTheme.colorScheme.surfaceContainerLow), contentColor = accent)
     }
     Button(onClick, modifier.heightIn(min = 44.dp).semantics { contentDescription = description }, enabled = enabled,
@@ -112,7 +112,7 @@ internal data class ManagerMenuItem(val title: String, val icon: Int, val subtit
                 Row(Modifier.fillMaxWidth().height(rowHeight), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     row.forEach { item ->
                         Surface(Modifier.weight(1f).fillMaxHeight(), shape = MaterialTheme.shapes.medium,
-                            color = UiTokens.Semantic.CARD_SURFACE) {
+                            color = AppTheme.colors.surfaceCard) {
                             Row(Modifier.fillMaxSize().clickable(enabled = item.enabled, onClick = item.onClick).padding(horizontal = 14.dp),
                                 verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                                 ManagerGlyph(item.icon, if (item.enabled) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant)

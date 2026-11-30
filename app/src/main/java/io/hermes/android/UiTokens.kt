@@ -3,7 +3,7 @@ package io.hermes.android
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.unit.dp
 
 /**
  * Hermes-mobile 全 App 视觉令牌「书架」——自上而下：Palette → Semantic → Syntax/Brand。
@@ -256,11 +256,51 @@ internal object UiTokens {
         val CPOLAR get() = Palette.CPOLAR_PURPLE
     }
 
-    /** 第五层 · Shared：全 App 唯一的背景刷与容器色源头（顶层，不属于任何页面）。 */
-    @Composable fun backgroundBrush(): Brush =
-        if (ThemeState.isDark) SolidColor(Semantic.DARK_BG)
-        else Brush.verticalGradient(listOf(Semantic.HOME_BG_TOP, Semantic.HOME_BG_BOTTOM))
+    /** 第六层 · Terminal：终端页专属色与尺寸（原 TerminalPage 私有 TerminalTokens 归并，值逐字不变）。 */
+    internal object Terminal {
+        // 物理色（值严格取自原 TerminalTokens，视觉零变化）
+        val BgTop = Color(0xFFEBF2F7)
+        val BgMid = Color(0xFFE4EDF7)
+        val BgBottom = Color(0xFFDBE5ED)
+        val Card = Color(0xD1FFFFFF)
+        val CardEdge = Color(0xF2FFFFFF)
+        val Chip = Color(0xFFE3E2F5)
+        val ChipDot = Color(0xFF4B63BA)
+        val Terminal = Color(0xFFE8EAEE)
+        val TerminalEdge = Color(0xB3FFFFFF)
+        val SoftShadow = Color(0x601A1A1A)
+        val KeyTray = Color(0xFFE4EAF3)
+        val Key = Color(0xFFF7F9FC)
+        val KeyPressed = Color(0xFFE2E7F0)
+        val KeyModifierActive = Color(0xFFDDE4F4)
+        val Accent = Color(0xFF2E5CA6)
+        val Text = Color(0xFF12161C)
+        val TextSecondary = Color(0xFF6F7377)
+        val KeyText = Color(0xFF2A2D33)
+        // 阴影 dp
+        val HeaderShadow = 16.dp
+        val TerminalShadow = 12.dp
+        // 圆角 / 间距 dp
+        val CardRadius = 12.dp
+        val KeyRadius = 10.dp
+        val PagePad = 8.dp
+        val CardPadH = 16.dp
+        val CardPadTop = 12.dp
+        val CardPadBottom = 8.dp
+        val CardGap = 27.dp
+        val TerminalToKeypad = 26.dp
+        val KeyGapX = 6.dp
+        val KeyGapY = 9.dp
+        val KeyHeight = 39.dp
+        val IconHit = 44.dp
+        val IconSize = 22.dp
+        val ChipHeight = 33.dp
+        val KeypadBottomGap = 16.dp
+        val TerminalEdgeWidth = 1.dp
+    }
 
-    @Composable fun containerColor(): Color =
-        if (ThemeState.isDark) Semantic.DARK_BG else Semantic.HOME_BG_TOP
+    /** 第五层 · Shared：全 App 背景刷与容器色入口，委托 AppTheme 语义双表（原 if(dark) 分支已删）。 */
+    @Composable fun backgroundBrush(): Brush = AppTheme.backgroundBrush()
+
+    @Composable fun containerColor(): Color = AppTheme.containerColor()
 }

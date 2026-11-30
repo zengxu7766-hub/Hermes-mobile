@@ -44,4 +44,5 @@
     <string name="upstream_pending_update">有更新版待更新</string>
     <string name="upstream_pending_update_versioned">有更新版待更新 · v%1$s</string>
     <string name="upstream_no_update">暂无更新</string>
+    <string name="backup_invalid_parent">备份的数据父目录异常</string>
 </resources>

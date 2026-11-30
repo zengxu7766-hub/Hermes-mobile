@@ -42,7 +42,7 @@ import kotlinx.coroutines.launch
     if (confirmClear) AlertDialog(onDismissRequest = { confirmClear = false }, title = { Text(AppText.get(R.string.logs_clear)) },
         text = { Text(AppText.get(R.string.logs_clear_confirm)) },
         confirmButton = { TextButton(onClick = { confirmClear = false; onClear?.invoke() }) { Text(AppText.get(R.string.logs_clear)) } },
-        dismissButton = { TextButton(onClick = { confirmClear = false }) { Text(AppText.get(R.string.action_cancel)) } })
+        dismissButton = { TextButton(onClick = { confirmClear = false }) { Text(AppText.get(R.string.common_cancel)) } })
     BoxWithConstraints(modifier) {
         LaunchedEffect(text, paused, scroll.maxValue) { if (!paused) scroll.scrollTo(scroll.maxValue) }
         val compact = maxHeight < 320.dp
@@ -57,7 +57,7 @@ import kotlinx.coroutines.launch
             if (!compact) Text(if (paused) AppText.get(R.string.ui_paused_select_text_to_copy) else AppText.get(R.string.ui_following_latest_logs_refreshing_every_2_seconds),
                 style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             Surface(Modifier.fillMaxWidth().weight(1f).semantics { contentDescription = AppText.get(R.string.ui_log_content) },
-                shape = MaterialTheme.shapes.medium, color = UiTokens.Semantic.CARD_SURFACE) {
+                shape = MaterialTheme.shapes.medium, color = AppTheme.colors.surfaceCard) {
                 SelectionContainer {
                     Text(text.ifBlank { AppText.get(R.string.ui_no_logs_yet) }, Modifier.fillMaxSize().verticalScroll(scroll).padding(14.dp),
                         style = MaterialTheme.typography.bodySmall, fontFamily = FontFamily.Monospace)

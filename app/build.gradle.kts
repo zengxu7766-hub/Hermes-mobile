@@ -84,7 +84,7 @@ android {
         create("bootstrap") {
             dimension = "runtime"
             buildConfigField("boolean", "BUNDLED_RUNTIME", "false")
-            manifestPlaceholders["appLabel"] = "Hermes"
+            manifestPlaceholders["appLabel"] = "@string/app_name"
         }
     }
     sourceSets.getByName("main").assets.srcDir("src/main/assets")

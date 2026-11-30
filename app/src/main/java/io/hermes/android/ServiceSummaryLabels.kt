@@ -7,7 +7,7 @@ internal fun ServiceStatus.localizedSummary(): String = AppText.get(when (summar
     ServiceSummary.STARTING -> R.string.status_starting
     ServiceSummary.STOPPING -> R.string.status_stopping
     ServiceSummary.CRASHED -> R.string.status_crashed
-    ServiceSummary.STOPPED -> R.string.status_stopped
+    ServiceSummary.STOPPED -> R.string.common_stopped
     ServiceSummary.WEB_UI_DISABLED -> R.string.status_web_ui_disabled
     ServiceSummary.RECHECKING -> R.string.status_rechecking
     ServiceSummary.UNRESPONSIVE -> R.string.status_unresponsive

@@ -53,7 +53,7 @@ internal fun MessagePlatformStatus.summary(): String {
     val status = when (state) {
     AdapterState.UNCONFIGURED -> AppText.get(R.string.platform_not_bound)
     AdapterState.DISABLED -> AppText.get(R.string.platform_disabled)
-    AdapterState.STOPPED -> AppText.get(R.string.ui_stopped)
+    AdapterState.STOPPED -> AppText.get(R.string.common_stopped)
     AdapterState.STARTING -> AppText.get(R.string.platform_connecting)
     // 只检测绑定：已绑定统一显示"已绑定"，不再显示网关运行状态
     AdapterState.RUNNING -> AppText.get(R.string.platform_adapter_running)
@@ -86,9 +86,9 @@ internal fun MessagePlatformStatus.summary(): String {
             values.forEach { value ->
                 val cardShape = RoundedCornerShape(16.dp)
                 val cardModifier = Modifier.fillMaxWidth().shadow(20.dp, cardShape, clip = false,
-                    ambientColor = UiTokens.Semantic.HOME_CARD_SHADOW, spotColor = UiTokens.Semantic.HOME_CARD_SHADOW)
+                    ambientColor = AppTheme.colors.shadowCard, spotColor = AppTheme.colors.shadowCard)
                 Surface(onClick = { onOpen(value.platform) }, modifier = cardModifier, shape = cardShape,
-                    color = UiTokens.Semantic.HOME_CARD, border = BorderStroke(1.dp, UiTokens.Semantic.HOME_CARD_BORDER)) {
+                    color = AppTheme.colors.surfaceCard, border = BorderStroke(1.dp, UiTokens.Semantic.HOME_CARD_BORDER)) {
                     Row(Modifier.fillMaxWidth().heightIn(min = 72.dp).padding(horizontal = 16.dp, vertical = 12.dp),
                         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                         PlatformIcon(value.platform)

@@ -12,8 +12,6 @@
     <string name="perm_not_granted">未授予</string>
     <string name="perm_storage_hint">允许访问手机全部文件，用于沙箱与外部存储之间的文件交换。</string>
     <string name="cfg_channel_title">消息通道配置</string>
-    <string name="cfg_save">保存</string>
-    <string name="cfg_saving">保存中…</string>
     <string name="cfg_saved">已保存，重启网关后生效</string>
     <string name="cfg_save_env_failed">凭据写入失败，请检查存储权限</string>
     <string name="cfg_save_enabled_failed">通道开关保存失败，请重试</string>

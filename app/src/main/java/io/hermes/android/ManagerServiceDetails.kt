@@ -42,9 +42,9 @@ import io.hermes.android.runtime.*
         }
         ManagerActionButton(AppText.get(R.string.ui_webui), onOpen, Modifier.fillMaxWidth(), enabled = status.canOpenWebUi, description = AppText.get(R.string.ui_open_webui, id.label))
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            ManagerActionButton(AppText.get(R.string.ui_start), { onCommand("start") }, Modifier.weight(1f), ActionTone.START, state.componentsReady && !state.busy, AppText.get(R.string.ui_start_a820c, id.label))
-            ManagerActionButton(AppText.get(R.string.ui_stop), { onCommand("stop") }, Modifier.weight(1f), ActionTone.STOP, state.canStop(id), AppText.get(R.string.ui_stop_b02dd, id.label))
-            ManagerActionButton(AppText.get(R.string.ui_restart), { onCommand("restart") }, Modifier.weight(1f), ActionTone.RESTART, state.componentsReady && !state.busy, AppText.get(R.string.ui_restart_e3383, id.label))
+            ManagerActionButton(AppText.get(R.string.ui_start), { onCommand("start") }, Modifier.weight(1f), ActionTone.START, state.componentsReady && !state.busy, AppText.get(R.string.ui_start_with_value, id.label))
+            ManagerActionButton(AppText.get(R.string.ui_stop), { onCommand("stop") }, Modifier.weight(1f), ActionTone.STOP, state.canStop(id), AppText.get(R.string.ui_stop_with_value, id.label))
+            ManagerActionButton(AppText.get(R.string.ui_restart), { onCommand("restart") }, Modifier.weight(1f), ActionTone.RESTART, state.componentsReady && !state.busy, AppText.get(R.string.ui_restart_with_value, id.label))
         }
     }
     @Composable fun runtimeStatus() {

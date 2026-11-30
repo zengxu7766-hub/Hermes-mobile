@@ -13,7 +13,6 @@
     <string name="model_unsaved_hint">Unsaved: saving writes locally and applies immediately</string>
     <string name="model_fetching">Fetching…</string>
     <string name="model_testing">Testing…</string>
-    <string name="model_saving">Saving…</string>
     <string name="model_not_tested">Connection not tested</string>
     <string name="model_save_failed">Save failed: %1$s</string>
     <string name="model_fetch_failed">Fetch failed: %1$s</string>

@@ -48,7 +48,7 @@ import io.hermes.android.runtime.ManagerState
                 ManagerAppLogo(Modifier.size(48.dp))
                 Column {
                     Text(ProjectIdentity.NAME, style = MaterialTheme.typography.titleMedium)
-                    Text(AppText.get(R.string.ui_version_18ab8, BuildConfig.VERSION_NAME))
+                    Text(AppText.get(R.string.ui_version_with_value, BuildConfig.VERSION_NAME))
                 }
             }
             Text(AppText.get(R.string.ui_developed_and_maintained_by, ProjectIdentity.AUTHOR))

@@ -66,9 +66,9 @@ class ManagerUpdateActivity : LocalizedActivity() {
                             }
                         }
                     }
-                    Surface(Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.medium, color = UiTokens.Semantic.CARD_SURFACE) {
+                    Surface(Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.medium, color = AppTheme.colors.surfaceCard) {
                         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                            Text(AppText.get(R.string.ui_manager_b28f4, BuildConfig.VERSION_NAME), style = MaterialTheme.typography.titleMedium)
+                            Text(AppText.get(R.string.ui_manager_with_value, BuildConfig.VERSION_NAME), style = MaterialTheme.typography.titleMedium)
                             Text(status.message, style = MaterialTheme.typography.bodySmall)
                             if (busy) LinearProgressIndicator(Modifier.fillMaxWidth())
                         }
@@ -111,7 +111,7 @@ class ManagerUpdateActivity : LocalizedActivity() {
                     status.prepared -> R.string.ui_continue_installation
                     status.downloadedBytes > 0 -> R.string.manager_update_resume_install
                     else -> R.string.manager_update_download_install
-                })) } }, dismissButton = { TextButton(onClick = { review = false }) { Text(AppText.get(R.string.ui_cancel)) } })
+                })) } }, dismissButton = { TextButton(onClick = { review = false }) { Text(AppText.get(R.string.common_cancel)) } })
             information?.let { value -> AlertDialog(onDismissRequest = { information = null },
                 title = { Text(AppText.get(R.string.ui_check_for_updates)) }, text = { Text(value) },
                 confirmButton = { TextButton(onClick = { information = null }) { Text(AppText.get(R.string.ui_ok)) } }) }
@@ -121,7 +121,7 @@ class ManagerUpdateActivity : LocalizedActivity() {
                     clear = false; pendingInstallId = null
                     runOperation(AppText.get(R.string.ui_clear_apk_downloads)) { repository.clearDownload(); status = repository.cached() }
                 }) { Text(AppText.get(R.string.ui_clear)) } },
-                dismissButton = { TextButton(onClick = { clear = false }) { Text(AppText.get(R.string.ui_cancel)) } })
+                dismissButton = { TextButton(onClick = { clear = false }) { Text(AppText.get(R.string.common_cancel)) } })
             if (permission) AlertDialog(onDismissRequest = { permission = false; pendingInstallId = null },
                 title = { Text(AppText.get(R.string.ui_allow_update_installation)) },
                 text = { Text(AppText.get(R.string.manager_update_permission_notice)) },
@@ -133,7 +133,7 @@ class ManagerUpdateActivity : LocalizedActivity() {
                             progress(AppText.get(R.string.ui_unable_to_open_installation_permissions_allow_unknown_app_installation))
                         }
                 }) { Text(AppText.get(R.string.ui_open_settings)) } },
-                dismissButton = { TextButton(onClick = { permission = false; pendingInstallId = null }) { Text(AppText.get(R.string.ui_cancel)) } })
+                dismissButton = { TextButton(onClick = { permission = false; pendingInstallId = null }) { Text(AppText.get(R.string.common_cancel)) } })
         } }
     }
 

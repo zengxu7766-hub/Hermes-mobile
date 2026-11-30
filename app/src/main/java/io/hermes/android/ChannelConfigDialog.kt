@@ -206,8 +206,8 @@ fun ChannelConfigDialog(
                     .wrapContentHeight()
                     .shadow(28.dp, RoundedCornerShape(22.dp), ambientColor = UiTokens.Semantic.DIALOG_SCRIM_ALT)
                     .clip(RoundedCornerShape(22.dp))
-                    .border(1.dp, UiTokens.Semantic.WHITE, RoundedCornerShape(22.dp))
-                    .background(Color.White)
+                    .border(1.dp, AppTheme.colors.surfaceElevated, RoundedCornerShape(22.dp))
+                    .background(AppTheme.colors.surfaceElevated)
                     .clickable(enabled = false, onClick = {})
                     .padding(horizontal = 20.dp, vertical = 20.dp),
             ) {
@@ -306,8 +306,8 @@ fun ChannelConfigDialog(
                             disabledContainerColor = UiTokens.Semantic.BLUE_DISABLED,
                         ),
                     ) {
-                        Text(AppText.get(if (saving) R.string.cfg_saving else R.string.cfg_save),
-                            color = Color.White, fontSize = 13.5.sp)
+                        Text(AppText.get(if (saving) R.string.common_saving else R.string.common_save),
+                            color = AppTheme.colors.onSurfaceElevated, fontSize = 13.5.sp)
                     }
                 }
             }

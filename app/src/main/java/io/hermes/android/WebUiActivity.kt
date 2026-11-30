@@ -119,7 +119,7 @@ class WebUiActivity : LocalizedActivity() {
         }
         icon(AppText.get(R.string.ui_back), R.drawable.ic_back) { onBackPressedDispatcher.onBackPressed() }
         val heading = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; gravity = android.view.Gravity.CENTER_VERTICAL }
-        heading.addView(TextView(this).apply { text = AppText.get(R.string.ui_webui_66d31, id.label); textSize = 16f; setTextColor(foreground); setTypeface(typeface, android.graphics.Typeface.BOLD) })
+        heading.addView(TextView(this).apply { text = AppText.get(R.string.ui_webui_with_value, id.label); textSize = 16f; setTextColor(foreground); setTypeface(typeface, android.graphics.Typeface.BOLD) })
         status = TextView(this).apply {
             text = endpoint.origin; textSize = 11f
             setTextColor(android.graphics.Color.parseColor(if (dark) "#A0A7B7" else "#7B8294"))
@@ -137,7 +137,7 @@ class WebUiActivity : LocalizedActivity() {
                     if (!webUiNeedsRecovery(id, RuntimeStore.state.value, endpoint.origin, pageFailure.value, pendingAction.value)) menu.add(AppText.get(R.string.ui_save_page_image))
                 }
                 menu.add(AppText.get(R.string.ui_view_logs))
-                menu.add(AppText.get(R.string.ui_page_zoom_b29fc, browserScale.percent))
+                menu.add(AppText.get(R.string.ui_page_zoom_with_value, browserScale.percent))
                 setOnMenuItemClickListener { item ->
                     when (item.title.toString()) {
                         AppText.get(R.string.ui_open_in_browser) -> openExternal(endpoint.origin)

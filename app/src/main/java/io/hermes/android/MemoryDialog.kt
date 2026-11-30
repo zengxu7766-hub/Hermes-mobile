@@ -119,8 +119,8 @@ private data class MemoryDocState(
                     .fillMaxHeight(0.9f)
                     .shadow(28.dp, RoundedCornerShape(22.dp), ambientColor = UiTokens.Semantic.DIALOG_SCRIM_ALT)
                     .clip(RoundedCornerShape(22.dp))
-                    .border(1.dp, Color.White, RoundedCornerShape(22.dp))
-                    .background(Color.White)
+                    .border(1.dp, AppTheme.colors.outlineOnSurface, RoundedCornerShape(22.dp))
+                    .background(AppTheme.colors.surfaceElevated)
                     .padding(horizontal = 20.dp, vertical = 20.dp)
             ) {
                 // 顶部图标 + 关闭
@@ -162,7 +162,7 @@ private data class MemoryDocState(
                                 val active = i == selected
                                 Row(
                                     Modifier.weight(1f).clip(RoundedCornerShape(9.dp))
-                                        .background(if (active) Color.White else Color.Transparent)
+                                        .background(if (active) AppTheme.colors.surfaceElevated else Color.Transparent)
                                         .shadow(if (active) 0.5.dp else 0.dp, RoundedCornerShape(9.dp),
                                             ambientColor = UiTokens.Semantic.SHADOW_CARD, spotColor = UiTokens.Semantic.SHADOW_CARD)
                                         .clickable { selected = i }
@@ -228,12 +228,12 @@ private data class MemoryDocState(
                             colors = ButtonDefaults.buttonColors(
                                 containerColor = UiTokens.Semantic.ACCENT,
                                 disabledContainerColor = UiTokens.Semantic.DISABLED_BG,
-                                contentColor = Color.White,
+                                contentColor = AppTheme.colors.onSurfaceElevated,
                                 disabledContentColor = UiTokens.Semantic.TEXT_DISABLED,
                             ),
                             modifier = Modifier.height(46.dp),
                         ) {
-                            Text(if (saving) AppText.get(R.string.memory_saving) else AppText.get(R.string.memory_save),
+                            Text(if (saving) AppText.get(R.string.common_saving) else AppText.get(R.string.common_save),
                                 fontSize = 14.sp)
                         }
                     }

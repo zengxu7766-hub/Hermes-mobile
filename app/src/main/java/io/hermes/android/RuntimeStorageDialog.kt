@@ -17,5 +17,5 @@ internal fun RuntimeStorageDialog(advice: RuntimeStorageAdvice, onContinue: () -
         title = { Text(AppText.get(R.string.runtime_storage_warning_title)) },
         text = { Text(advice.message, Modifier.heightIn(max = 420.dp).verticalScroll(rememberScrollState())) },
         confirmButton = { TextButton(onClick = onContinue) { Text(AppText.get(R.string.runtime_storage_continue)) } },
-        dismissButton = { TextButton(onClick = onDismiss) { Text(AppText.get(R.string.ui_cancel)) } })
+        dismissButton = { TextButton(onClick = onDismiss) { Text(AppText.get(R.string.common_cancel)) } })
 }

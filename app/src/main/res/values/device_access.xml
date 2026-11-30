@@ -21,4 +21,6 @@
     <string name="device_accessibility_description">仅在你开启 Android 设备访问并允许对应能力时，供本 App 的终端工具读取当前界面、点击及向当前输入框输入文字。不自动执行任务，不处理密码框，不在锁屏时操作。</string>
     <string name="device_access_confirm">开启后，本 App 内的终端、扩展和代理工具可读取设备与 App 状态。读屏、点击和输入需要分别打开下方开关。
 仅连接本 App 的私有本地套接字，不开放局域网端口。可随时在本页或通知栏关闭；App 进程重启后需重新开启。</string>
+    <string name="debug_battery_title">息屏省电白名单</string>
+    <string name="debug_battery_detail">仅针对本应用，放宽休眠限制，但无法杜绝厂商清理。</string>
 </resources>

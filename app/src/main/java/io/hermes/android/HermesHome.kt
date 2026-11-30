@@ -109,7 +109,7 @@ import io.hermes.android.runtime.*
         val layers = listOf(
             Triple(0.76f, wave.copy(alpha = 0.55f), 0f),
             Triple(0.82f, UiTokens.Semantic.HOME_WAVE_LIGHT, 26f),
-            Triple(0.88f, UiTokens.Semantic.WHITE, 0f),
+            Triple(0.88f, AppTheme.colors.surfaceElevated, 0f),
         )
         layers.forEach { (topF, color, lift) ->
             val top = h * topF + lift
@@ -138,7 +138,7 @@ import io.hermes.android.runtime.*
             listOf(UiTokens.Semantic.HOME_PRIMARY_FROM, UiTokens.Semantic.HOME_PRIMARY_TO))
             else Brush.verticalGradient(listOf(UiTokens.Semantic.HOME_BTN_DISABLED, UiTokens.Semantic.HOME_BTN_DISABLED)))
         .clickable(enabled = enabled, onClick = onClick), contentAlignment = Alignment.Center) {
-        Text(label, style = MaterialTheme.typography.labelLarge, color = if (enabled) UiTokens.Semantic.WHITE else UiTokens.Semantic.HOME_BTN_DISABLED_FG)
+        Text(label, style = MaterialTheme.typography.labelLarge, color = if (enabled) AppTheme.colors.surfaceElevated else UiTokens.Semantic.HOME_BTN_DISABLED_FG)
     }
 }
 

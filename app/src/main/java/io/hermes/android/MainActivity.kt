@@ -498,22 +498,22 @@ class MainActivity : LocalizedActivity() {
             val targeted = operation == "repair-environment"
             val reverting = operation == "rollback-runtime"
             val repairing = operation == "repair-runtime"
-            AlertDialog(onDismissRequest = { confirmRuntime = null }, title = { Text(if (targeted) AppText.get(R.string.repair_auto_title) else if (repairing) AppText.get(R.string.ui_redeploy_runtime_resources) else if (reverting) AppText.get(R.string.ui_roll_back_the_entire_runtime_6833c) else AppText.get(R.string.ui_upgrade_the_bundled_runtime)) },
+            AlertDialog(onDismissRequest = { confirmRuntime = null }, title = { Text(if (targeted) AppText.get(R.string.repair_auto_title) else if (repairing) AppText.get(R.string.ui_redeploy_runtime_resources) else if (reverting) AppText.get(R.string.ui_rollback_entire_runtime_confirm) else AppText.get(R.string.ui_upgrade_the_bundled_runtime)) },
                 text = { Text(if (targeted) AppText.get(R.string.repair_confirmation) else if (repairing) AppText.get(R.string.ui_prepare_the_runtime_bundled_with_this_apk_stop_both)
                     else if (reverting) AppText.get(R.string.ui_back_up_current_data_then_restore_the_previous_runtime)
                     else AppText.get(R.string.ui_verify_and_prepare_the_full_bundled_runtime_stop_both),
                     Modifier.heightIn(max = 420.dp).verticalScroll(rememberScrollState())) },
                 confirmButton = { TextButton(enabled = !state.busy, onClick = { confirmRuntime = null; command(operation) }) { Text(if (targeted) AppText.get(R.string.repair_start) else if (repairing) AppText.get(R.string.ui_back_up_and_repair) else if (reverting) AppText.get(R.string.ui_back_up_and_roll_back) else AppText.get(R.string.ui_back_up_and_upgrade)) } },
-                dismissButton = { TextButton(onClick = { confirmRuntime = null }) { Text(AppText.get(R.string.ui_cancel)) } })
+                dismissButton = { TextButton(onClick = { confirmRuntime = null }) { Text(AppText.get(R.string.common_cancel)) } })
         }
         confirmLan?.let { (id, enabled) ->
             AlertDialog(onDismissRequest = { confirmLan = null }, title = { Text(AppText.get(R.string.ui_lan_access_for, if (enabled) AppText.get(R.string.ui_enable) else AppText.get(R.string.ui_close), id.label)) },
                 text = { Text(if (enabled) AppText.get(R.string.ui_allow_other_devices_to_access_this_dashboard_through_the)
                     else AppText.get(R.string.ui_restrict_this_dashboard_to_the_phone_the_service_will)) },
                 confirmButton = { TextButton(onClick = { confirmLan = null; command(if (enabled) "enable-lan" else "disable-lan", id) }) { Text(if (enabled) AppText.get(R.string.ui_enable_and_apply) else AppText.get(R.string.ui_disable_and_apply)) } },
-                dismissButton = { TextButton(onClick = { confirmLan = null }) { Text(AppText.get(R.string.ui_cancel)) } })
+                dismissButton = { TextButton(onClick = { confirmLan = null }) { Text(AppText.get(R.string.common_cancel)) } })
         }
-        if (confirmDiagnostics) AlertDialog(onDismissRequest = { confirmDiagnostics = false }, title = { Text(AppText.get(R.string.ui_export_diagnostics_2f10a)) },
+        if (confirmDiagnostics) AlertDialog(onDismissRequest = { confirmDiagnostics = false }, title = { Text(AppText.get(R.string.ui_export_diagnostics_confirm)) },
             text = { Text(AppText.get(R.string.ui_includes_the_device_model_versions_runtime_status_and_redacted)) },
             confirmButton = { TextButton(enabled = !state.busy, onClick = { confirmDiagnostics = false; command("share-diagnostics") }) { Text(AppText.get(R.string.export_share)) } },
             dismissButton = { TextButton(enabled = !state.busy, onClick = { confirmDiagnostics = false; exportDiagnostics.launch("hermes-diagnostics-${System.currentTimeMillis()}.zip") }) { Text(AppText.get(R.string.export_save)) } })
@@ -531,14 +531,14 @@ class MainActivity : LocalizedActivity() {
         if (clearAllLogs) AlertDialog(onDismissRequest = { clearAllLogs = false }, title = { Text(AppText.get(R.string.logs_clear_all)) },
             text = { Text(AppText.get(R.string.logs_clear_all_confirm)) },
             confirmButton = { TextButton(onClick = { clearAllLogs = false; command("clear-all-logs") }) { Text(AppText.get(R.string.logs_clear)) } },
-            dismissButton = { TextButton(onClick = { clearAllLogs = false }) { Text(AppText.get(R.string.action_cancel)) } })
+            dismissButton = { TextButton(onClick = { clearAllLogs = false }) { Text(AppText.get(R.string.common_cancel)) } })
         if (confirmPortableImport) state.portableImport?.let { backup ->
             val date = java.text.DateFormat.getDateTimeInstance(java.text.DateFormat.DEFAULT, java.text.DateFormat.DEFAULT, AppText.locale).format(java.util.Date(backup.createdAt))
             AlertDialog(onDismissRequest = { confirmPortableImport = false }, title = { Text(AppText.get(R.string.ui_restore_this_portable_backup)) },
                 text = { Text(AppText.get(R.string.backup_restore_summary, date, portableScopeLabel(backup.scopes), AppText.get(R.string.backup_cross_version_hint)),
                     Modifier.heightIn(max = 420.dp).verticalScroll(rememberScrollState())) },
                 confirmButton = { TextButton(onClick = { confirmPortableImport = false; command("apply-backup") }) { Text(AppText.get(R.string.ui_back_up_and_import)) } },
-                dismissButton = { TextButton(onClick = { confirmPortableImport = false }) { Text(AppText.get(R.string.ui_cancel)) } })
+                dismissButton = { TextButton(onClick = { confirmPortableImport = false }) { Text(AppText.get(R.string.common_cancel)) } })
         }
         backupMessage?.let { msg -> AlertDialog(onDismissRequest = { backupMessage = null }, title = { Text(AppText.get(R.string.ui_local_backups)) },
             text = { Text(msg) }, confirmButton = { TextButton(onClick = { backupMessage = null }) { Text(AppText.get(R.string.ui_ok)) } }) }
@@ -572,7 +572,7 @@ class MainActivity : LocalizedActivity() {
                         backupMessage = if (ok) AppText.get(R.string.backup_import_complete) else out.takeLast(300)
                     }
                 }) { Text(AppText.get(R.string.ui_back_up_and_import)) } },
-                dismissButton = { TextButton(onClick = { restoreBackup = null }) { Text(AppText.get(R.string.ui_cancel)) } })
+                dismissButton = { TextButton(onClick = { restoreBackup = null }) { Text(AppText.get(R.string.common_cancel)) } })
         }
         deleteBackup?.let { backup ->
             AlertDialog(onDismissRequest = { deleteBackup = null }, title = { Text(AppText.get(R.string.ui_delete_this_local_backup)) },
@@ -586,7 +586,7 @@ class MainActivity : LocalizedActivity() {
                         backupBusy = false
                     }
                 }) { Text(AppText.get(R.string.ui_delete)) } },
-                dismissButton = { TextButton(onClick = { deleteBackup = null }) { Text(AppText.get(R.string.ui_cancel)) } })
+                dismissButton = { TextButton(onClick = { deleteBackup = null }) { Text(AppText.get(R.string.common_cancel)) } })
         }
         val updateLabel = "Hermes"
         val onlineVersion = state.latestUpdate
@@ -654,7 +654,7 @@ class MainActivity : LocalizedActivity() {
         if (confirmRollback) AlertDialog(onDismissRequest = { confirmRollback = false }, title = { Text(AppText.get(R.string.ui_roll_back_and_its_data, updateLabel)) },
             text = { Text(AppText.get(R.string.ui_back_up_current_data_then_restore_the_program_and)) },
             confirmButton = { TextButton(onClick = { confirmRollback = false; command("rollback") }) { Text(AppText.get(R.string.ui_back_up_and_roll_back_65fe8)) } },
-            dismissButton = { TextButton(onClick = { confirmRollback = false }) { Text(AppText.get(R.string.ui_cancel)) } })
+            dismissButton = { TextButton(onClick = { confirmRollback = false }) { Text(AppText.get(R.string.common_cancel)) } })
     }
 
     @Composable private fun CredentialControls(id: ServiceId) {
@@ -697,7 +697,7 @@ class MainActivity : LocalizedActivity() {
                     contentDescription = "${if (revealed == null) AppText.get(R.string.ui_show) else AppText.get(R.string.ui_hide)} $label")
             }
         }
-        ManagerActionButton(AppText.get(R.string.ui_copy_f4880, label), { readCredential { copy(label, it, sensitive = true) } }, tone = ActionTone.NEUTRAL, enabled = !loading && !manager.busy)
+        ManagerActionButton(AppText.get(R.string.ui_copy_with_value, label), { readCredential { copy(label, it, sensitive = true) } }, tone = ActionTone.NEUTRAL, enabled = !loading && !manager.busy)
         ManagerActionButton(AppText.get(R.string.credentials_reset_password), {
             request++; revealed = null; confirmReset = true
         }, tone = ActionTone.NEUTRAL, enabled = manager.componentsReady && !manager.busy && !loading)
@@ -708,7 +708,7 @@ class MainActivity : LocalizedActivity() {
                 confirmReset = false; request++; revealed = null
                 RuntimeService.command(this@MainActivity, "reset-webui-password", id)
             }) { Text(AppText.get(R.string.credentials_reset_confirm)) } },
-            dismissButton = { TextButton(onClick = { confirmReset = false }) { Text(AppText.get(R.string.ui_cancel)) } })
+            dismissButton = { TextButton(onClick = { confirmReset = false }) { Text(AppText.get(R.string.common_cancel)) } })
     }
 
     private fun copy(label: String, value: String, sensitive: Boolean = false) {

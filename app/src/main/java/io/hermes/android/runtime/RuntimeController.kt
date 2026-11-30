@@ -64,7 +64,7 @@ data class ManagerState(
 }
 
 enum class LogCategory(private val labelResource: Int) {
-    MANAGER(R.string.ui_manager_7ad33), RUNTIME(R.string.ui_runtime), HERMES(R.string.component_hermes), CPOLAR(R.string.cpolar_name)
+    MANAGER(R.string.ui_manager_plain), RUNTIME(R.string.ui_runtime), HERMES(R.string.component_hermes), CPOLAR(R.string.cpolar_name)
 ;
     val label: String get() = AppText.get(labelResource)
 }
@@ -319,7 +319,7 @@ class RuntimeController(private val context: Context, private val scope: Corouti
             problem = if (readOnlyCheck) diagnosticSnapshot.currentProblem() else null, notice = null) }
         if (action.startsWith("ssh-")) SshStore.state.update { it.copy(busy = true, error = null) }
         if (action.startsWith("cpolar-")) CpolarStore.state.update { it.copy(busy = true, error = null) }
-        event(AppText.get(R.string.ui_start_1ae95, action, id?.label.orEmpty()))
+        event(AppText.get(R.string.ui_start_two_values, action, id?.label.orEmpty()))
         try {
             if (action == "check-environment") {
                 updateState { it.copy(phase = AppText.get(R.string.ui_checking_runtime_resources_and_webui_configuration)) }
@@ -452,7 +452,7 @@ class RuntimeController(private val context: Context, private val scope: Corouti
                     if (action == "restart") ids.reversed().forEach { supervisors.getValue(it).stop() }
                     for (serviceId in ids) {
                         checkLocalized(preferences.edit().putBoolean("desired_${serviceId.name}", true).commit()) { AppText.get(R.string.ui_unable_to_save_runtime_preferences_check_storage_space) }
-                        updateState { it.copy(phase = AppText.get(R.string.ui_starting_d784e, serviceId.label)) }
+                        updateState { it.copy(phase = AppText.get(R.string.ui_starting_with_value, serviceId.label)) }
                         supervisors.getValue(serviceId).start()
                         // Keep the operation active until each requested local interface is ready.
                         if (activeConnections[serviceId]?.let { it.enabled && it.endpoint != null } == true) waitForInterface(serviceId)
@@ -483,8 +483,8 @@ class RuntimeController(private val context: Context, private val scope: Corouti
                         waitForInterface(serviceId)
                     }
                     updateState { it.copy(notice = AppText.get(R.string.ui_formatted_text, serviceId.label) +
-                        (if (action == "enable-lan") AppText.get(R.string.ui_lan_access_enabled_bc976) else AppText.get(R.string.ui_access_restricted_to_this_device)) +
-                        if (wanted) AppText.get(R.string.ui_local_endpoint_checked_again) else AppText.get(R.string.ui_applies_when_the_service_starts_884b1)) }
+                        (if (action == "enable-lan") AppText.get(R.string.ui_lan_access_plain) else AppText.get(R.string.ui_access_restricted_to_this_device)) +
+                        if (wanted) AppText.get(R.string.ui_local_endpoint_checked_again) else AppText.get(R.string.ui_applies_when_service_starts)) }
                 }
                 "cpolar-lan-on", "cpolar-lan-off" -> {
                     val old = cpolarRepository.configuration().lanEnabled
@@ -607,7 +607,7 @@ class RuntimeController(private val context: Context, private val scope: Corouti
                 is org.json.JSONException -> AppText.get(R.string.ui_the_portable_backup_manifest_is_unrecognized_existing_data_was)
                 else -> failure.userFacingMessage() ?: AppText.get(R.string.ui_portable_backup_verification_or_restore_failed_existing_data_and)
             } else failure.userFacingMessage() ?: AppText.get(R.string.problem_unknown_failure)
-            event(AppText.get(R.string.ui_operation_failed_6846d, SecretRedactor.redact(message)))
+            event(AppText.get(R.string.ui_operation_failed_with_value, SecretRedactor.redact(message)))
             if (action.startsWith("ssh-")) SshStore.state.update { it.copy(error = message) }
             if (action.startsWith("cpolar-")) CpolarStore.state.update { it.copy(error = message) }
             if (action.startsWith("terminal-")) TerminalStore.state.update { it.copy(error = message) }
@@ -637,7 +637,7 @@ class RuntimeController(private val context: Context, private val scope: Corouti
                     RuntimeStore.refreshInstallation(context)
                 }
                 updateState { it.copy(executing = false, phase = if (readOnlyCheck) diagnosticSnapshot.phase else it.phase) }
-                event(AppText.get(R.string.ui_finished_072d2, action))
+                event(AppText.get(R.string.ui_finished_with_value, action))
             }
         }
     }

@@ -290,7 +290,7 @@ private fun FileEditorScreen(path: String, name: String, onClose: () -> Unit) {
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Box(
-                        Modifier.size(34.dp).clip(CircleShape).background(Color.White)
+                        Modifier.size(34.dp).clip(CircleShape).background(AppTheme.colors.surfaceElevated)
                             .clickable { requestClose() },
                         contentAlignment = Alignment.Center,
                     ) {
@@ -306,7 +306,7 @@ private fun FileEditorScreen(path: String, name: String, onClose: () -> Unit) {
                     }
                     Box(contentAlignment = Alignment.TopEnd) {
                         Box(
-                            Modifier.size(34.dp).clip(CircleShape).background(Color.White)
+                            Modifier.size(34.dp).clip(CircleShape).background(AppTheme.colors.surfaceElevated)
                                 .clickable { showMore = true },
                             contentAlignment = Alignment.Center,
                         ) {
@@ -374,7 +374,7 @@ private fun FileEditorScreen(path: String, name: String, onClose: () -> Unit) {
                 // ===== 底部操作栏 =====
                 Row(
                     Modifier.fillMaxWidth().padding(horizontal = 16.dp).height(56.dp)
-                        .clip(RoundedCornerShape(20.dp)).background(Color.White)
+                        .clip(RoundedCornerShape(20.dp)).background(AppTheme.colors.surfaceElevated)
                         .border(1.dp, UiTokens.Semantic.DIVIDER, RoundedCornerShape(20.dp))
                         .padding(horizontal = 12.dp),
                     verticalAlignment = Alignment.CenterVertically,
@@ -400,7 +400,7 @@ private fun FileEditorScreen(path: String, name: String, onClose: () -> Unit) {
                         onClick = { save() }, enabled = dirty && !saving,
                         modifier = Modifier.height(32.dp), shape = RoundedCornerShape(16.dp),
                         colors = ButtonDefaults.buttonColors(containerColor = primary),
-                    ) { Text(AppText.get(if (saving) R.string.filemgr_saving else R.string.filemgr_save), fontSize = 12.sp) }
+                    ) { Text(AppText.get(if (saving) R.string.common_saving else R.string.common_save), fontSize = 12.sp) }
                 }
 
                 Spacer(Modifier.height(30.dp)) // home indicator / 安全区
@@ -411,10 +411,10 @@ private fun FileEditorScreen(path: String, name: String, onClose: () -> Unit) {
         if (statusMessage.isNotEmpty()) {
             Text(statusMessage, color = UiTokens.Semantic.ERROR, fontSize = 12.sp,
                 modifier = Modifier.align(Alignment.TopCenter).padding(top = 60.dp)
-                    .background(Color.White, RoundedCornerShape(8.dp)).padding(8.dp))
+                    .background(AppTheme.colors.surfaceElevated, RoundedCornerShape(8.dp)).padding(8.dp))
         }
         toast?.let { t ->
-            Text(t, color = Color.White, fontSize = 13.sp,
+            Text(t, color = AppTheme.colors.onSurfaceElevated, fontSize = 13.sp,
                 modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 100.dp)
                     .background(UiTokens.Semantic.TOAST_BG, RoundedCornerShape(18.dp)).padding(horizontal = 16.dp, vertical = 8.dp))
         }
@@ -440,7 +440,7 @@ private fun FileEditorScreen(path: String, name: String, onClose: () -> Unit) {
                     showFind = false
                 }) { Text(AppText.get(R.string.filemgr_find_next)) }
             },
-            dismissButton = { TextButton(onClick = { showFind = false }) { Text(AppText.get(R.string.ui_cancel)) } },
+            dismissButton = { TextButton(onClick = { showFind = false }) { Text(AppText.get(R.string.common_cancel)) } },
         )
     }
 
@@ -457,7 +457,7 @@ private fun FileEditorScreen(path: String, name: String, onClose: () -> Unit) {
             },
             dismissButton = {
                 Row {
-                    TextButton(onClick = { showBackConfirm = false }) { Text(AppText.get(R.string.ui_cancel)) }
+                    TextButton(onClick = { showBackConfirm = false }) { Text(AppText.get(R.string.common_cancel)) }
                     TextButton(onClick = {
                         showBackConfirm = false
                         scope.launch {

@@ -29,7 +29,7 @@ ENFORCING = {"no_raw_color", "string_keys_parity", "no_chinese_in_values_en", "t
 
 # 永久/临时豁免（S0 结束前处理）：
 EXEMPT = {
-    "no_raw_color": {"TerminalPage.kt"},  # S2-R1 归并私有色后移除
+    "no_raw_color": {"TerminalPage.kt", "AppTheme.kt"},  # TerminalPage已归并;AppTheme是语义表登记点
     "string_keys_parity": {"component_hermes"},  # translatable=false，永久合理
     "no_chinese_in_values_en": {"language_subtitle"},  # S1-R5 修
     "terminal_theme_parity": set(),

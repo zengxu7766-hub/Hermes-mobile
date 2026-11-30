@@ -12,7 +12,7 @@ import io.hermes.android.runtime.*
 
 @Composable internal fun ProblemDetails(details: List<ProblemDetail>) {
     details.forEach { detail ->
-        Surface(color = UiTokens.Semantic.CARD_SURFACE, shape = MaterialTheme.shapes.small) {
+        Surface(color = AppTheme.colors.surfaceCard, shape = MaterialTheme.shapes.small) {
             Column(Modifier.fillMaxWidth().padding(10.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Text(detail.name, style = MaterialTheme.typography.labelMedium)
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {

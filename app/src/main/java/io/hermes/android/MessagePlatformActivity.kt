@@ -123,7 +123,7 @@ class MessagePlatformActivity : LocalizedActivity() {
             Column(Modifier.fillMaxSize().padding(insets).consumeWindowInsets(insets).navigationBarsPadding()
                 .padding(horizontal = 16.dp).verticalScroll(rememberScrollState()).padding(bottom = 16.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                Surface(shape = MaterialTheme.shapes.large, color = UiTokens.Semantic.CARD_SURFACE) {
+                Surface(shape = MaterialTheme.shapes.large, color = AppTheme.colors.surfaceCard) {
                     Row(Modifier.fillMaxWidth().padding(16.dp), verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                         PlatformIcon(platform)
@@ -217,7 +217,7 @@ class MessagePlatformActivity : LocalizedActivity() {
                 deleting = null
                 perform { requireNotNull(client).delete(platform, config); reload(); notice = AppText.get(R.string.platform_deleted) }
             }, enabled = !busy && !state.busy) { Text(AppText.get(R.string.platform_delete_confirm), color = MaterialTheme.colorScheme.error) } },
-            dismissButton = { TextButton(onClick = { deleting = null }) { Text(AppText.get(R.string.ui_cancel)) } }) }
+            dismissButton = { TextButton(onClick = { deleting = null }) { Text(AppText.get(R.string.common_cancel)) } }) }
         if (help) AlertDialog(onDismissRequest = { help = false }, title = { Text(platform.title) },
             text = { Text(AppText.get(if (platform == MessagePlatform.QQ) R.string.platform_qq_help else R.string.platform_wechat_help),
                 Modifier.heightIn(max = 400.dp).verticalScroll(rememberScrollState())) },
@@ -315,7 +315,7 @@ class MessagePlatformActivity : LocalizedActivity() {
     val credentialsReady = if (startScan && !manual) loginResult != null
         else if (platform == MessagePlatform.QQ) appid.isNotBlank() && secret.isNotBlank()
         else loginResult != null || config.optString("weixin_oc_token").isNotBlank()
-    Surface(shape = MaterialTheme.shapes.large, color = UiTokens.Semantic.CARD_SURFACE) {
+    Surface(shape = MaterialTheme.shapes.large, color = AppTheme.colors.surfaceCard) {
         Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Text(AppText.get(if (creating) R.string.platform_scan_bind else if (startScan) R.string.platform_rebind else R.string.platform_more_options),
                 style = MaterialTheme.typography.titleMedium)
@@ -376,7 +376,7 @@ class MessagePlatformActivity : LocalizedActivity() {
             }, modifier = Modifier.fillMaxWidth(), enabled = !busy && !pairing && qr == null && id.isNotBlank() && credentialsReady)
             if (allowCancel)
                 TextButton(onClick = onDismiss, enabled = !busy, modifier = Modifier.align(Alignment.CenterHorizontally)) {
-                    Text(AppText.get(R.string.ui_cancel))
+                    Text(AppText.get(R.string.common_cancel))
                 }
         }
     }

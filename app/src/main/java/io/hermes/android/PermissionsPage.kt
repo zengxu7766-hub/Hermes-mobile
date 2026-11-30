@@ -101,7 +101,7 @@ internal fun PermissionsPage(
         confirmButton = { TextButton(onClick = {
             deviceConfirm = false; DeviceBridgeService.setEnabled(context, true)
         }) { Text(AppText.get(R.string.ui_ok)) } },
-        dismissButton = { TextButton(onClick = { deviceConfirm = false }) { Text(AppText.get(R.string.ui_cancel)) } })
+        dismissButton = { TextButton(onClick = { deviceConfirm = false }) { Text(AppText.get(R.string.common_cancel)) } })
 }
 
 

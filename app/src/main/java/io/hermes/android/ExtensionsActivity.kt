@@ -60,7 +60,7 @@ class ExtensionsActivity : LocalizedActivity() {
         val cpolar by CpolarStore.state.collectAsStateWithLifecycle()
         var sshPage by rememberSaveable { mutableStateOf(SshPage.OVERVIEW) }
         val enabled = !manager.busy && !ssh.busy
-        val status = when { ssh.paused -> AppText.get(R.string.ui_paused_for_maintenance); ssh.running -> AppText.get(R.string.ui_running); !ssh.configuration.installed -> AppText.get(R.string.ui_not_installed); else -> AppText.get(R.string.ui_stopped) }
+        val status = when { ssh.paused -> AppText.get(R.string.ui_paused_for_maintenance); ssh.running -> AppText.get(R.string.ui_running); !ssh.configuration.installed -> AppText.get(R.string.ui_not_installed); else -> AppText.get(R.string.common_stopped) }
         fun back() { if (cpolarDetail) cpolarDetail = false else if (detail && sshPage != SshPage.OVERVIEW) sshPage = SshPage.OVERVIEW else if (detail) detail = false else finish() }
         BackHandler(detail || cpolarDetail) { back() }
         Scaffold(topBar = {
@@ -143,7 +143,7 @@ class ExtensionsActivity : LocalizedActivity() {
         if (confirmUninstall) AlertDialog(onDismissRequest = { confirmUninstall = false }, title = { Text(AppText.get(R.string.ui_uninstall_the_ssh_extension)) }, text = {
             Text(AppText.get(R.string.ui_ssh_will_stop_and_terminal_sessions_will_disconnect_the))
         }, confirmButton = { TextButton(onClick = { confirmUninstall = false; revealed = null; RuntimeService.command(this@ExtensionsActivity, "ssh-uninstall") }) { Text(AppText.get(R.string.ui_uninstall)) } },
-            dismissButton = { TextButton(onClick = { confirmUninstall = false }) { Text(AppText.get(R.string.ui_cancel)) } })
+            dismissButton = { TextButton(onClick = { confirmUninstall = false }) { Text(AppText.get(R.string.common_cancel)) } })
         if (showFingerprint) AlertDialog(onDismissRequest = { showFingerprint = false }, title = { Text(AppText.get(R.string.ui_ssh_host_fingerprint)) },
             text = { Text(state.fingerprint ?: AppText.get(R.string.ui_the_host_fingerprint_is_generated_when_ssh_starts_for)) },
             confirmButton = { TextButton(onClick = { showFingerprint = false }) { Text(AppText.get(R.string.ui_ok)) } })
@@ -240,7 +240,7 @@ class ExtensionsActivity : LocalizedActivity() {
                 Text(AppText.get(R.string.ui_use_12_128_characters_saving_disconnects_existing_ssh_sessions), style = MaterialTheme.typography.bodySmall)
             }
         }, confirmButton = { TextButton(onClick = { onSave(port.toInt(), lan, password.takeIf { it.isNotEmpty() }) }, enabled = valid) { Text(AppText.get(R.string.ui_save)) } },
-            dismissButton = { TextButton(onClick = onDismiss) { Text(AppText.get(R.string.ui_cancel)) } })
+            dismissButton = { TextButton(onClick = onDismiss) { Text(AppText.get(R.string.common_cancel)) } })
     }
 
     private fun copy(label: String, value: String, sensitive: Boolean = false) {

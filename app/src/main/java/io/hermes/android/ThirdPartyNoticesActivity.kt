@@ -95,7 +95,7 @@ class ThirdPartyNoticesActivity : LocalizedActivity() {
                 Text(AppText.get(R.string.ui_files, filtered.size), Modifier.padding(start = 4.dp), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 LazyColumn(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp), contentPadding = PaddingValues(bottom = 16.dp)) {
                     items(filtered, key = { it }) { name ->
-                        Surface(shape = MaterialTheme.shapes.medium, color = UiTokens.Semantic.CARD_SURFACE) {
+                        Surface(shape = MaterialTheme.shapes.medium, color = AppTheme.colors.surfaceCard) {
                             ManagerSettingsRow(name, R.drawable.ic_document, divider = false) { selected = name }
                         }
                     }
@@ -111,10 +111,10 @@ class ThirdPartyNoticesActivity : LocalizedActivity() {
                     val pages = maxOf(1, (content.length + PAGE_SIZE - 1) / PAGE_SIZE)
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                         TextButton(onClick = { page-- }, enabled = page > 0) { Text(AppText.get(R.string.ui_previous)) }
-                        Text(AppText.get(R.string.ui_page_a43ad, page + 1, pages), style = MaterialTheme.typography.bodySmall)
+                        Text(AppText.get(R.string.ui_page_index, page + 1, pages), style = MaterialTheme.typography.bodySmall)
                         TextButton(onClick = { page++ }, enabled = page + 1 < pages) { Text(AppText.get(R.string.ui_next)) }
                     }
-                    Surface(Modifier.weight(1f).padding(bottom = 12.dp), shape = MaterialTheme.shapes.medium, color = UiTokens.Semantic.CARD_SURFACE) {
+                    Surface(Modifier.weight(1f).padding(bottom = 12.dp), shape = MaterialTheme.shapes.medium, color = AppTheme.colors.surfaceCard) {
                         SelectionContainer(Modifier.fillMaxSize().verticalScroll(scroll).padding(14.dp)) {
                             Text(content.substring(page * PAGE_SIZE, minOf(content.length, (page + 1) * PAGE_SIZE)), style = MaterialTheme.typography.bodySmall)
                         }

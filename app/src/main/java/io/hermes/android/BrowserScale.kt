@@ -41,7 +41,7 @@ internal class BrowserScale(private val context: Context, private val key: Strin
             .setSingleChoiceItems(levels.map { "$it%" }.toTypedArray(), levels.indexOf(percent)) { dialog, index ->
                 preferences.edit().putInt(key, levels[index]).apply()
                 apply(view); onChanged(); dialog.dismiss()
-            }.setNegativeButton(AppText.get(R.string.ui_cancel), null).show()
+            }.setNegativeButton(AppText.get(R.string.common_cancel), null).show()
     }
 
     companion object { val levels = listOf(100, 75, 50, 25) }

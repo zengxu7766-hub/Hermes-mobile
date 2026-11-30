@@ -72,11 +72,11 @@ import kotlinx.coroutines.withContext
             Text(AppText.get(R.string.filemgr_title), Modifier.weight(1f),
                 color = titleColor, fontSize = 30.sp, fontWeight = FontWeight.Bold)
             Box(
-                Modifier.size(40.dp).clip(CircleShape).background(Color.White)
+                Modifier.size(40.dp).clip(CircleShape).background(AppTheme.colors.surfaceElevated)
                     .clickable(enabled = !loading) { attempt++ },
                 contentAlignment = Alignment.Center,
             ) {
-                Icon(painterResource(R.drawable.ic_restart), AppText.get(R.string.filemgr_refresh),
+                Icon(painterResource(R.drawable.ic_restart), AppText.get(R.string.common_refresh),
                     Modifier.size(20.dp), tint = primary)
             }
         }
@@ -88,7 +88,7 @@ import kotlinx.coroutines.withContext
             horizontalArrangement = Arrangement.spacedBy(10.dp),
         ) {
             Box(
-                Modifier.size(34.dp).clip(CircleShape).background(Color.White)
+                Modifier.size(34.dp).clip(CircleShape).background(AppTheme.colors.surfaceElevated)
                     .clickable { if (dir != "/") dir = dir.substringBeforeLast('/').ifEmpty { "/" } },
                 contentAlignment = Alignment.Center,
             ) {
@@ -122,7 +122,7 @@ import kotlinx.coroutines.withContext
                 Row(
                     Modifier.fillMaxWidth()
                         .clip(RoundedCornerShape(16.dp))
-                        .background(Color.White)
+                        .background(AppTheme.colors.surfaceElevated)
                         .combinedClickable(
                             onClick = {
                                 if (isDir) dir = e.path
@@ -187,7 +187,7 @@ import kotlinx.coroutines.withContext
                     }) { Text(AppText.get(R.string.ui_delete)) }
                 },
                 dismissButton = {
-                    TextButton(onClick = { confirmDelete = null }) { Text(AppText.get(R.string.ui_cancel)) }
+                    TextButton(onClick = { confirmDelete = null }) { Text(AppText.get(R.string.common_cancel)) }
                 },
             )
         }

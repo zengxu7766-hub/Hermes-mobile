@@ -82,7 +82,7 @@ internal enum class ManagerPage(private val labelResource: Int, val icon: Int, v
                         overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
-                Surface(shape = CircleShape, color = Color.White, shadowElevation = 3.dp, onClick = onOpenSettings) {
+                Surface(shape = CircleShape, color = AppTheme.colors.surfaceElevated, shadowElevation = 3.dp, onClick = onOpenSettings) {
                     Icon(painterResource(R.drawable.ic_settings), AppText.get(R.string.ui_settings),
                         Modifier.padding(12.dp).size(22.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
@@ -144,8 +144,8 @@ internal enum class ManagerPage(private val labelResource: Int, val icon: Int, v
 @Composable internal fun AppCard(modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
     val shape = RoundedCornerShape(16.dp)
     Surface(modifier.shadow(20.dp, shape, clip = false,
-        ambientColor = UiTokens.Semantic.HOME_CARD_SHADOW, spotColor = UiTokens.Semantic.HOME_CARD_SHADOW),
-        shape = shape, color = UiTokens.Semantic.HOME_CARD,
+        ambientColor = AppTheme.colors.shadowCard, spotColor = AppTheme.colors.shadowCard),
+        shape = shape, color = AppTheme.colors.surfaceCard,
         border = BorderStroke(1.dp, UiTokens.Semantic.HOME_CARD_BORDER),
         shadowElevation = 0.dp, tonalElevation = 0.dp) {
         Column(content = content)
@@ -190,8 +190,8 @@ internal enum class ManagerPage(private val labelResource: Int, val icon: Int, v
     val cardShape = RoundedCornerShape(16.dp)
     val cardModifier = Modifier.fillMaxWidth().clickable { details = true }
         .shadow(20.dp, cardShape, clip = false,
-            ambientColor = UiTokens.Semantic.HOME_CARD_SHADOW, spotColor = UiTokens.Semantic.HOME_CARD_SHADOW)
-    Surface(cardModifier, shape = cardShape, color = UiTokens.Semantic.HOME_CARD,
+            ambientColor = AppTheme.colors.shadowCard, spotColor = AppTheme.colors.shadowCard)
+    Surface(cardModifier, shape = cardShape, color = AppTheme.colors.surfaceCard,
         border = BorderStroke(1.dp, UiTokens.Semantic.HOME_CARD_BORDER)) {
         Column(Modifier.padding(if (compact) 12.dp else 16.dp), verticalArrangement = Arrangement.spacedBy(if (compact) 4.dp else 10.dp)) {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
