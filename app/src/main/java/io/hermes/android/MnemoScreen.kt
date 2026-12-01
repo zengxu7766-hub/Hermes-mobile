@@ -299,13 +299,7 @@ private fun parseFilterTokens(input: String): List<FilterChipItem> {
     Box(modifier.fillMaxSize().background(UiTokens.backgroundBrush())) {
         HomeWaveBackdrop()
         Column(Modifier.fillMaxSize().padding(horizontal = 16.dp, vertical = 12.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(AppText.get(R.string.mnemo_title), style = MaterialTheme.typography.headlineSmall,
-                    fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
-                TextButton(onClick = { onTaxonomyChange(true) }) { Text(AppText.get(R.string.mnemo_taxonomy_open)) }
-            }
-
-            Spacer(Modifier.height(10.dp))
+            Spacer(Modifier.height(4.dp))
             Row(verticalAlignment = Alignment.CenterVertically) {
                 OutlinedTextField(
                     value = query, onValueChange = { query = it },

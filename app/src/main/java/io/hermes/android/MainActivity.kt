@@ -394,7 +394,14 @@ class MainActivity : LocalizedActivity() {
                 title = if (logViewerVisible) AppText.get(R.string.ui_logs, logService.label) else selectedService?.let { "${it.label} · ${serviceRoute.title}" }
                     ?: settingsRoute.takeIf { page == ManagerPage.SETTINGS && it != SettingsRoute.ROOT }?.title,
                 onBack = if (showBackButton) ({ back() }) else null,
-                onOpenSettings = { page = ManagerPage.SETTINGS; settingsRoute = SettingsRoute.ROOT }) },
+                onOpenSettings = { page = ManagerPage.SETTINGS; settingsRoute = SettingsRoute.ROOT },
+                actions = {
+                    if (page == ManagerPage.MEMORY) {
+                        TextButton(onClick = { showTaxonomy = true }) {
+                            Text(AppText.get(R.string.mnemo_taxonomy_open))
+                        }
+                    }
+                }) },
             bottomBar = { if (!showTaxonomy) { if (selectedService != null) ServiceBottomBar(if (logViewerVisible) ServiceRoute.LOGS else serviceRoute) { route ->
                 if (route == ServiceRoute.LOGS) openLogs(LogCategory.valueOf(requireNotNull(selectedService).name))
                 else { logViewerVisible = false; logText = ""; serviceRoute = route }

@@ -69,7 +69,7 @@ internal enum class ManagerPage(private val labelResource: Int, val icon: Int, v
 }
 
 @Composable internal fun ManagerHeader(page: ManagerPage, state: ManagerState, title: String? = null, onBack: (() -> Unit)? = null,
-    onOpenSettings: () -> Unit = {}) {
+    onOpenSettings: () -> Unit = {}, actions: @Composable RowScope.() -> Unit = {}) {
     Column(Modifier.fillMaxWidth().statusBarsPadding().padding(horizontal = if (onBack == null) 20.dp else 8.dp, vertical = if (onBack == null) 12.dp else 8.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             if (onBack != null) IconButton(onClick = onBack) { Icon(painterResource(R.drawable.ic_back), AppText.get(R.string.ui_go_back), Modifier.size(20.dp)) }
@@ -88,7 +88,9 @@ internal enum class ManagerPage(private val labelResource: Int, val icon: Int, v
                 }
             } else {
                 Text(title ?: page.label, maxLines = 1, overflow = TextOverflow.Ellipsis,
-                    style = if (title == null) MaterialTheme.typography.headlineSmall else MaterialTheme.typography.titleLarge)
+                    style = if (title == null) MaterialTheme.typography.headlineSmall else MaterialTheme.typography.titleLarge,
+                    modifier = Modifier.weight(1f))
+                Row(content = actions)
             }
         }
         if (state.busy) {
