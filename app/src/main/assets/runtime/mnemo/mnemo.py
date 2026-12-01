@@ -1127,13 +1127,15 @@ def cmd_update(args):
         merged["archived"] = raw["archived"]
     # 4.1：--when 修正不触发重算/注册/护栏/别名（normalize 对已有 when 不动，保持）
     items[idx] = normalize(merged, for_update=True)
-    atomic_write_all(items)
-    print("updated " + args.id)
+    # C1：软校验（含别名归一）必须在落盘前完成，与 add 的「先校验后落盘」对齐；
+    # 否则 warn_taxonomy 只改内存副本、不回写，库内残留别名脏值。
     # 4.1：--when / archived 修正不触发注册/同义/护栏/别名重算；
     # 业务字段（tags/people/event/quotes/source）变化时才跑词表软校验。
     business_touched = any(k in raw for k in ("tags", "people", "event", "quotes", "source"))
     if business_touched:
         warn_taxonomy(items[idx])
+    atomic_write_all(items)
+    print("updated " + args.id)
     try:
         ensure_index([items[idx]])
     except Exception:

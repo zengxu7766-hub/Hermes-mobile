@@ -93,4 +93,6 @@
     <string name="mnemo_taxonomy_manage_hint">词库管理：增删分类/人物与别名，停用只从词表移除，不影响已记录事件</string>
     <string name="mnemo_taxonomy_reset">重置为默认</string>
     <string name="mnemo_taxonomy_done">完成</string>
+    <string name="mnemo_advanced_settings">高级设置</string>
+    <string name="mnemo_semantic_coord_hint">语义模式下坐标只做文本相似度，无法精确过滤；要按维度精确筛选请关闭「语义搜索」切回关键词引擎</string>
 </resources>

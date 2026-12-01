@@ -93,4 +93,6 @@
     <string name="mnemo_taxonomy_manage_hint">Manage cats/people and aliases; disabling only removes from the vocabulary, recorded events are untouched</string>
     <string name="mnemo_taxonomy_reset">Reset to default</string>
     <string name="mnemo_taxonomy_done">Done</string>
+    <string name="mnemo_advanced_settings">Advanced settings</string>
+    <string name="mnemo_semantic_coord_hint">In semantic mode coordinates only measure text similarity and cannot filter precisely; turn off Semantic search for exact dimension filtering</string>
 </resources>

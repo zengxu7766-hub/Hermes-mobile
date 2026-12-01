@@ -64,7 +64,14 @@ object MnemoInstaller {
         checks.forEach { c ->
             when {
                 !c.file.isFile -> issues.add(HealthIssue(c.id, "${c.label} 缺失", Severity.MISSING, true))
-                !c.file.readBytes().contentEquals(c.bytes) -> issues.add(HealthIssue(c.id, "${c.label} 内容异常", Severity.DAMAGED, true))
+                !c.file.readBytes().contentEquals(c.bytes) -> {
+                    // U3：SKILL.md 由编策器(curator)异步改写，检查可能撞上写入窗口读到半成品；
+                    // 文件 mtime 距今 <5s 时视为写入中，跳过本轮不报异常（下轮复查自愈）。
+                    val justWritten = c.id == "skill" &&
+                        c.file.lastModified() > 0 &&
+                        System.currentTimeMillis() - c.file.lastModified() < 5000
+                    if (!justWritten) issues.add(HealthIssue(c.id, "${c.label} 内容异常", Severity.DAMAGED, true))
+                }
             }
         }
         // 事件库：缺失可建空库；非空损坏只报警不可修

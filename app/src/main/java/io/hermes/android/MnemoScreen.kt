@@ -127,6 +127,7 @@ private fun parseFilterTokens(input: String): List<FilterChipItem> {
     var emptyKind by remember { mutableStateOf("idle") } // idle / filtered
     var timeChip by remember { mutableStateOf("") }        // today / week / month
     var showDimensionHelp by remember { mutableStateOf(false) }
+    var showAdvanced by remember { mutableStateOf(false) }   // 高级设置展开/收起
 
     suspend fun checkHealth() = withContext(Dispatchers.IO) { MnemoInstaller.health(context) }
 
@@ -150,7 +151,15 @@ private fun parseFilterTokens(input: String): List<FilterChipItem> {
     suspend fun load() {
         val list = withContext(Dispatchers.IO) {
             val q = query.trim()
-            val safe = q.replace("'", "'\\''")
+            // U1：含冒号的「维度:值」token 必须走 CLI 位置参数才有结构过滤（--q 只做关键词相似度）。
+            // 无引号语义：按空白拆 token，逐个单引号包裹防 shell 注入与 | 管道。
+            val tokens = q.split(Regex("\\s+")).filter { it.isNotBlank() }
+            val coordTokens = tokens.filter { it.contains(":") }
+            val kwTokens = tokens.filter { !it.contains(":") }
+            fun shq(t: String) = "'" + t.replace("'", "'\\''") + "'"
+            val posArgs = if (coordTokens.isNotEmpty()) coordTokens.joinToString(" ") { shq(it) } else ""
+            val kwText = kwTokens.joinToString(" ")
+            val safe = kwText.replace("'", "'\\''")
             val sem = if (semanticOn) " --semantic" else ""
             // Kotlin 侧算日期（避免 raw string 的 $ 模板插值坑），拼成 shell 字面量
             val today = java.time.LocalDate.now()
@@ -162,7 +171,7 @@ private fun parseFilterTokens(input: String): List<FilterChipItem> {
                 else -> ""
             }
             val errFile = "/tmp/mnemo-err-P2"
-            val cmd = "/usr/local/bin/mnemo search --q '$safe'$sem$timeArgs --k 200 2>$errFile"
+            val cmd = "/usr/local/bin/mnemo search $posArgs --q '$safe'$sem$timeArgs --k 200 2>$errFile"
             runCatching {
                 val proc = BootstrapRuntime(context).processBuilder("/bin/sh", "-c", cmd).start()
                 val out = proc.inputStream.bufferedReader().use { it.readText() }
@@ -172,7 +181,12 @@ private fun parseFilterTokens(input: String): List<FilterChipItem> {
                         .inputStream.bufferedReader().use { it.readText() }
                 }.getOrDefault("")
                 searchMode = if (errTxt.contains("mode: semantic")) "semantic" else "keyword"
-                notices = parseNotices(errTxt)
+                val parsedNotices = parseNotices(errTxt)
+                // 语义模式下坐标 token 只当文本相似度、无法精确过滤：提示切关键词引擎（追加，不被 CLI notice 覆盖）
+                notices = if (semanticOn && coordTokens.isNotEmpty()) {
+                    parsedNotices + MnemoNotice("SEMANTIC_COORD_HINT", "info",
+                        AppText.get(R.string.mnemo_semantic_coord_hint))
+                } else parsedNotices
                 emptyKind = if (errTxt.contains("EMPTY_FILTERED")) "filtered" else "idle"
                 val parsed = out.lineSequence().mapNotNull { line ->
                     if (line.isBlank()) null else runCatching { MnemoEntry.from(JSONObject(line), line) }.getOrNull()
@@ -192,7 +206,7 @@ private fun parseFilterTokens(input: String): List<FilterChipItem> {
         loading = false
     }
 
-    suspend fun checkSemantic() = withContext(Dispatchers.IO) {
+    suspend fun checkSemanticOnce(): Boolean = withContext(Dispatchers.IO) {
         runCatching {
             val p = BootstrapRuntime(context).processBuilder(
                 "/bin/sh", "-c",
@@ -201,6 +215,13 @@ private fun parseFilterTokens(input: String): List<FilterChipItem> {
             p.waitFor(20, TimeUnit.SECONDS)
             out.contains("\"semantic\": true") || out.contains("\"semantic\":true")
         }.getOrDefault(false)
+    }
+
+    // U2：页面返回/停留期间 guest 可能瞬时未就绪，失败静默重试一次再判未安装，避免状态标签闪错。
+    suspend fun checkSemantic(): Boolean {
+        if (checkSemanticOnce()) return true
+        delay(400)
+        return checkSemanticOnce()
     }
 
     val importLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
@@ -284,6 +305,64 @@ private fun parseFilterTokens(input: String): List<FilterChipItem> {
                 TextButton(onClick = { onTaxonomyChange(true) }) { Text(AppText.get(R.string.mnemo_taxonomy_open)) }
             }
 
+            Spacer(Modifier.height(10.dp))
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                OutlinedTextField(
+                    value = query, onValueChange = { query = it },
+                    label = { Text(AppText.get(R.string.mnemo_search_hint)) },
+                    singleLine = true, modifier = Modifier.weight(1f),
+                )
+                Spacer(Modifier.width(8.dp))
+                Button(onClick = { importLauncher.launch(arrayOf("application/zip")) }) {
+                    Text(AppText.get(R.string.mnemo_import))
+                }
+                Spacer(Modifier.width(6.dp))
+                Button(onClick = { exportLauncher.launch("mnemo-backup.zip") }) {
+                    Text(AppText.get(R.string.mnemo_export))
+                }
+            }
+            Spacer(Modifier.height(6.dp))
+            // P2：语法糖提示（`维度:值` / `|` OR），点开展开说明；维度值补全基于词表
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                FilterChip(
+                    selected = semanticOn,
+                    onClick = { semanticOn = !semanticOn },
+                    enabled = semanticAvailable,
+                    label = { Text(AppText.get(R.string.mnemo_semantic_search)) },
+                )
+                Spacer(Modifier.width(6.dp))
+                AssistChip(onClick = { showDimensionHelp = !showDimensionHelp },
+                    label = { Text(AppText.get(R.string.mnemo_syntax_hint)) })
+            }
+            if (showDimensionHelp) {
+                Text(AppText.get(R.string.mnemo_syntax_help), style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 4.dp))
+            }
+            // P2：时间快捷 chip（today/week/month），再点取消
+            Spacer(Modifier.height(6.dp))
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(AppText.get(R.string.mnemo_time_quick), style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Spacer(Modifier.width(6.dp))
+                listOf("today" to R.string.mnemo_time_today, "week" to R.string.mnemo_time_week,
+                    "month" to R.string.mnemo_time_month).forEach { (key, label) ->
+                    FilterChip(selected = timeChip == key, onClick = {
+                        timeChip = if (timeChip == key) "" else key
+                        if (dataLoaded) { loading = true; scope.launch { load() } }
+                    }, label = { Text(AppText.get(label)) })
+                    Spacer(Modifier.width(4.dp))
+                }
+            }
+            // 高级设置：语义检索安装/卸载 + 骨架检查，默认收起
+            Spacer(Modifier.height(6.dp))
+            Row(modifier = Modifier.fillMaxWidth().clickable { showAdvanced = !showAdvanced }
+                .padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                Text(AppText.get(R.string.mnemo_advanced_settings), style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+                Text(if (showAdvanced) "▴" else "▾", style = MaterialTheme.typography.titleMedium)
+            }
+            if (showAdvanced) {
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
             // 语义检索卡
             AppCard(Modifier.fillMaxWidth()) {
                 Column(Modifier.padding(14.dp)) {
@@ -327,7 +406,6 @@ private fun parseFilterTokens(input: String): List<FilterChipItem> {
                 }
             }
 
-            Spacer(Modifier.height(10.dp))
 
             // 健康检查卡（勾选式）
             AppCard(Modifier.fillMaxWidth()) {
@@ -392,52 +470,6 @@ private fun parseFilterTokens(input: String): List<FilterChipItem> {
                 }
             }
 
-            Spacer(Modifier.height(10.dp))
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                OutlinedTextField(
-                    value = query, onValueChange = { query = it },
-                    label = { Text(AppText.get(R.string.mnemo_search_hint)) },
-                    singleLine = true, modifier = Modifier.weight(1f),
-                )
-                Spacer(Modifier.width(8.dp))
-                Button(onClick = { importLauncher.launch(arrayOf("application/zip")) }) {
-                    Text(AppText.get(R.string.mnemo_import))
-                }
-                Spacer(Modifier.width(6.dp))
-                Button(onClick = { exportLauncher.launch("mnemo-backup.zip") }) {
-                    Text(AppText.get(R.string.mnemo_export))
-                }
-            }
-            Spacer(Modifier.height(6.dp))
-            // P2：语法糖提示（`维度:值` / `|` OR），点开展开说明；维度值补全基于词表
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                FilterChip(
-                    selected = semanticOn,
-                    onClick = { semanticOn = !semanticOn },
-                    enabled = semanticAvailable,
-                    label = { Text(AppText.get(R.string.mnemo_semantic_search)) },
-                )
-                Spacer(Modifier.width(6.dp))
-                AssistChip(onClick = { showDimensionHelp = !showDimensionHelp },
-                    label = { Text(AppText.get(R.string.mnemo_syntax_hint)) })
-            }
-            if (showDimensionHelp) {
-                Text(AppText.get(R.string.mnemo_syntax_help), style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 4.dp))
-            }
-            // P2：时间快捷 chip（today/week/month），再点取消
-            Spacer(Modifier.height(6.dp))
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(AppText.get(R.string.mnemo_time_quick), style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant)
-                Spacer(Modifier.width(6.dp))
-                listOf("today" to R.string.mnemo_time_today, "week" to R.string.mnemo_time_week,
-                    "month" to R.string.mnemo_time_month).forEach { (key, label) ->
-                    FilterChip(selected = timeChip == key, onClick = {
-                        timeChip = if (timeChip == key) "" else key
-                        if (dataLoaded) { loading = true; scope.launch { load() } }
-                    }, label = { Text(AppText.get(label)) })
-                    Spacer(Modifier.width(4.dp))
                 }
             }
             // P2：已选过滤 chips（从 query 解析 `维度:值`），点×移除后重新检索
@@ -862,6 +894,7 @@ private fun TaxonomyScreen(onDismiss: () -> Unit, onNotice: (String) -> Unit) {
 
                 Spacer(Modifier.height(12.dp))
                 AppCard(Modifier.fillMaxWidth()) {
+                  Column(Modifier.padding(horizontal = 10.dp, vertical = 10.dp)) {
                     Text(AppText.get(R.string.mnemo_taxonomy_cats), style = MaterialTheme.typography.labelLarge,
                         fontWeight = FontWeight.Bold)
                     if (cats.isEmpty()) Text(AppText.get(R.string.mnemo_taxonomy_empty),
@@ -872,20 +905,25 @@ private fun TaxonomyScreen(onDismiss: () -> Unit, onNotice: (String) -> Unit) {
                             Switch(checked = true, onCheckedChange = { if (!it) confirmDisable = c })
                         }
                     }
-                    OutlinedTextField(value = catInput, onValueChange = { catInput = it }, singleLine = true,
-                        label = { Text(AppText.get(R.string.mnemo_taxonomy_input_hint)) },
-                        modifier = Modifier.fillMaxWidth().padding(top = 6.dp))
-                    TextButton(onClick = {
-                        val v = catInput.trim()
-                        if (v.isNotBlank() && v !in cats) {
-                            val next = cats + v
-                            cats = next; catInput = ""
-                            tState = tState.copy(cats = next); scope.launch { onNotice(saveTaxonomy(next, people)) }
-                        }
-                    }) { Text(AppText.get(R.string.mnemo_taxonomy_add_cat)) }
+                    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 6.dp)) {
+                        OutlinedTextField(value = catInput, onValueChange = { catInput = it }, singleLine = true,
+                            label = { Text(AppText.get(R.string.mnemo_taxonomy_input_hint)) },
+                            modifier = Modifier.weight(1f))
+                        Spacer(Modifier.width(6.dp))
+                        TextButton(onClick = {
+                            val v = catInput.trim()
+                            if (v.isNotBlank() && v !in cats) {
+                                val next = cats + v
+                                cats = next; catInput = ""
+                                tState = tState.copy(cats = next); scope.launch { onNotice(saveTaxonomy(next, people)) }
+                            }
+                        }) { Text(AppText.get(R.string.mnemo_taxonomy_add_cat)) }
+                    }
+                  }
                 }
 
                 AppCard(Modifier.fillMaxWidth()) {
+                  Column(Modifier.padding(horizontal = 10.dp, vertical = 10.dp)) {
                     Text(AppText.get(R.string.mnemo_taxonomy_people), style = MaterialTheme.typography.labelLarge,
                         fontWeight = FontWeight.Bold)
                     if (people.isEmpty()) Text(AppText.get(R.string.mnemo_taxonomy_empty),
@@ -896,22 +934,27 @@ private fun TaxonomyScreen(onDismiss: () -> Unit, onNotice: (String) -> Unit) {
                             Switch(checked = true, onCheckedChange = { if (!it) confirmDisable = p })
                         }
                     }
-                    OutlinedTextField(value = peopleInput, onValueChange = { peopleInput = it }, singleLine = true,
-                        label = { Text(AppText.get(R.string.mnemo_taxonomy_input_hint)) },
-                        modifier = Modifier.fillMaxWidth().padding(top = 6.dp))
-                    TextButton(onClick = {
-                        val v = peopleInput.trim()
-                        if (v.isNotBlank() && v !in people) {
-                            val next = people + v
-                            people = next; peopleInput = ""
-                            tState = tState.copy(people = next); scope.launch { onNotice(saveTaxonomy(cats, next)) }
-                        }
-                    }) { Text(AppText.get(R.string.mnemo_taxonomy_add_person)) }
+                    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 6.dp)) {
+                        OutlinedTextField(value = peopleInput, onValueChange = { peopleInput = it }, singleLine = true,
+                            label = { Text(AppText.get(R.string.mnemo_taxonomy_input_hint)) },
+                            modifier = Modifier.weight(1f))
+                        Spacer(Modifier.width(6.dp))
+                        TextButton(onClick = {
+                            val v = peopleInput.trim()
+                            if (v.isNotBlank() && v !in people) {
+                                val next = people + v
+                                people = next; peopleInput = ""
+                                tState = tState.copy(people = next); scope.launch { onNotice(saveTaxonomy(cats, next)) }
+                            }
+                        }) { Text(AppText.get(R.string.mnemo_taxonomy_add_person)) }
+                    }
+                  }
                 }
 
                 Spacer(Modifier.height(12.dp))
                 // P3-1：别名分区（canonical -> alias 精确映射，只写词表不动历史事件）
                 AppCard(Modifier.fillMaxWidth()) {
+                  Column(Modifier.padding(horizontal = 10.dp, vertical = 10.dp)) {
                     Text(AppText.get(R.string.mnemo_taxonomy_aliases), style = MaterialTheme.typography.labelLarge,
                         fontWeight = FontWeight.Bold)
                     val amap = parseAliases(tState.aliasesBlock)
@@ -932,37 +975,43 @@ private fun TaxonomyScreen(onDismiss: () -> Unit, onNotice: (String) -> Unit) {
                         OutlinedTextField(value = aliasValue, onValueChange = { aliasValue = it }, singleLine = true,
                             label = { Text(AppText.get(R.string.mnemo_taxonomy_alias_value)) },
                             modifier = Modifier.weight(1f))
+                        Spacer(Modifier.width(6.dp))
+                        TextButton(onClick = {
+                            val c = aliasCanonical.trim()
+                            val a = aliasValue.trim()
+                            if (c.isNotBlank() && a.isNotBlank()) {
+                                val next = parseAliases(tState.aliasesBlock)
+                                val list = next.getOrPut(c) { mutableListOf() }
+                                if (a !in list) list.add(a)
+                                tState = tState.copy(aliasesBlock = writeAliasesBlock(next))
+                                aliasCanonical = ""; aliasValue = ""
+                                scope.launch { onNotice(saveTaxonomy(cats, people)) }
+                            }
+                        }) { Text(AppText.get(R.string.mnemo_taxonomy_alias_add)) }
                     }
-                    TextButton(onClick = {
-                        val c = aliasCanonical.trim()
-                        val a = aliasValue.trim()
-                        if (c.isNotBlank() && a.isNotBlank()) {
-                            val next = parseAliases(tState.aliasesBlock)
-                            val list = next.getOrPut(c) { mutableListOf() }
-                            if (a !in list) list.add(a)
-                            tState = tState.copy(aliasesBlock = writeAliasesBlock(next))
-                            aliasCanonical = ""; aliasValue = ""
-                            scope.launch { onNotice(saveTaxonomy(cats, people)) }
-                        }
-                    }) { Text(AppText.get(R.string.mnemo_taxonomy_alias_add)) }
+                  }
                 }
 
                 Spacer(Modifier.height(12.dp))
                 // P3-2：用量统计（只读扫描，标注未使用值）
                 AppCard(Modifier.fillMaxWidth()) {
+                  Column(Modifier.padding(horizontal = 10.dp, vertical = 10.dp)) {
                     Text(AppText.get(R.string.mnemo_taxonomy_usage), style = MaterialTheme.typography.labelLarge,
                         fontWeight = FontWeight.Bold)
                     if (usage.isEmpty()) {
                         Text(AppText.get(R.string.mnemo_taxonomy_usage_empty), style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant)
                     } else {
-                        usage.take(12).forEach { (k, n) ->
-                            Text("$k  ($n)", style = MaterialTheme.typography.bodySmall,
-                                color = if (k in cats || k.removePrefix("@") in people) MaterialTheme.colorScheme.onSurface
-                                        else MaterialTheme.colorScheme.onSurfaceVariant,
-                                modifier = Modifier.padding(vertical = 1.dp))
+                        FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp),
+                            verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                            usage.take(12).forEach { (k, n) ->
+                                Text("$k  ($n)", style = MaterialTheme.typography.bodySmall,
+                                    color = if (k in cats || k.removePrefix("@") in people) MaterialTheme.colorScheme.onSurface
+                                            else MaterialTheme.colorScheme.onSurfaceVariant)
+                            }
                         }
                     }
+                  }
                 }
 
                 Spacer(Modifier.height(12.dp))
