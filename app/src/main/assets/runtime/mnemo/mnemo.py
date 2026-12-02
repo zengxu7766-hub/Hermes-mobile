@@ -802,9 +802,9 @@ def cmd_lint(args):
         else:
             report("W", ln, item, "缺 id", "脚本补 id（不自动修）")
 
-        # 规则 8：when 缺失（W，不修）
+        # 规则 8：when 缺失（W，不修）——S5：推断/导入的 null-when 合法，不报
         when = item.get("when")
-        if not when:
+        if not when and not item.get("when_inferred"):
             report("W", ln, item, "when 为空", "mnemo update <id> 补 --when 或确认归档")
 
         tags = list(item.get("tags", []) or [])
@@ -906,8 +906,14 @@ def cmd_lint(args):
             for j in range(i + 1, len(group)):
                 a = str(group[i][1].get("event") or "")[:40]
                 b = str(group[j][1].get("event") or "")[:40]
+                # S4：极短正文（<20字）语义信息不足，跳过重复判定避免误报
+                if len(a) < 20 or len(b) < 20:
+                    continue
                 if a and b and (_is_similar(a, b) or a == b):
-                    report("W", group[j][0], group[j][1], "疑似重复（同日正文相近）", "人工核对是否重复记录")
+                    pa, pb = group[i][1], group[j][1]
+                    report("W", group[j][0], pb,
+                           "疑似与 {}(行{}) 重复".format(pa.get("id") or "?", group[i][0]),
+                           "人工核对是否重复记录")
 
     # --fix：仅安全项落盘（别名归一/首尾空格/大小写统一），按行号精确替换
     if args.fix and fixes:
@@ -942,31 +948,31 @@ def _lint_age_days(tval, today):
 
 
 def _recency_factor(item, today=None):
-    """语义排序时间权重（优化包一）：基于 when（缺失回落 created）算 age_days，五档系数。
-    ≤7天 1.00 / ≤30天 0.95 / ≤90天 0.85 / ≤365天 0.70 / 更早 0.60 / 无日期 0.60。
+    """语义排序时间权重：基于 when（缺失回落 created）算 age_days，五档系数。
+    ≤7天 1.00 / ≤30天 0.92 / ≤90天 0.80 / ≤365天 0.65 / 更早或无日期 0.55。
     """
     raw = item.get("when") or item.get("created")
     if not raw:
-        return 0.60
+        return 0.55
     day = str(raw)[:10]
     if today is None:
         today = datetime.now(timezone.utc).date()
     try:
         d = date.fromisoformat(day)
     except Exception:
-        return 0.60
+        return 0.55
     age = (today - d).days
     if age < 0:
         age = 0
     if age <= 7:
         return 1.00
     if age <= 30:
-        return 0.95
+        return 0.92
     if age <= 90:
-        return 0.85
+        return 0.80
     if age <= 365:
-        return 0.70
-    return 0.60
+        return 0.65
+    return 0.55
 
 
 def contract_sort(scored):
@@ -1291,17 +1297,18 @@ def cmd_search(args):
                 blob = json.dumps(it, ensure_ascii=False).lower()
                 kw_hits = sum(1 for n in needles if n.lower() in blob)
                 lexical = min(0.2, 0.1 * kw_hits)
-                score = max(0.0, min(1.0, sc)) + lexical
+                # S6：总分 clamp 到 [0,1]，与 --min 0.42 阈值口径一致
+                score = min(1.0, max(0.0, min(1.0, sc)) + lexical)
                 if it.get("archived"):
                     score *= 0.9
-                # 优化包一：语义排序时效权重只动 score、不动召回阈值(0.42)与 k 截断。
-                # r=0 时系数恒为 1.0 → 与现行为逐 id 完全一致（回归铁律）。
-                r = min(1.0, max(0.0, getattr(args, "recency", 0.25)))  # D4：clamp 到 0..1
-                if r:
-                    factor = _recency_factor(it)
-                    score *= (1.0 - r + r * factor)
+                # S1 两段式：召回集合由 raw 分（与 r 无关）过阈值决定；
+                # recency 系数只参与排序重排，绝不改变命中集合。
                 if score >= args.min:
-                    scored.append((score, it, hit))
+                    r = min(1.0, max(0.0, getattr(args, "recency", 0.45)))  # S2默认0.45 + clamp
+                    sort_score = score
+                    if r:
+                        sort_score = score * (1.0 - r + r * _recency_factor(it))
+                    scored.append((sort_score, it, hit))
             semantic_ok = bool(scored)
 
     if not semantic_ok:
@@ -1510,6 +1517,15 @@ def cmd_import(args):
         with open(TAXONOMY, "wb") as tf:
             tf.write(taxonomy_data)
     print("imported {} entries".format(len(parsed)))
+    # S3：import 后自动重建语义索引，避免"看起来正常、实际静默退关键词"
+    if env_ready():
+        ok = ensure_index(parsed)
+        ncov = len([1 for it in parsed if it["id"] in load_vectors()])
+        print("semantic index rebuilt: {}/{} (ok={})".format(ncov, len(parsed), ok))
+        if not ok:
+            print("提示：部分向量生成失败，请运行 mnemo embed 补全（检索将暂退关键词）")
+    else:
+        print("提示：语义环境未就绪，当前为关键词检索；如需语义请在 App 记忆页安装语义检索环境")
     flush_notices()
 
 
@@ -1548,8 +1564,8 @@ def build_parser():
     s.add_argument("--mode", choices=["semantic", "keyword"], default=None, help="显式检索通道")
     s.add_argument("--k", type=int, default=5)
     s.add_argument("--min", type=float, default=0.42)
-    s.add_argument("--recency", type=float, default=0.25,
-                   help="语义排序时间权重 0..1（默认0.25；0=关闭=纯相似度）")
+    s.add_argument("--recency", type=float, default=0.45,
+                   help="语义排序时间权重 0..1（默认0.45；0=关闭=纯相似度）")
     s.add_argument("--people", nargs="*", default=[])
     s.add_argument("--from", "--f", dest="f", default=None)
     s.add_argument("--to", "--t", dest="t", default=None)
