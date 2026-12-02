@@ -19,7 +19,7 @@ import tempfile
 import zipfile
 import argparse
 import subprocess
-from datetime import datetime, timezone
+from datetime import datetime, timezone, date
 import fcntl
 
 HOME = os.environ.get("HOME", "/root")
@@ -749,6 +749,226 @@ def _sort_time_value(it):
     return it.get("when") or it.get("created") or ""
 
 
+
+# ---------------- 优化包二：mnemo lint 体检（默认 dry-run，只报不动） ----------------
+
+def _lint_items():
+    """读原始行（带行号），不经过 normalize，避免掩盖 when 缺失/id 重复等脏项。"""
+    rows = []
+    if not os.path.isfile(EVENTS):
+        return rows
+    with open(EVENTS, "r", encoding="utf-8") as f:
+        for ln, line in enumerate(f, 1):
+            if not line.strip():
+                continue
+            try:
+                rows.append((ln, json.loads(line)))
+            except Exception:
+                rows.append((ln, None))   # 坏 JSON 行单独报
+    return rows
+
+
+def cmd_lint(args):
+    tax = load_taxonomy()
+    rows = _lint_items()
+    fixes = []          # (行号, 原字典, 新字典, 描述)
+    counts = {"W": 0, "E": 0}
+    dim_names = set(tax.dims.keys())
+    dim_values = set()
+    for vals in tax.dims.values():
+        dim_values.update(str(v) for v in vals)
+    all_canonical = set(dim_values) | set(tax.aliases.keys())
+    seen_ids = set()
+    today = datetime.now(timezone.utc).date()
+
+    def report(level, ln, item, desc, suggestion):
+        counts[level] = counts.get(level, 0) + 1
+        eid = (item.get("id") or "?") if isinstance(item, dict) else "?"
+        print("{} {} {}:{} {} -> {}".format(level, eid, "events.jsonl", ln, desc, suggestion))
+
+    for ln, item in rows:
+        if item is None:
+            report("E", ln, {}, "JSON 解析失败", "人工核查该行或删除")
+            continue
+        cur = dict(item)
+        changed = False
+
+        # 规则 7：id 重复（E，不修）
+        eid = item.get("id")
+        if eid:
+            if eid in seen_ids:
+                report("E", ln, item, "id 重复: " + str(eid), "人工合并/删除其中一条")
+            seen_ids.add(eid)
+        else:
+            report("W", ln, item, "缺 id", "脚本补 id（不自动修）")
+
+        # 规则 8：when 缺失（W，不修）
+        when = item.get("when")
+        if not when:
+            report("W", ln, item, "when 为空", "mnemo update <id> 补 --when 或确认归档")
+
+        tags = list(item.get("tags", []) or [])
+        new_tags = []
+        for tg in tags:
+            if not isinstance(tg, str):
+                new_tags.append(tg)
+                continue
+            # --fix 安全项：值首尾空格（strip）——D1：trim 发生变化就标记落盘
+            norm = tg.strip()
+            if norm != tg:
+                changed = True
+            if ":" in norm:
+                dim, _, val = norm.partition(":")
+                val = val.strip()
+                norm = dim + ":" + val
+                # 规则 1：维度未知（W，不修）
+                if dim != "cat" and dim not in dim_names:
+                    report("W", ln, item, "未知维度: " + dim, "确认是否写入 taxonomy.dims 或拼写错误")
+                # 规则 2/3：值未知 + --fix 别名归一/大小写统一
+                canon = tax.alias_of(val)
+                if canon == val:
+                    # 大小写统一：仅在大小写不同的唯一 canonical 命中时归一，避免误改
+                    ci_bucket = set(tax.cats) if dim == "cat" else (set(dim_values) | set(tax.aliases.keys()))
+                    hits = [c for c in ci_bucket if str(c).lower() == val.lower()]
+                    if len(hits) == 1 and str(hits[0]) != val:
+                        canon = str(hits[0])
+                if canon != val:
+                    if args.fix:
+                        norm = dim + ":" + canon
+                        changed = True
+                        new_tags.append(norm)   # 归一后的值必须保留，不能 continue 丢掉
+                        continue
+                    # 别名/大小写待归一：也只报（dry-run）
+                    report("W", ln, item, "别名/大小写待归一: {}:{} -> {}".format(dim, val, canon),
+                           "mnemo lint --fix 安全归一")
+                elif dim == "cat" and canon not in set(tax.cats):
+                    report("W", ln, item, "cat 不在六纲: " + canon, "确认分类拼写")
+                elif dim != "cat" and canon not in dim_values and canon not in all_canonical:
+                    suggestion = _lint_suggest(canon, dim_values | all_canonical)
+                    report("W", ln, item, "维度值不在词表: {}:{}".format(dim, canon),
+                           "确认写入 taxonomy.dims 或拼写" + suggestion)
+            elif norm != tg:
+                changed = True
+            new_tags.append(norm)
+        cur["tags"] = new_tags
+
+        # 规则 4：people 未知 + --fix 首尾空格/别名归一
+        ppl = list(item.get("people", []) or [])
+        new_ppl = []
+        for pp in ppl:
+            if not isinstance(pp, str):
+                new_ppl.append(pp)
+                continue
+            v = pp.strip()
+            if v != pp:
+                changed = True    # D1：people 首尾空格归一也须落盘
+            canon = tax.alias_of(v)
+            if canon == v:
+                hits = [c for c in set(tax.people) | set(tax.aliases.keys())
+                        if str(c).lower() == v.lower()]
+                if len(hits) == 1 and str(hits[0]) != v:
+                    canon = str(hits[0])
+            if canon != v:
+                if args.fix:
+                    v = canon
+                    changed = True
+                else:
+                    report("W", ln, item, "人物别名/大小写待归一: " + v + "->" + canon, "mnemo lint --fix 安全归一")
+            if canon not in set(tax.people) and canon not in set(tax.aliases.keys()):
+                report("W", ln, item, "人物不在词表: " + canon, "确认是否写入 taxonomy.people")
+            new_ppl.append(v)
+        cur["people"] = new_ppl
+
+        # 规则 5：疑似重复（同 when 且正文前 40 字符相近）——记录待办，跨行比对在下方
+        # 规则 6：悬挂待办（#待办 且未归档且事件距今>30天）
+        event = str(item.get("event") or "")
+        if "#待办" in json.dumps(cur, ensure_ascii=False) and not cur.get("archived"):
+            tval = when or item.get("created")
+            age = _lint_age_days(tval, today)
+            if age is not None and age > 30:
+                report("W", ln, item, "悬挂待办 >30 天（{} 天）".format(age), "落实后 update 销项或置 archived")
+
+        if changed:
+            fixes.append((ln, item, cur))
+
+    # 规则 5：疑似重复（同 when + 正文前 40 字符相近）——按 when 分组比对
+    by_when = {}
+    for ln, item in rows:
+        if not isinstance(item, dict):
+            continue
+        w = item.get("when") or item.get("created")
+        if not w:
+            continue
+        key = str(w)[:10]
+        by_when.setdefault(key, []).append((ln, item))
+    for key, group in by_when.items():
+        for i in range(len(group)):
+            for j in range(i + 1, len(group)):
+                a = str(group[i][1].get("event") or "")[:40]
+                b = str(group[j][1].get("event") or "")[:40]
+                if a and b and (_is_similar(a, b) or a == b):
+                    report("W", group[j][0], group[j][1], "疑似重复（同日正文相近）", "人工核对是否重复记录")
+
+    # --fix：仅安全项落盘（别名归一/首尾空格/大小写统一），按行号精确替换
+    if args.fix and fixes:
+        with open(EVENTS, "r", encoding="utf-8") as f:
+            lines = f.readlines()
+        for ln, old, new in fixes:
+            lines[ln - 1] = json.dumps(new, ensure_ascii=False, separators=(",", ":")) + "\n"
+            print("FIX {}:{} {} -> {}".format("events.jsonl", ln,
+                  json.dumps(old, ensure_ascii=False), json.dumps(new, ensure_ascii=False)))
+        with open(EVENTS, "w", encoding="utf-8") as f:
+            f.writelines(lines)
+
+    print("lint 汇总: W:{} / E:{} / 修复:{}".format(counts.get("W", 0), counts.get("E", 0), len(fixes)))
+
+
+def _lint_suggest(value, candidates):
+    """给 W_val_unknown 一个编辑距离≤1 的建议值（若有）。"""
+    for c in candidates:
+        if _is_similar(str(value), str(c)):
+            return "（是否想写 '{}'？）".format(c)
+    return ""
+
+
+def _lint_age_days(tval, today):
+    if not tval:
+        return None
+    try:
+        d = date.fromisoformat(str(tval)[:10])
+        return (today - d).days
+    except Exception:
+        return None
+
+
+def _recency_factor(item, today=None):
+    """语义排序时间权重（优化包一）：基于 when（缺失回落 created）算 age_days，五档系数。
+    ≤7天 1.00 / ≤30天 0.95 / ≤90天 0.85 / ≤365天 0.70 / 更早 0.60 / 无日期 0.60。
+    """
+    raw = item.get("when") or item.get("created")
+    if not raw:
+        return 0.60
+    day = str(raw)[:10]
+    if today is None:
+        today = datetime.now(timezone.utc).date()
+    try:
+        d = date.fromisoformat(day)
+    except Exception:
+        return 0.60
+    age = (today - d).days
+    if age < 0:
+        age = 0
+    if age <= 7:
+        return 1.00
+    if age <= 30:
+        return 0.95
+    if age <= 90:
+        return 0.85
+    if age <= 365:
+        return 0.70
+    return 0.60
+
+
 def contract_sort(scored):
     """4.10 锁定排序键：(round(score,4)↓, 坐标命中轴数↓, when↓(null用created), id↓)。
     稳定排序从次要键到主要键依次排（字符串无法取负，用 reverse 参数）。"""
@@ -1074,6 +1294,12 @@ def cmd_search(args):
                 score = max(0.0, min(1.0, sc)) + lexical
                 if it.get("archived"):
                     score *= 0.9
+                # 优化包一：语义排序时效权重只动 score、不动召回阈值(0.42)与 k 截断。
+                # r=0 时系数恒为 1.0 → 与现行为逐 id 完全一致（回归铁律）。
+                r = min(1.0, max(0.0, getattr(args, "recency", 0.25)))  # D4：clamp 到 0..1
+                if r:
+                    factor = _recency_factor(it)
+                    score *= (1.0 - r + r * factor)
                 if score >= args.min:
                     scored.append((score, it, hit))
             semantic_ok = bool(scored)
@@ -1322,6 +1548,8 @@ def build_parser():
     s.add_argument("--mode", choices=["semantic", "keyword"], default=None, help="显式检索通道")
     s.add_argument("--k", type=int, default=5)
     s.add_argument("--min", type=float, default=0.42)
+    s.add_argument("--recency", type=float, default=0.25,
+                   help="语义排序时间权重 0..1（默认0.25；0=关闭=纯相似度）")
     s.add_argument("--people", nargs="*", default=[])
     s.add_argument("--from", "--f", dest="f", default=None)
     s.add_argument("--to", "--t", dest="t", default=None)
@@ -1354,6 +1582,9 @@ def build_parser():
     sim.add_argument("--k", type=int, default=5)
 
     sub.add_parser("status", help="语义环境/索引健康自检")
+
+    lt = sub.add_parser("lint", help="体检：只报不动（--fix 仅修安全项）")
+    lt.add_argument("--fix", action="store_true", help="仅修别名归一/首尾空格/大小写，其余只报")
 
     ex = sub.add_parser("export", help="导出备份 zip")
     ex.add_argument("--out", default=None, help="指定输出 zip 路径（不指定则用默认下载目录）")
@@ -1388,6 +1619,7 @@ def main():
         "embed": cmd_embed,
         "similar": cmd_similar,
         "status": cmd_status,
+        "lint": cmd_lint,
         "export": cmd_export,
         "import": cmd_import,
         "gen-fixture": cmd_gen_fixture,

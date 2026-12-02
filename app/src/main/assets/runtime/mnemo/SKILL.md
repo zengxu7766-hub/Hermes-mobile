@@ -1,7 +1,7 @@
 ---
 name: mnemo
 description: "外接记忆 mnemo：记事件（mnemo add）、搜回忆（mnemo search）的轻量事件流水。"
-version: 3.3.1
+version: 3.4.0
 author: Hermes Agent
 license: MIT
 metadata:
@@ -13,7 +13,7 @@ metadata:
 
 轻量外接记忆工具：每条事件一行 JSON、追加写入、可检索（关键词默认，语义可选）。不常驻、不开端口、基础功能仅需标准库。
 
-本说明书对应 v3.2（五维检索）：纲（cats）+ 五维坐标（when/people/地点/项目线/场景），检索语法与词表 v3 均由 CLI 实现；环境细节保持抽象化（agent 只通过 `mnemo status` 感知语义环境）。
+本说明书对应 v3.4（五维检索 + 语义时间权重 + lint 体检）：纲（cats）+ 五维坐标（when/people/地点/项目线/场景），检索语法与词表 v3 均由 CLI 实现；环境细节保持抽象化（agent 只通过 `mnemo status` 感知语义环境）。
 
 ## 与其他记忆形式的分工
 
@@ -47,8 +47,9 @@ metadata:
 
 ```bash
 mnemo add < event.json              # 从 stdin 读一整条 JSON（id/created 由脚本生成）
-mnemo search [位置token...] [--q 关键词] [--semantic|--mode semantic|keyword] [--k 5] [--min 0.42] [--people 人物] [--from|--f 日期] [--to|--t 日期] [--cat 分类] [--tags 标签] [--dim 维度:值] [--max-scan 20000] [--include-archived]
+mnemo search [位置token...] [--q 关键词] [--semantic|--mode semantic|keyword] [--k 5] [--min 0.42] [--people 人物] [--from|--f 日期] [--to|--t 日期] [--cat 分类] [--tags 标签] [--dim 维度:值] [--max-scan 20000] [--include-archived] [--recency 0..1]
     # 位置token：维度:值，维内 OR 用 `值1|值2`，跨维 AND；CLI 无引号语义，`|` 一律 OR、`:` 只拆第一个
+    # --recency：语义排序时间权重，默认 0.25；0=关闭=纯相似度（回归口径）
 mnemo gen-fixture N            # 程序化构造规模集（验收用，兼容 --gen-fixture N 写法）
     # --alias-display 可选：输出按 alias 展示 canonical（默认关闭，保持数据原样）
 mnemo get <id>                      # 按 id 取一条
@@ -58,6 +59,7 @@ mnemo recent [N]                    # 最近 N 条
 mnemo embed [--rebuild]             # 补缺嵌入 / 全量重建索引
 mnemo similar <id> [--k 5]          # 以某条为种子找相近
 mnemo status                        # 模型/依赖/索引健康自检
+mnemo lint [--fix]                  # 体检：默认 dry-run 只报不动；--fix 仅修安全项
 mnemo export [--out 路径]            # 导出备份 zip（不指定则写默认下载目录）
 mnemo import < zip>                 # 从备份恢复（库非空默认拒绝，需 --force）
 ```
@@ -89,6 +91,13 @@ mnemo import < zip>                 # 从备份恢复（库非空默认拒绝，
 - 卸载会回收空间并退回关键词检索——具体释放多少、删哪些目录由 UI 决定，agent 不假设路径或体积。
 
 决策门：首次启用需联网；离线则按钮置灰，基础记录不受影响。
+
+### 语义排序时间权重（--recency）
+
+- `mnemo search --semantic --recency 0..1`：默认 0.25；0 = 关闭 = 纯相似度（top-k 逐 id 与旧版一致）
+- 只乘在语义排序分上，不动召回阈值 0.42、不动关键词模式、不动 k 截断
+- `score = cosine × (1 - r + r × recency_factor)`；时间基准 when，缺失回落 created
+- recency 分档：≤7天 ×1.00 / ≤30天 ×0.95 / ≤90天 ×0.85 / ≤365天 ×0.70 / 更早或无日期 ×0.60
 
 ### 索引与检索
 
@@ -127,6 +136,13 @@ dims:
 aliases:
   瑶瑶: [瑶]
 ```
+
+## lint 体检（默认 dry-run，只报不动）
+
+- `mnemo lint`：逐条打印 `{级别} {id} events.jsonl:{行号} {描述} -> 建议动作`，结尾汇总 `W:n / E:n`
+- `mnemo lint --fix`：仅修三类安全项并打印前后值——别名归一（按 taxonomy.aliases）、值首尾空格、大小写统一；其余规则只报不修
+- 8 条规则：W_dim_unknown（维度不在 dims）/ W_val_unknown（值不在词表无别名）/ W_cat_unknown（cat 不在六纲）/ W_people_unknown（人不在词表）/ W_dup_suspect（同日正文前 40 字符相近）/ W_stale_todo（`#待办` 未归档超 30 天）/ E_id_dup（同 id 多行）/ W_when_missing（when 为空）
+- 配合检索三件套翻欠账：`mnemo search --q "#待办" --mode keyword`；翻项目线：`mnemo search "项目线:X" --mode keyword`；翻时段：`--from/--to`
 
 ## 健康检查与修复边界
 
