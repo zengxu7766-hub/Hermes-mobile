@@ -3,6 +3,7 @@ package io.hermes.android.runtime
 import android.content.Context
 import io.hermes.android.AppText
 import io.hermes.android.R
+import io.hermes.android.core.ServiceId
 import kotlinx.coroutines.*
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.update
@@ -28,11 +29,13 @@ data class HermesGatewayState(
  * "停止"执行官方 `hermes gateway stop` 优雅关闭，再 destroy 本 App 拉起的进程兜底。
  * 进程由 App 前台服务持有，停止时只管理本 App 拉起的进程，不影响用户在终端手动启动的会话。
  *
- * dashboard（网页端 9119）不在此常驻——由 HermesWebActivity 打开网页时按需拉起。
+ * dashboard（网页端）不在此常驻——由 HermesWebActivity 打开网页时按需拉起。
+ * 端口统一取自 [ServiceId.HERMES.defaultPort]，与配置文件、安装器保持同一事实来源。
  */
 object HermesGateway {
     val state = MutableStateFlow(HermesGatewayState())
-    const val DASHBOARD_URL = "http://127.0.0.1:9119"
+    val DASHBOARD_PORT: Int = ServiceId.HERMES.defaultPort
+    val DASHBOARD_URL: String = "http://127.0.0.1:$DASHBOARD_PORT"
 
     private var gatewayProcess: Process? = null
     private var dashboardProcess: Process? = null
@@ -109,7 +112,8 @@ object HermesGateway {
                 }
                 if (gatewayProcess === owned) state.update { it.copy(active = false) }
             }
-            // 启动按钮同时拉起 dashboard（网页端 9119），异步避免阻塞。
+            // 启动按钮同时拉起 dashboard（网页端），异步避免阻塞。
+            // 统一端口后由 ensureDashboard 的 dashboardRunning() 探测兜底，不会重复起实例。
             scope.launch(Dispatchers.IO) {
                 runCatching { ensureDashboard(context) }
                     .onFailure { e -> RuntimeStore.log(context, LogCategory.RUNTIME)
@@ -248,7 +252,7 @@ object HermesGateway {
     /**
      * 实际探测网关/dashboard 是否在运行，更新 state.active，使面板能反映网页面板等外部操作。
      * 网关：遍历 /proc 按 cmdline 特征匹配（一个逻辑进程有 3 层 proot 包装，任一存在即算运行）；
-     * dashboard：端口 9119 可连即算运行。
+     * dashboard：端口可连即算运行。
      * @return 探测到的网关是否运行。
      */
     suspend fun probeState(context: Context): Boolean = withContext(Dispatchers.IO) {
@@ -265,18 +269,20 @@ object HermesGateway {
         gatewayUp
     }
 
-    /** 检测 dashboard（9119）是否已在运行：本 App 持有的进程存活，或端口可连接。不拉起服务。 */
+    /** 检测 dashboard 是否已在运行：本 App 持有的进程存活，或端口可连接。不拉起服务。 */
     fun dashboardRunning(): Boolean {
         if (dashboardProcess?.isAlive == true) return true
-        return runCatching { java.net.Socket("127.0.0.1", 9119).use { true } }.getOrDefault(false)
+        return runCatching { java.net.Socket("127.0.0.1", DASHBOARD_PORT).use { true } }.getOrDefault(false)
     }
 
     /** 打开网页端时按需拉起 dashboard（若未运行）。返回是否可访问。 */
     suspend fun ensureDashboard(context: Context): Boolean = withContext(Dispatchers.IO) {
         check(isConfigured(context)) { AppText.get(R.string.hermes_not_configured) }
-        if (dashboardProcess?.isAlive == true) return@withContext true
+        // 复用 dashboardRunning()：服务进程可能已在同一端口起了 dashboard，
+        // 只看自身句柄会误判"未运行"并再起一个实例。
+        if (dashboardRunning()) return@withContext true
         val owned = BootstrapRuntime(context).processBuilder("/bin/bash", "-lc",
-            "${hermesEnv()}\nexec hermes dashboard --host 127.0.0.1 --port 9119").start()
+            "${hermesEnv()}\nexec hermes dashboard --host 127.0.0.1 --port $DASHBOARD_PORT").start()
         dashboardProcess = owned
         scope.launch(Dispatchers.IO) {
             val log = RuntimeStore.log(context, LogCategory.RUNTIME)
@@ -286,7 +292,7 @@ object HermesGateway {
         }
         // 等待端口就绪（最多 20 秒）
         repeat(20) {
-            val up = runCatching { java.net.Socket("127.0.0.1", 9119).use { true } }.getOrDefault(false)
+            val up = runCatching { java.net.Socket("127.0.0.1", DASHBOARD_PORT).use { true } }.getOrDefault(false)
             if (up) return@withContext true
             delay(1000)
         }

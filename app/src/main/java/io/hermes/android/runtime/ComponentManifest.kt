@@ -1,6 +1,7 @@
 package io.hermes.android.runtime
 
 import io.hermes.android.BuildConfig
+import io.hermes.android.core.ServiceId
 import java.io.File
 
 /**
@@ -14,7 +15,8 @@ import java.io.File
  * 所有 SHA256 均为官方来源，下载后强制校验；校验失败即中止，保证供应链安全。
  */
 object ComponentManifest {
-    const val DASHBOARD_PORT = 9119
+    /** 从 [ServiceId.HERMES] 取值，不再独立硬编码，避免出现第三个端口事实来源。 */
+    val DASHBOARD_PORT: Int = ServiceId.HERMES.defaultPort
 
     /**
      * Ubuntu 26.04.1 LTS 最小根文件系统（官方 cdimage，arm64）。
