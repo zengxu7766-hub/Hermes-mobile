@@ -182,11 +182,18 @@ object HermesUpdater {
         )
     }
 
-    /** 解析 vX.Y.Z 为可比较的三元组；非法返回 null。 */
+    /**
+     * 解析 vX.Y.Z 为可比较的三元组；非法返回 null。
+     *
+     * major 上限 99：官方每夜构建用 v2026.x.x 这类日期 tag，若因上游命名变化漏进筛选，
+     * 2026 会被当成版本号从而误判"有新版"。真实语义版本 major 远低于该阈值。
+     */
     private fun parseVersion(raw: String?): Triple<Int, Int, Int>? {
         if (raw == null) return null
         val m = Regex("""^v?(\d{1,5})\.(\d{1,5})\.(\d{1,5})$""").matchEntire(raw.trim()) ?: return null
-        return Triple(m.groupValues[1].toInt(), m.groupValues[2].toInt(), m.groupValues[3].toInt())
+        val major = m.groupValues[1].toInt()
+        if (major > 99) return null
+        return Triple(major, m.groupValues[2].toInt(), m.groupValues[3].toInt())
     }
 
     /** latest 是否严格高于 current（按 major→minor→patch 数值比较）。 */
@@ -197,12 +204,15 @@ object HermesUpdater {
      * 检查 Hermes 是否有新版本——只探测最新版本号，不下载任何更新包。
      *
      * 做法：在 guest 内对已安装的 hermes-agent git 仓库执行 `git ls-remote --tags`，
-     * 只读取远端 tag 引用（不 fetch、不下载提交对象），筛出稳定语义版本 v0.x.x
-     * （排除 +canary 与 v2026.x.x 日期 tag），取最大者作为最新版本号；
+     * 只读取远端 tag 引用（不 fetch、不下载提交对象），筛出纯语义版本 vX.Y.Z
+     * （任意 major；排除 v2026.x.x 日期 tag 与 rc./canary./abandoned- 前缀 tag），
+     * 取最大者作为最新版本号；
      * 再读取当前 `hermes --version` 的版本号，做数值比较：
      *  - 最新 > 当前：提示有新版本
      *  - 最新 <= 当前（含相等）：提示已是最新版本，不提醒更新
      * 全流程不执行 `hermes update`（避免任何下载/安装副作用）。
+     *
+     * 注意：历史上这里只匹配 v0.x.x，官方发布 v1.0.0 后该规则会让检查永久停在 v0.23.6。
      */
     suspend fun checkUpdate(context: Context): CheckResult = withContext(Dispatchers.IO) {
         val runtime = BootstrapRuntime(context)
@@ -211,14 +221,20 @@ object HermesUpdater {
             export HERMES_HOME=/root/.hermes
             export PATH=/root/.local/bin:/usr/local/bin:/usr/bin:/bin
             AGENT_DIR=/root/.hermes/hermes-agent
-            # 当前版本：hermes --version 形如 'Hermes Agent v0.23.3 (...)'，取第一个 vX.Y.Z
+            # 当前版本：hermes --version 形如 'Hermes Agent v1.0.0 (...)'，取第一个 vX.Y.Z
             CUR=${'$'}(hermes --version 2>/dev/null | grep -oE 'v[0-9]+\.[0-9]+\.[0-9]+' | head -1)
             echo __CURRENT=${'$'}CUR
-            # 最新稳定版本：只查远端 tag 引用，不下载提交对象；精确匹配 v0.x.x（排除 canary 的 + 与日期 tag）
+            # 最新稳定版本：只查远端 tag 引用，不下载提交对象。
+            # 只接受纯语义版本 vX.Y.Z（任意 major），并排除 v2026.x.x 形式的日期 tag；
+            # 带前缀的 rc./canary./abandoned- 因不以 v 开头，已被上面的 ^v 排除。
+            # 排序前去掉 v 前缀，否则 sort -n 遇到非数字会全部按 0 处理，导致排序失效。
             LATEST=${'$'}(cd ${'$'}AGENT_DIR 2>/dev/null && timeout 40 git ls-remote --tags --refs origin 2>/dev/null \
                 | sed 's#.*refs/tags/##' \
-                | grep -E '^v0\.[0-9]+\.[0-9]+${'$'}' \
-                | sort -t. -k2,2n -k3,3n | tail -1)
+                | grep -E '^v[0-9]+\.[0-9]+\.[0-9]+${'$'}' \
+                | grep -vE '^v20[0-9]{2}\.' \
+                | sed 's/^v//' \
+                | sort -t. -k1,1n -k2,2n -k3,3n | tail -1 \
+                | sed 's/^/v/')
             echo __LATEST=${'$'}LATEST
         """.trimIndent()
         val proc = runtime.processBuilder("/bin/bash", "-lc", script).start()
