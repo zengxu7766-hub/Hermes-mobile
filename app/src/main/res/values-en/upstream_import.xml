@@ -19,5 +19,5 @@
     <string name="upstream_dashboard_config_invalid">The Hermes settings file could not be read, or its dashboard section is invalid. Restore a backup or check data/cmd_config.json in the terminal. Existing settings are kept.</string>
     <string name="upstream_dashboard_enabled_invalid">The dashboard enabled setting is invalid. Set dashboard.enable to true or false in the Hermes settings file and retry.</string>
     <string name="upstream_dashboard_host_invalid">The dashboard listen address is unsupported. Set dashboard.host to 127.0.0.1 (phone only) or 0.0.0.0 (LAN access), then retry.</string>
-    <string name="upstream_dashboard_port_invalid">The dashboard port is invalid. Set dashboard.port to an integer from 1024 to 65535 (default 6185), then retry.</string>
+    <string name="upstream_dashboard_port_invalid">The dashboard port is invalid. Set dashboard.port to an integer from 1024 to 65535 (default 9119), then retry.</string>
 </resources>

@@ -35,6 +35,33 @@ class RuntimeConfiguration(private val persistent: File, private val rootfs: Fil
             writeNew(File(persistent, "manager/hermes-initial-password"), "Aa7" + secret(20))
             writeNew(hermes, JSONObject().put("dashboard", JSONObject()
                 .put("host", "127.0.0.1").put("port", ServiceId.HERMES.defaultPort)).put("platform", JSONArray()).toString(2))
+        } else migrateDashboardPort(hermes)
+    }
+
+    /**
+     * 把旧版本写入的 dashboard.port 迁到当前 [ServiceId.HERMES.defaultPort]。
+     *
+     * 历史版本用 6185 写进 cmd_config.json，而 App 的 WebUI/dashboard 走 9119，
+     * 导致同机两个 dashboard。这里只改 port 一个字段，其余配置原样保留；
+     * 任何异常静默放弃，不阻塞启动（下次启动会重试）。
+     */
+    private fun migrateDashboardPort(file: File) {
+        runCatching {
+            if (!file.isFile || file.length() > 8 * 1024 * 1024) return@runCatching
+            if (java.nio.file.Files.isSymbolicLink(file.toPath())) return@runCatching
+            val document = JSONObject(file.readText(Charsets.UTF_8).removePrefix("\uFEFF"))
+            val config = document.optJSONObject("dashboard") ?: return@runCatching
+            val current = config.opt("port")?.toString()?.toIntOrNull() ?: return@runCatching
+            if (current == ServiceId.HERMES.defaultPort) return@runCatching
+            config.put("port", ServiceId.HERMES.defaultPort)
+            val mode = Os.stat(file.path).st_mode and 511
+            val atomic = AtomicFile(file)
+            val output = atomic.startWrite()
+            try {
+                output.write(document.toString(2).toByteArray(Charsets.UTF_8))
+                Os.fchmod(output.fd, mode)
+                atomic.finishWrite(output)
+            } catch (failure: Throwable) { atomic.failWrite(output); throw failure }
         }
     }
 

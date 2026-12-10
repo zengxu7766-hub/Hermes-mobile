@@ -1,7 +1,8 @@
 package io.hermes.android.core
 
 enum class ServiceId(val label: String, val defaultPort: Int) {
-    HERMES("Hermes", 6185)
+    /** dashboard 端口的唯一事实来源；HermesGateway / ComponentManifest 均从此取值。 */
+    HERMES("Hermes", 9119)
 }
 enum class ProcessState { STOPPED, STARTING, RUNNING, STOPPING, CRASHED }
 enum class HealthState { UNKNOWN, WAITING, AVAILABLE, RECHECKING, UNRESPONSIVE, DISABLED }

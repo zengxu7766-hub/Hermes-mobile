@@ -44,7 +44,7 @@
     <string name="ui_local_services">"本地服务运行"</string>
     <string name="ui_ssh_running">" · SSH 运行中"</string>
     <string name="ui_unable_to_save_stop_preferences">"无法保存停止偏好"</string>
-    <string name="ui_hermes_manager">"Hermes 运行管理器"</string>
+    <string name="ui_hermes_manager">"Hermes"</string>
     <string name="ui_checking_runtime">"检查运行环境"</string>
     <string name="ui_manager_plain">"管理器"</string>
     <string name="ui_ssh_extension_settings_are_unavailable_configure_ssh_again_or">"SSH 扩展设置暂不可用，请重新设置或重装扩展"</string>

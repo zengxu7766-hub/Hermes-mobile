@@ -34,7 +34,7 @@ import java.util.zip.GZIPInputStream
  * 下载进度支持断点续传，失败后重试不重复下载。
  */
 object HermesInstaller {
-    const val DASHBOARD_PORT = ComponentManifest.DASHBOARD_PORT
+    val DASHBOARD_PORT: Int = ComponentManifest.DASHBOARD_PORT
 
     enum class Step { PREPARE, ROOTFS, EXTRACT, BOOTSTRAP, HERMES, VERIFY, DONE }
 
