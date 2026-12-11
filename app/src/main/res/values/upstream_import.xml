@@ -19,5 +19,5 @@
     <string name="upstream_dashboard_config_invalid">Hermes 的后台配置文件无法读取，或 dashboard 部分格式错误。请从备份恢复配置，或在终端检查 data/cmd_config.json；现有配置不会被重置。</string>
     <string name="upstream_dashboard_enabled_invalid">后台的启用设置无效。请在 Hermes 配置文件中将 dashboard.enable 改为 true 或 false，然后重试。</string>
     <string name="upstream_dashboard_host_invalid">后台监听地址不受支持。请将 Hermes 配置中的 dashboard.host 改为 127.0.0.1（仅本机）或 0.0.0.0（允许局域网），然后重试。</string>
-    <string name="upstream_dashboard_port_invalid">后台端口无效。请将 Hermes 配置中的 dashboard.port 改为 1024 到 65535 之间的整数（默认 9119），然后重试。</string>
+    <string name="upstream_dashboard_port_invalid">后台端口无效。请将 Hermes 配置中的 dashboard.port 改为 1024 到 65535 之间的整数（默认 9120），然后重试。</string>
 </resources>
