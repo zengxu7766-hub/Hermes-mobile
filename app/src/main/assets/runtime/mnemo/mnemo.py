@@ -1143,6 +1143,19 @@ def cmd_lint(args):
                            "疑似与 {}(行{}) 重复".format(pa.get("id") or "?", group[i][0]),
                            "人工核对是否重复记录")
 
+    # v3.8 验收 P1-2：lint 扫描存量附件引用，形状不合规报 W_attachment_missing（与 add 同一判定口径）
+    for ln, item in rows:
+        if not isinstance(item, dict):
+            continue
+        for a in (item.get("attachments") or []):
+            if not isinstance(a, dict):
+                continue
+            ref = str(a.get("ref") or "")
+            ok = ("#res/" in ref) or ref.startswith(("diary/", "session/", "file/"))
+            if not ok:
+                report("W", ln, item, "W_attachment_missing: 附件引用可能失效: " + ref,
+                       "形状校验；真伪依赖日记资源通道（UI 联调项）")
+
     # --fix：仅安全项落盘（别名归一/首尾空格/大小写统一），按行号精确替换
     if args.fix and fixes:
         with open(EVENTS, "r", encoding="utf-8") as f:

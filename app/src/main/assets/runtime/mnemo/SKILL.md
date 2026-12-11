@@ -27,7 +27,7 @@ metadata:
 
 ```
 ~/.hermes/mnemo/
-├── events.jsonl     唯一数据源（append-only，一行一条 JSON）
+├── events.jsonl     唯一数据源（默认 append-only，一行一条 JSON；显式编辑命令 update/delete/merge 例外，见下「写入铁律」）
 ├── mnemo.py         唯一代码入口
 ├── vectors.jsonl    嵌入索引（派生数据，不备份，可整段重建）
 ├── state.json       v3.6/v3.8 派生索引（失效链/墓碑，events_sha 自检，不备份，损坏自动重建；v3.8 墓碑从事件 tombstoned_by 派生）
@@ -188,6 +188,13 @@ aliases:
 | `vectors.jsonl` | 派生数据 | 自动重建 | 自动重建 |
 
 三条铁律：只补缺失、只重置派生；永不覆盖有内容的文件；核心数据损坏只报警不动手。
+
+### 写入铁律（events.jsonl 编辑边界，D7 定档）
+
+- **系统自动流程**（add/import/derive/重建/后台任务）一律 append-only，绝不改写历史行。
+- **显式编辑命令**（update / delete / merge）是例外：由人明确指定 id（merge 还需 `--yes`）时，允许在**单事务原子改写**命中行——`update` 改字段、`delete` 删行、`merge` 给 keep 归拢字段并给 drop 标 `tombstoned_by`。命令输出即审计轨迹（stdout 回执 + notice）。
+- 墓碑依赖事件字段 `tombstoned_by` 而非仅存 state.json，是为保证 state 重建后合并信息不丢失（drop 不会复活）；这是受控例外，不是随意覆写。
+- agent 只读不修：除上述显式命令外，任何自动流程不得借"自愈/修正"名义改写 events。
 
 ## 配套 UI 行为约定（摘要）
 
