@@ -61,4 +61,11 @@
     <string name="ui_back_to_home">"Back to Home"</string>
     <string name="ui_recent_logs">"Recent logs"</string>
     <string name="ui_no_logs_yet_check_the_runtime_on_home">"No logs yet. Check the runtime on Home."</string>
+    <string name="ui_webapp_bundle_missing_title">"Web UI needs building"</string>
+    <string name="ui_webapp_bundle_missing_body">"The Web UI front-end has not been built yet, so the page cannot load. Building takes a few minutes and may download dependencies.\n\nBuild it now?"</string>
+    <string name="ui_webapp_bundle_stale_title">"Web UI needs rebuilding"</string>
+    <string name="ui_webapp_bundle_stale_body">"Hermes was updated and the Web UI front-end no longer matches the new version, so the page cannot load. Rebuilding takes a few minutes.\n\nRebuild it now?"</string>
+    <string name="ui_webapp_bundle_build_now">"Build now"</string>
+    <string name="ui_webapp_bundle_building">"Building the Web UI. Do not exit…"</string>
+    <string name="ui_webapp_bundle_build_failed">"Web UI build failed. See the logs for details."</string>
 </resources>

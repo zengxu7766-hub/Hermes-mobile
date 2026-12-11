@@ -150,6 +150,9 @@ class MainActivity : LocalizedActivity() {
         var exportCategory by rememberSaveable { mutableStateOf<LogCategory?>(null) }
         var showVersions by rememberSaveable { mutableStateOf(false) }
         var message by remember { mutableStateOf<Pair<String, String>?>(null) }
+        /** 网页端前端 bundle 缺失或过期时的确认提示（标题、正文）。 */
+        var webappBuildPrompt by remember { mutableStateOf<Pair<String, String>?>(null) }
+        var webappBuilding by remember { mutableStateOf(false) }
         var shownProblem by remember { mutableStateOf<OperationProblem?>(null) }
         fun showNotice(title: String, text: String) {
             if (state.error != null && text == state.error) {
@@ -277,12 +280,43 @@ class MainActivity : LocalizedActivity() {
                 }
             }
         }
-        fun openDashboard() {
-            // 直接打开网页端，不做前置探测：Webapp 由 gateway 提供，
-            // 端口在网关启动后稍晚才就绪，预先探测会把"还在起"误判成"没启动"。
-            // 真连不上时由 WebView 自身的加载失败提示兜底。
+        fun launchWebView() {
+            // 不做端口前置探测：Webapp 由 gateway 提供，端口在网关启动后稍晚才就绪，
+            // 预先探测会把"还在起"误判成"没启动"。真连不上时由 WebView 自身兜底。
             startActivity(Intent(this@MainActivity, HermesWebActivity::class.java)
                 .putExtra("url", HermesGateway.DASHBOARD_URL))
+        }
+        fun openDashboard() {
+            // 网页端页面由 apps/desktop/dist-webapp 这份 Vite 产物提供，而它不随 rootfs
+            // 镜像带下来（官方安装脚本负责构建，本 App 只解压镜像），`hermes update` 后
+            // 旧产物还会被标记过期。bundle 不在时网关不提供页面，所以先做一次只读检查：
+            // 正常就直接打开，缺失或过期才征得同意后构建。
+            when (HermesGateway.webappBundleState(this)) {
+                HermesGateway.WebappBundle.Ready -> launchWebView()
+                HermesGateway.WebappBundle.Missing -> {
+                    webappBuildPrompt = AppText.get(R.string.ui_webapp_bundle_missing_title) to
+                        AppText.get(R.string.ui_webapp_bundle_missing_body)
+                }
+                HermesGateway.WebappBundle.Stale -> {
+                    webappBuildPrompt = AppText.get(R.string.ui_webapp_bundle_stale_title) to
+                        AppText.get(R.string.ui_webapp_bundle_stale_body)
+                }
+            }
+        }
+        fun buildWebappBundle() {
+            webappBuildPrompt = null
+            lifecycleScope.launch {
+                webappBuilding = true
+                val ok = try {
+                    withContext(Dispatchers.IO) { HermesGateway.buildWebappBundle(this@MainActivity) }
+                } catch (e: Exception) {
+                    showNotice("Hermes", e.message ?: AppText.get(R.string.ui_webapp_bundle_build_failed))
+                    false
+                }
+                webappBuilding = false
+                // 构建成功才进页面；失败时留在首页，让用户从日志看原因。
+                if (ok) launchWebView() else showNotice("Hermes", AppText.get(R.string.ui_webapp_bundle_build_failed))
+            }
         }
         fun openLogs(category: LogCategory) {
             logService = category
@@ -502,6 +536,15 @@ class MainActivity : LocalizedActivity() {
             text = { Text(text, Modifier.heightIn(max = 420.dp).verticalScroll(rememberScrollState())) },
             confirmButton = { TextButton(onClick = { message = null }) { Text(AppText.get(R.string.ui_close)) } },
             dismissButton = { TextButton(onClick = { message = null; openLogs(LogCategory.MANAGER) }) { Text(AppText.get(R.string.ui_view_manager_logs)) } }) }
+        // 网页端前端 bundle 缺失/过期：构建要几分钟，先问过用户再动手。
+        webappBuildPrompt?.let { (title, text) ->
+            AlertDialog(onDismissRequest = { webappBuildPrompt = null }, title = { Text(title) },
+                text = { Text(text) },
+                confirmButton = { TextButton(onClick = { buildWebappBundle() }) { Text(AppText.get(R.string.ui_webapp_bundle_build_now)) } },
+                dismissButton = { TextButton(onClick = { webappBuildPrompt = null }) { Text(AppText.get(R.string.ui_close)) } })
+        }
+        if (webappBuilding) AlertDialog(onDismissRequest = {}, title = { Text(AppText.get(R.string.ui_webapp_bundle_building)) },
+            text = { LinearProgressIndicator(Modifier.fillMaxWidth()) }, confirmButton = {})
         confirmRuntime?.let { operation ->
             val targeted = operation == "repair-environment"
             val reverting = operation == "rollback-runtime"

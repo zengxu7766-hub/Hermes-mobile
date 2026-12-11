@@ -88,8 +88,10 @@
     <string name="home_gateway_center">网关控制中心</string>
     <string name="gateway_state_busy">切换中</string>
     <string name="gateway_state_running">运行中</string>
+    <string name="gateway_state_starting">启动中…</string>
     <string name="gateway_state_error">错误</string>
     <string name="gateway_state_stopped">已停止</string>
+    <string name="gateway_state_starting_hint">网关进程已启动，正在加载平台与工具，请稍候</string>
     <string name="gateway_state_running_hint">网关正在运行，消息平台在线</string>
     <string name="gateway_state_stopped_hint">网关已停止，点击启动网关开始</string>
 </resources>

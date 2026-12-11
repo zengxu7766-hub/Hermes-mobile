@@ -61,4 +61,11 @@
     <string name="ui_back_to_home">"返回首页"</string>
     <string name="ui_recent_logs">"最近日志"</string>
     <string name="ui_no_logs_yet_check_the_runtime_on_home">"暂无日志，可在首页检查运行环境。"</string>
+    <string name="ui_webapp_bundle_missing_title">"网页端需要构建"</string>
+    <string name="ui_webapp_bundle_missing_body">"网页端的前端文件尚未构建，页面无法显示。构建需要几分钟，期间可能下载依赖。\n\n现在构建吗？"</string>
+    <string name="ui_webapp_bundle_stale_title">"网页端需要重新构建"</string>
+    <string name="ui_webapp_bundle_stale_body">"Hermes 已更新，网页端的前端文件与新版本不匹配，页面无法显示。重新构建需要几分钟。\n\n现在构建吗？"</string>
+    <string name="ui_webapp_bundle_build_now">"现在构建"</string>
+    <string name="ui_webapp_bundle_building">"正在构建网页端，请勿退出…"</string>
+    <string name="ui_webapp_bundle_build_failed">"网页端构建失败，可在日志中查看原因。"</string>
 </resources>
