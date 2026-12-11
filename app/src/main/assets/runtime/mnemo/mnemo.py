@@ -37,6 +37,9 @@ import tempfile
 import zipfile
 import argparse
 import subprocess
+import random
+import uuid
+import re
 from datetime import datetime, timezone, date
 import fcntl
 
@@ -51,6 +54,13 @@ VENV_PY = os.path.join(DATA_DIR, "venv", "bin", "python")
 EMBED_MODEL = "bge-small-zh-int8"
 EMBED_DIM = 512
 BACKUP_DIR = os.environ.get("MNEMO_BACKUP_DIR") or os.environ.get("XDG_DOWNLOAD_DIR") or os.path.join(HOME, "Download")
+# v3.9 P3-a：pending 候选池与消息审核（独立文件，不混入 events）
+PENDING = os.path.join(DATA_DIR, "pending.jsonl")
+PENDING_REJECTED = os.path.join(DATA_DIR, "pending_rejected.jsonl")
+PENDING_AUDIT = os.path.join(DATA_DIR, "pending_audit.jsonl")
+PENDING_STATE = os.path.join(DATA_DIR, "pending_state.json")
+PENDING_TTL_DAYS = 14
+PENDING_SRC_ALLOW = ("origin", "weixin_home")
 
 # 扫描池上限（5.2）：打分前按 created 写入序取前 N 条进入候选池，默认 20000。
 MAX_SCAN_DEFAULT = 20000
@@ -2157,6 +2167,379 @@ def cmd_similar(args):
     emit(out[:args.k])
 
 
+# ============================================================
+# v3.9 P3-a：pending 候选池 + 消息审核 CLI
+# ============================================================
+
+def _read_jsonl(path):
+    out = []
+    if not os.path.isfile(path):
+        return out
+    with open(path, "r", encoding="utf-8") as f:
+        for line in f:
+            line = line.strip()
+            if not line:
+                continue
+            try:
+                out.append(json.loads(line))
+            except Exception:
+                continue
+    return out
+
+
+def _append_jsonl(path, obj):
+    os.makedirs(DATA_DIR, exist_ok=True)
+    with open(path, "a", encoding="utf-8") as f:
+        f.write(json.dumps(obj, ensure_ascii=False, separators=(",", ":")) + "\n")
+
+
+def _pending_state():
+    if not os.path.isfile(PENDING_STATE):
+        return {"last_push_error": None, "batches": {}, "generated_at": None}
+    try:
+        with open(PENDING_STATE, "r", encoding="utf-8") as f:
+            s = json.load(f)
+        if not isinstance(s, dict):
+            raise ValueError
+        s.setdefault("last_push_error", None)
+        s.setdefault("batches", {})
+        s.setdefault("generated_at", None)
+        return s
+    except Exception:
+        return {"last_push_error": None, "batches": {}, "generated_at": None}
+
+
+def _save_pending_state(s):
+    s["generated_at"] = now_iso()
+    os.makedirs(DATA_DIR, exist_ok=True)
+    tmp = PENDING_STATE + ".tmp"
+    with open(tmp, "w", encoding="utf-8") as f:
+        json.dump(s, f, ensure_ascii=False, separators=(",", ":"))
+    os.replace(tmp, PENDING_STATE)
+
+
+def _pending_all():
+    """每行是一条候选记录；状态机以最后一次出现的 status 为准。"""
+    latest = {}
+    for row in _read_jsonl(PENDING):
+        pid = row.get("id")
+        if pid:
+            latest[pid] = row
+    return list(latest.values())
+
+
+def _pending_active():
+    """当前 pending 状态的候选，按写入序（created）稳定排序。"""
+    rows = [r for r in _pending_all() if r.get("status") == "pending"]
+    rows.sort(key=lambda r: (str(r.get("created") or ""), str(r.get("id") or "")))
+    return rows
+
+
+def _batch_code(existing_codes):
+    alphabet = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"
+    while True:
+        code = "".join(random.choice(alphabet) for _ in range(4))
+        if code not in existing_codes:
+            return code
+
+
+def _pending_audit(action, batch, ids, src, cmd, result, reason=""):
+    rec = {"ts": now_iso(), "action": action, "batch": batch,
+           "ids": list(ids or []), "src": src, "cmd": str(cmd or ""),
+           "result": result, "reason": str(reason or "")}
+    try:
+        _append_jsonl(PENDING_AUDIT, rec)
+    except Exception:
+        pass  # 审计失败不吞主操作结果
+
+
+def _check_src(args):
+    """D-P3-2 硬闸 1：来源白名单。返回归一后的 src；否则拒执行。"""
+    src = str(getattr(args, "src", "") or "").strip().lower()
+    if src not in PENDING_SRC_ALLOW:
+        _pending_audit("refuse", getattr(args, "code", None), [], src or None,
+                       getattr(args, "cmdline", "pending"), "refused",
+                       "src_not_allowed")
+        err("E_pending_src_denied: --src 必须是 origin|weixin_home 之一（当前: {}）".format(src or "缺失"),
+            "E_pending_src_denied")
+    return src
+
+
+def _mark_pending(pids, status):
+    """追加状态新行（状态机 append-only，不改历史行）。"""
+    by_id = {r.get("id"): r for r in _pending_all()}
+    for pid in pids:
+        row = dict(by_id.get(pid, {"id": pid}))
+        row["status"] = status
+        row["resolved_at"] = now_iso()
+        _append_jsonl(PENDING, row)
+
+
+def _skip_batch(batch, src, cmdline):
+    active = [r for r in _pending_active() if str(r.get("batch") or "") == batch]
+    pids = [r["id"] for r in active if r.get("id")]
+    for r in active:
+        _append_jsonl(PENDING_REJECTED, {"id": r.get("id"), "batch": batch,
+                                         "reason": "skip", "created": now_iso()})
+    _mark_pending(pids, "rejected")
+    _pending_audit("reject", batch, pids, src, cmdline, "ok")
+    _close_batch(batch)
+    print(json.dumps({"skipped": len(pids), "batch": batch}, ensure_ascii=False))
+
+
+def _close_batch(batch):
+    s = _pending_state()
+    b = s["batches"].get(batch)
+    if isinstance(b, dict):
+        b["closed"] = True
+        _save_pending_state(s)
+
+
+def cmd_pending_check(args):
+    """触发检测：pending 是否 ≥5、是否有未通知的新批；输出摘要 JSON 并置位 notified。"""
+    active = _pending_active()
+    s = _pending_state()
+    open_batches = {}
+    for r in active:
+        code = str(r.get("batch") or "")
+        open_batches.setdefault(code, []).append(r)
+    # 新批（有 pending 且未 closed 且未 notified）
+    new_batches = {}
+    for code, rows in open_batches.items():
+        meta = s["batches"].get(code, {})
+        if not meta.get("closed") and not meta.get("notified"):
+            new_batches[code] = rows
+    # 触发判定：累计 pending ≥5 且有未通知批次
+    triggered = len(active) >= 5 and bool(new_batches)
+    result = {"pending_count": len(active), "open_batches": sorted(open_batches.keys()),
+              "new_batches": sorted(new_batches.keys()), "triggered": triggered,
+              "last_push_error": s.get("last_push_error")}
+    if triggered and getattr(args, "emit_summary", False):
+        # 每批一条摘要：首行批次码 + 编号列表（最多 10 条）
+        for code, rows in new_batches.items():
+            summary = {"batch": code, "items": []}
+            for i, r in enumerate(rows[:10], 1):
+                summary["items"].append({"n": i, "id": r.get("id"),
+                                         "text": str(r.get("raw") or r.get("payload", {}).get("event") or "")})
+            print(json.dumps(summary, ensure_ascii=False))
+        # 防同批重复推送
+        for code in new_batches:
+            meta = s["batches"].setdefault(code, {"created": now_iso(), "size": 0,
+                                                   "notified": False, "closed": False})
+            meta["notified"] = True
+        _save_pending_state(s)
+    print(json.dumps(result, ensure_ascii=False))
+
+
+def cmd_pending_expire(args):
+    """14 天 TTL：created 距今 >14 天的 pending → rejected(reason=ttl)。"""
+    now = datetime.now(timezone.utc)
+    expired = []
+    for r in _pending_active():
+        c = str(r.get("created") or "")
+        try:
+            dt = datetime.fromisoformat(c.replace("Z", "+00:00"))
+            if dt.tzinfo is None:
+                dt = dt.replace(tzinfo=timezone.utc)
+        except Exception:
+            continue
+        if (now - dt).days >= PENDING_TTL_DAYS:
+            expired.append(r)
+    for r in expired:
+        _append_jsonl(PENDING_REJECTED, {"id": r.get("id"), "batch": r.get("batch"),
+                                         "reason": "ttl", "created": now_iso()})
+    if expired:
+        _mark_pending([r["id"] for r in expired if r.get("id")], "expired")
+        _pending_audit("expire", None, [r.get("id") for r in expired], None,
+                       "pending expire", "ok", "ttl")
+        notice("PENDING_TTL", "{} 条候选因超过 {} 天 TTL 进 rejected".format(len(expired), PENDING_TTL_DAYS))
+    print(json.dumps({"expired": len(expired)}, ensure_ascii=False))
+
+
+def cmd_pending_list(args):
+    rows = _pending_all() if getattr(args, "all", False) else _pending_active()
+    for r in rows:
+        # 展示序号按 active 序；已处理条目 n 为 null
+        obj = dict(r)
+        obj["n"] = None
+        if r.get("status") == "pending":
+            active = _pending_active()
+            for i, a in enumerate(active, 1):
+                if a.get("id") == r.get("id"):
+                    obj["n"] = i
+                    break
+        emit_row = json.dumps(obj, ensure_ascii=False, separators=(",", ":"))
+        print(emit_row)
+
+
+def _resolve_code(args, open_batches):
+    """批次防呆码：多批必须带码；单批免码。返回目标 batch。"""
+    code = str(getattr(args, "code", "") or "").strip().upper()
+    if len(open_batches) > 1:
+        if not code:
+            notice("W_pending_batch_multi", "存在 {} 个未处理批次，回复需带批次码前缀".format(len(open_batches)))
+            _pending_audit("refuse", None, [], getattr(args, "src", None),
+                           getattr(args, "cmdline", "pending"), "refused", "code_missing_multi_batch")
+            err("E_pending_code_missing: 多批场景必须带批次码", "E_pending_code_missing")
+        if code not in open_batches:
+            _pending_audit("refuse", code, [], getattr(args, "src", None),
+                           getattr(args, "cmdline", "pending"), "refused", "batch_unknown")
+            err("E_pending_batch_unknown: 批次码 {} 不存在或已关闭".format(code), "E_pending_batch_unknown")
+        return code
+    if code and code not in open_batches:
+        err("E_pending_batch_unknown: 批次码 {} 不存在或已关闭".format(code), "E_pending_batch_unknown")
+    return code or (next(iter(open_batches)) if open_batches else "")
+
+
+def _parse_reply(text):
+    """解析 收 n m / 收 all / 跳。返回 (op, nums) 或 (None, None)。"""
+    t = str(text or "").strip()
+    if t == "跳":
+        return ("skip", [])
+    if t.startswith("收"):
+        rest = t[1:].strip()
+        if rest == "all":
+            return ("all", [])
+        nums = []
+        for tok in rest.replace("，", " ").replace(",", " ").split():
+            if tok.isdigit():
+                nums.append(int(tok))
+        if nums:
+            return ("take", nums)
+    return (None, None)
+
+
+def cmd_pending_apply(args):
+    """解析回复原文并执行；来源白名单 + 审计 + 批次码三闸全走。"""
+    _check_src(args)
+    reply = str(getattr(args, "reply", "") or "").strip()
+    # 批次码可前缀在回复里（K7Q2 收 1）：先剥离，供 _resolve_code 校验
+    m = re.match(r"^([A-Z0-9]{4})\s+(.+)$", reply)
+    if m:
+        if not getattr(args, "code", None):
+            args.code = m.group(1).upper()
+        reply = m.group(2).strip()
+    op, nums = _parse_reply(reply)
+    if op is None:
+        err("E_pending_bad_reply: 无法解析回复（应为 收 n m / 收 all / 跳）", "E_pending_bad_reply")
+    active = _pending_active()
+    open_batches = {}
+    for r in active:
+        open_batches.setdefault(str(r.get("batch") or ""), []).append(r)
+    batch = _resolve_code(args, open_batches)
+    rows = open_batches.get(batch, [])
+    cmdline = "pending apply --reply {}".format(getattr(args, "reply", ""))
+    if op == "skip":
+        _skip_batch(batch, getattr(args, "src"), cmdline)
+        return
+    if op == "all":
+        pids = [r["id"] for r in rows if r.get("id")]
+    else:
+        pids = []
+        for n in nums:
+            if n < 1 or n > len(rows):
+                err("E_pending_bad_spec: 序号 {} 越界（本批 {} 条）".format(n, len(rows)), "E_pending_bad_spec")
+            pids.append(rows[n - 1]["id"])
+    if not pids:
+        err("E_pending_bad_spec: 未选中任何候选", "E_pending_bad_spec")
+    _accept_by_ids(pids, batch, getattr(args, "src"), cmdline)
+
+
+def _accept_by_ids(pids, batch, src, cmdline):
+    """按 id 收候选：复用 add 校验链落库，再标 accepted + 审计。"""
+    by_id = {r.get("id"): r for r in _pending_active()}
+    accepted = []
+    for pid in pids:
+        r = by_id.get(pid)
+        if not r:
+            continue
+        payload = dict(r.get("payload") or {})
+        if _when_missing(payload):
+            notice("W001", "pending 候选 {} 缺 when，add 时填充当下时刻".format(pid))
+        item = normalize(payload, fill_when=True)
+        if item.get("supersedes"):
+            _validate_supersedes(read_all(), item)
+        warn_taxonomy(item)
+        if item.get("attachments"):
+            _check_attachment_refs([item])
+        append_one(item)
+        accepted.append(item["id"])
+    _mark_pending(pids, "accepted")
+    _pending_audit("accept", batch, pids, src, cmdline, "ok")
+    try:
+        rebuild_state()
+    except Exception:
+        pass
+    try:
+        ensure_index([r for r in read_all() if r.get("id") in accepted])
+    except Exception:
+        pass
+    for eid in accepted:
+        print(eid)
+    print(json.dumps({"accepted": len(accepted), "batch": batch}, ensure_ascii=False))
+
+
+def cmd_pending(args):
+    sub = getattr(args, "pending_cmd", None)
+    if sub == "list":
+        cmd_pending_list(args)
+    elif sub == "accept":
+        _check_src(args)
+        active = _pending_active()
+        batch = _resolve_code(args, {str(r.get("batch") or "") for r in active})
+        rows = [r for r in active if str(r.get("batch") or "") == batch]
+        pids = []
+        for spec in getattr(args, "specs", []) or []:
+            if spec == "all":
+                pids = [r["id"] for r in rows if r.get("id")]
+                break
+            if not spec.isdigit():
+                err("E_pending_bad_spec: 非法序号 {}".format(spec), "E_pending_bad_spec")
+            n = int(spec)
+            if n < 1 or n > len(rows):
+                err("E_pending_bad_spec: 序号 {} 越界".format(n), "E_pending_bad_spec")
+            pids.append(rows[n - 1]["id"])
+        if not pids:
+            err("E_pending_bad_spec: 未选中任何候选", "E_pending_bad_spec")
+        _accept_by_ids(pids, batch, getattr(args, "src"), "pending accept " + " ".join(getattr(args, "specs", []) or []))
+    elif sub == "skip":
+        _check_src(args)
+        active = _pending_active()
+        batch = _resolve_code(args, {str(r.get("batch") or "") for r in active})
+        _skip_batch(batch, getattr(args, "src"), "pending skip")
+    elif sub == "expire":
+        cmd_pending_expire(args)
+    elif sub == "apply":
+        cmd_pending_apply(args)
+    elif sub == "check":
+        cmd_pending_check(args)
+    elif sub == "add":
+        # 供生成器/P3-b 注入候选（本期提供接口，生成链不在本期）
+        # 归入当前未关闭批次（取最新关闭批次）；无则新建批次——候选按批积累，≥5 触发一次
+        state = _pending_state()
+        open_codes = [c for c, m in state.get("batches", {}).items()
+                      if isinstance(m, dict) and not m.get("closed")]
+        if open_codes:
+            open_codes.sort(key=lambda c: str(state["batches"][c].get("created") or ""))
+            code = open_codes[-1]
+        else:
+            code = _batch_code(set(state.get("batches", {}).keys()))
+        raw = read_stdin_json()
+        payload = raw.get("payload") if isinstance(raw, dict) and isinstance(raw.get("payload"), dict) else raw
+        rec = {"id": "p-{}".format(uuid.uuid4().hex[:12]), "batch": code,
+               "raw": str(raw.get("raw") or (payload.get("event") if isinstance(payload, dict) else "") or ""),
+               "payload": payload, "created": now_iso(), "status": "pending",
+               "batch_created": str(state["batches"].get(code, {}).get("created") or now_iso())}
+        _append_jsonl(PENDING, rec)
+        meta = state["batches"].setdefault(code, {"created": now_iso(), "size": 0,
+                                                   "notified": False, "closed": False})
+        meta["size"] = int(meta.get("size", 0)) + 1
+        _save_pending_state(state)
+        print(rec["id"])
+    else:
+        err("E_pending_bad_sub: 未知 pending 子命令: " + str(sub))
+
+
 def cmd_status(args):
     ready = env_ready()
     semantic = False
@@ -2170,6 +2553,8 @@ def cmd_status(args):
     have = sum(1 for it in items if it["id"] in vectors
                and vectors[it["id"]].get("hash") == item_hash(it)
                and vectors[it["id"]].get("model") == EMBED_MODEL)
+    pstate = _pending_state()
+    active = _pending_active()
     print(json.dumps({
         "semantic": semantic,
         "model": EMBED_MODEL if semantic else None,
@@ -2178,6 +2563,11 @@ def cmd_status(args):
         "total": len(items),
         "vectors_file": os.path.isfile(VECTORS),
         "mode": "semantic" if semantic else "keyword",
+        "pending": {
+            "count": len(active),
+            "open_batches": sorted({str(r.get("batch") or "") for r in active}),
+            "last_push_error": pstate.get("last_push_error"),
+        },
     }, ensure_ascii=False))
 
 
@@ -2319,6 +2709,27 @@ def build_parser():
     mg.add_argument("drops", nargs="+")
     mg.add_argument("--yes", action="store_true", help="显式确认，必填")
 
+    # v3.9 P3-a：pending 候选池 + 消息审核 CLI
+    pend = sub.add_parser("pending", help="v3.9：候选池与消息审核")
+    psub = pend.add_subparsers(dest="pending_cmd")
+    pl = psub.add_parser("list", help="列出候选（JSONL）")
+    pl.add_argument("--all", action="store_true", help="含已处理项")
+    pa = psub.add_parser("accept", help="收指定序号/批次")
+    pa.add_argument("specs", nargs="*", help="序号 1..n 或 all")
+    pa.add_argument("--src", default=None, help="来源：origin|weixin_home（必填白名单）")
+    pa.add_argument("--code", default=None, help="批次码（多批必填）")
+    pk = psub.add_parser("skip", help="本批全跳")
+    pk.add_argument("--src", default=None)
+    pk.add_argument("--code", default=None)
+    pe = psub.add_parser("expire", help="14 天 TTL 过期扫描")
+    papp = psub.add_parser("apply", help="解析回复原文并执行")
+    papp.add_argument("--reply", required=True, help="回复原文，如 收 3 5 / 收 all / 跳 / K7Q2 收 1")
+    papp.add_argument("--src", default=None)
+    papp.add_argument("--code", default=None, help="批次码（多批必填；也可含在 --reply 前缀）")
+    pck = psub.add_parser("check", help="触发检测（≥5 且有新批）；--emit-summary 输出摘要")
+    pck.add_argument("--emit-summary", action="store_true", dest="emit_summary")
+    pad = psub.add_parser("add", help="注入一条候选（stdin JSON；生成侧接口，P3-b 用）")
+
     r = sub.add_parser("recent", help="最近 N 条（JSONL 输出）")
     r.add_argument("n", type=int, nargs="?", default=20)
 
@@ -2380,6 +2791,7 @@ def main():
         "update": cmd_update,
         "delete": cmd_delete,
         "merge": cmd_merge,
+        "pending": cmd_pending,
         "recent": cmd_recent,
         "stats": cmd_stats,
         "todos": cmd_todos,
