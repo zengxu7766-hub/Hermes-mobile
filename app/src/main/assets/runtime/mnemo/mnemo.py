@@ -2295,6 +2295,20 @@ def _close_batch(batch):
         _save_pending_state(s)
 
 
+def _auto_close_empty_batches():
+    """v3.9 验收 P1-1 方案 A：批内已无 pending 条目的未关闭批次自动关批。
+    在 accept/expire/skip 改变状态后调用，避免已 notified 批持续吸纳新候选导致触发链死锁。"""
+    s = _pending_state()
+    active_batches = {str(r.get("batch") or "") for r in _pending_active()}
+    changed = False
+    for code, meta in s.get("batches", {}).items():
+        if isinstance(meta, dict) and not meta.get("closed") and code not in active_batches:
+            meta["closed"] = True
+            changed = True
+    if changed:
+        _save_pending_state(s)
+
+
 def cmd_pending_check(args):
     """触发检测：pending 是否 ≥5、是否有未通知的新批；输出摘要 JSON 并置位 notified。"""
     active = _pending_active()
@@ -2350,6 +2364,7 @@ def cmd_pending_expire(args):
                                          "reason": "ttl", "created": now_iso()})
     if expired:
         _mark_pending([r["id"] for r in expired if r.get("id")], "expired")
+        _auto_close_empty_batches()  # P1-1：TTL 清空批同步关批（回执 P2-3）
         _pending_audit("expire", None, [r.get("id") for r in expired], None,
                        "pending expire", "ok", "ttl")
         notice("PENDING_TTL", "{} 条候选因超过 {} 天 TTL 进 rejected".format(len(expired), PENDING_TTL_DAYS))
@@ -2465,6 +2480,7 @@ def _accept_by_ids(pids, batch, src, cmdline):
         append_one(item)
         accepted.append(item["id"])
     _mark_pending(pids, "accepted")
+    _auto_close_empty_batches()  # P1-1：收空即关批，解除触发链死锁
     _pending_audit("accept", batch, pids, src, cmdline, "ok")
     try:
         rebuild_state()
@@ -2481,6 +2497,8 @@ def _accept_by_ids(pids, batch, src, cmdline):
 
 def cmd_pending(args):
     sub = getattr(args, "pending_cmd", None)
+    # P2-1：审计 cmd 记命令原文（含子命令），不再只记 "pending"
+    args.cmdline = " ".join(sys.argv[1:])
     if sub == "list":
         cmd_pending_list(args)
     elif sub == "accept":
@@ -2517,8 +2535,10 @@ def cmd_pending(args):
         # 供生成器/P3-b 注入候选（本期提供接口，生成链不在本期）
         # 归入当前未关闭批次（取最新关闭批次）；无则新建批次——候选按批积累，≥5 触发一次
         state = _pending_state()
+        # P1-1 方案 A：只归入未关闭且未 notified 的批；已通知批不再吸纳新候选，
+        # 否则处理完一批后新候选落回旧批、notified 定格 true，触发链死锁。
         open_codes = [c for c, m in state.get("batches", {}).items()
-                      if isinstance(m, dict) and not m.get("closed")]
+                      if isinstance(m, dict) and not m.get("closed") and not m.get("notified")]
         if open_codes:
             open_codes.sort(key=lambda c: str(state["batches"][c].get("created") or ""))
             code = open_codes[-1]
