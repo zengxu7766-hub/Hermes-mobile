@@ -1858,21 +1858,23 @@ def cmd_brief(args):
                 use_semantic = True
 
     scored = []
+    TODO_W = 0.15   # 待办加成固定权重（单计；开放问题先用固定次权重，实测后再调）
     for it in pool:
         recency = _recency_factor(it, today)
-        todo_bonus = 0.15 if it.get("id") in open_todo_ids else 0.0
+        is_todo = 1.0 if it.get("id") in open_todo_ids else 0.0
         if use_semantic:
             cos = semantic_scores.get(it.get("id"))
             if cos is None:
                 continue  # 语义召回只排有向量的候选
             relevance = cos
-            score = 0.55 * relevance + 0.30 * recency + 0.15 * (1.0 if todo_bonus else 0.0)
+            # v3.7 验收 B1 修复：待办加成只计一次（原 0.15 变量 + 0.15 布尔项双计为 0.30）
+            score = 0.55 * relevance + 0.30 * recency + TODO_W * is_todo
             reason = "semantic"
         else:
-            # 退化：纯近因 + 待办（无语义相关维度）
-            score = 0.85 * recency + todo_bonus
+            # 退化：纯近因 + 待办（无语义相关维度），同样单计
+            score = 0.85 * recency + TODO_W * is_todo
             reason = "keyword"
-        scored.append((score, it, reason, bool(todo_bonus)))
+        scored.append((score, it, reason, bool(is_todo)))
 
     # 排序：分数降序；同分用 when/created 降序、id 降序（复用 contract_sort 的次要键口径）
     scored.sort(key=lambda x: x[1].get("id") or "", reverse=True)
@@ -1885,13 +1887,14 @@ def cmd_brief(args):
         _mark_mode("brief:keyword")
 
     emit([x[1] for x in scored[:k]])
+    # v3.7 验收 B2 修复：汇总行走 stderr，不污染 stdout 的 JSONL 结果行
     print("mnemo brief summary: " + json.dumps({
         "mode": "brief:semantic" if use_semantic else "brief:keyword",
         "days": days, "pool": len(pool), "recalled": len(scored), "returned": min(k, len(scored)),
-        "todo_weight": 0.15, "weights": {
-            "semantic": 0.55, "recency": 0.30, "todo": 0.15,
-        } if use_semantic else {"recency": 0.85, "todo": 0.15},
-    }, ensure_ascii=False, separators=(",", ":")))
+        "todo_weight": TODO_W, "weights": {
+            "semantic": 0.55, "recency": 0.30, "todo": TODO_W,
+        } if use_semantic else {"recency": 0.85, "todo": TODO_W},
+    }, ensure_ascii=False, separators=(",", ":")), file=sys.stderr)
     flush_notices()
 
 
