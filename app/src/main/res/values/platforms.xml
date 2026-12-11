@@ -69,7 +69,7 @@
     <string name="platform_qr_failed">扫码授权未完成，请重新获取二维码，并在对应平台确认。</string>
     <string name="platform_saved">配置已保存并交由 Hermes 加载，请发送消息验证收发。</string>
     <string name="platform_official_guide">官方教程</string>
-    <string name="home_dashboard">打开网页端</string>
+    <string name="home_dashboard">打开工作台</string>
     <string name="hermes_start_gateway">启动网关</string>
     <string name="hermes_stop_gateway">停止网关</string>
     <string name="hermes_restart_gateway">重启网关</string>
