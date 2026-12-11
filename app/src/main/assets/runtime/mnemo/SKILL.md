@@ -72,10 +72,11 @@ mnemo import < zip>                 # 从备份恢复（库非空默认拒绝，
 输出约定：`search` / `get` / `recent` 输出固定 JSONL（一行一条 JSON，空结果无输出）。检索通道标记走 stderr 一行 `mnemo mode: semantic|keyword`，不进 JSONL；结构化提示走 stderr 一行 `mnemo notice: {"code","level","message"}`（W001–W010 / E001–E002 / v3.6 新增 E_supersedes_dangling、E_supersedes_cycle、W_supersedes_multi_successor、SUPERSEDED），App 会内联渲染；`status` 输出 JSON 含 `mode` 字段。
 坐标模式零结果时发 `EMPTY_FILTERED` notice 且不降级，用户可移除坐标转全库模式（显式切换，非自动降级）。
 
-v3.6 检索可解释：`search --explain` 时，每个候选一条 `mnemo explain: {id,raw_cos,lexical,recency_factor,sort_score,hit_reason}` 走 stderr，末条 `mnemo explain summary: {recalled,filtered,hit}`；`hit_reason` 为闭合枚举 `semantic|keyword|fallback|filtered_by_min`，被 `--min` 剔除的标 `filtered:true`。正式结果行字段集不变，agent 不得把 explain 行当检索结果。
+v3.6 检索可解释：`search --explain` 时，每个候选一条 `mnemo explain: {id,raw_cos,lexical,recency_factor,sort_score,hit_reason}` 走 stderr，末条 `mnemo explain summary: {recalled,filtered,hit,returned}`；`hit`=`returned`=经 k/limit 截断后的命中返回数（非召回数）。`hit_reason` 为闭合枚举 `semantic|keyword|fallback|filtered_by_min`，被 `--min` 剔除的标 `filtered:true`。正式结果行字段集不变，agent 不得把 explain 行当检索结果。
+`--min`（默认 0.42）是**语义相似度阈值，仅在语义通道生效**：关键词模式的分数是词命中率（命中词数/查询词数），与相似度不同口径，不走 min 过滤；因此 `filtered_by_min` 只出现在语义路径。这是对 v3.5 既有口径的沿用，关键词模式传 `--min` 不影响结果。
 v3.6 失效链：常规 search 不返回已被取代的旧条；`get <旧id>` 会发 `SUPERSEDED` notice 指明接任 id。写入（add/update）带 `supersedes` 时硬校验悬空引用与成环，违规拒写。
 
-v3.6 统计与待办：`stats` 输出单个 JSON（total/by_cat/by_dim/people_top10/last_7d/last_30d/earliest_when/latest_when/superseded_count/todo_open），不读向量；`todos` 输出现役 `#待办`（未被 `#已办` 新条 supersedes），按 when 升序、缺 when 落尾，行格式与 search 同构。二者只输出结构化数据，人类视图交 UI。**D5 约束**：`stats.todo_open` 与 `todos` 条数同源（同一判定函数），agent 可据此互相校验。
+v3.6 统计与待办：`stats` 输出单个 JSON（total/by_cat/by_dim/people_top10/last_7d/last_30d/earliest_when/latest_when/superseded_count/todo_open），不读向量；`todos` 输出现役 `#待办`，按 when 升序、缺 when 落尾，行格式与 search 同构。二者只输出结构化数据，人类视图交 UI。**待办判定（单一口径）**：含 `#待办`（tag 或 event 文本）且**不含 `#已办`**、未归档、未被新条通过 supersedes 取代——`tags:["#待办","#已办"]` 视为已完成，不进 todos。`#已办` 作为任务级状态标签，以当前条自身标签判定即可。**D5 约束**：`stats.todo_open` 与 `todos` 条数同源（同一判定函数 `_is_open_todo`），agent 可据此互相校验。
 
 ## 条目字段
 

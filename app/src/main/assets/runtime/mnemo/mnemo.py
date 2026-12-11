@@ -1375,11 +1375,12 @@ def _mark_mode(mode):
 
 
 def _emit_explain(rows, recalled, filtered, hit):
-    """v3.6 F2：分解分走 stderr 独立 JSONL，不污染正式结果行。hit_reason 闭合枚举。"""
+    """v3.6 F2：分解分走 stderr 独立 JSONL，不污染正式结果行。hit_reason 闭合枚举。
+    summary.hit = 命中数（经 k/limit 截断后的返回数）；returned 为其同义别名，避免误读为召回命中数。"""
     for r in rows:
         print("mnemo explain: " + json.dumps(r, ensure_ascii=False, separators=(",", ":")), file=sys.stderr)
     print("mnemo explain summary: " + json.dumps(
-        {"recalled": recalled, "filtered": filtered, "hit": hit},
+        {"recalled": recalled, "filtered": filtered, "hit": hit, "returned": hit},
         ensure_ascii=False, separators=(",", ":")), file=sys.stderr)
 
 
@@ -1658,15 +1659,21 @@ def _tag_values(item, dim):
 
 
 def _is_open_todo(item, active_sup):
-    """D5 唯一待办判定：含 #待办 tag、未归档、且未被 #已办 新条通过 supersedes 取代。
-    被取代判定用 state 失效链；取代者是否带 #已办 不强制（保留"新条记结论"的宽松语义）。"""
+    """D5 唯一待办判定：含 #待办、不含 #已办、未归档、且未被新条通过 supersedes 取代。
+    tags 与 event 文本两处都查（兼容历史写法）；一处修双消（stats.todo_open 复用本函数）。"""
     if item.get("archived"):
         return False
     tags = item.get("tags", []) or []
-    if "#待办" not in tags:
-        # 兼容 #待办 写在 event 文本里的历史写法
-        if "#待办" not in str(item.get("event") or ""):
-            return False
+    event_text = str(item.get("event") or "")
+    blob = tags if isinstance(tags, list) else []
+    # 含 #待办（tag 或 event 文本任一）
+    has_todo = ("#待办" in blob) or ("#待办" in event_text)
+    if not has_todo:
+        return False
+    # v3.6 验收 P0-1：同条或 event 文本带 #已办 即视为已完成，排除
+    has_done = ("#已办" in blob) or ("#已办" in event_text)
+    if has_done:
+        return False
     iid = item.get("id")
     if iid in active_sup:                 # 已被某新条取代 → 不再现役待办
         return False
