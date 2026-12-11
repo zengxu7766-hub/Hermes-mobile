@@ -11,9 +11,8 @@ import android.webkit.WebView
 import android.widget.FrameLayout
 import android.widget.ImageButton
 import android.widget.ProgressBar
-import androidx.activity.enableEdgeToEdge
-import androidx.core.view.ViewCompat
-import androidx.core.view.WindowInsetsCompat
+import androidx.core.content.ContextCompat
+import androidx.core.view.WindowCompat
 import io.hermes.android.runtime.HermesGateway
 
 /** 简洁的 Hermes Web 管理后台（Webapp，端口取自 [HermesGateway.DASHBOARD_PORT]）WebView 容器。 */
@@ -193,17 +192,20 @@ class HermesWebActivity : LocalizedActivity() {
         // 不再显示顶部标题栏：网页端自己就是完整界面，多一条"Hermes 网页端"只是占地方。
         // 刷新改为下拉手势不可靠，所以保留返回键导航；需要刷新时重进即可。
 
-        // 沉浸式状态栏：内容延伸到状态栏底下，状态栏透明，由网页自身的浅色背景填充。
-        // enableEdgeToEdge 默认按系统深色模式选图标颜色，基类 onPostCreate 会再按
-        // lightStatusIcons=true 纠正为深色图标（网页是浅色背景）。
-        enableEdgeToEdge()
+        // 放弃 edge-to-edge：webapp 网页用 100dvh 布局，输入框 position:fixed bottom:0，
+        // 需要 WebView 的可视高度真实随键盘变化。edge-to-edge + decorFitsSystemWindows=false
+        // 会让 adjustResize 失效、WebView 不随键盘缩小；网页又缺 viewport-fit=cover，
+        // safe-area 也不生效，导致键盘遮住输入框、顶栏钻进状态栏。
+        // 交给系统处理状态栏/导航栏（decorFitsSystemWindows=true），Manifest 的
+        // adjustResize 恢复生效，键盘弹起时 WebView 真正缩小，输入框随之上移。
+        WindowCompat.setDecorFitsSystemWindows(window, true)
+        @Suppress("DEPRECATION")
+        window.statusBarColor = ContextCompat.getColor(this, R.color.webview_status_bar)
 
-        // FrameLayout：WebView 铺满底层，悬浮按钮和进度条叠在上面。
-        // 完全沉浸式：不加任何状态栏 padding，WebView 占满整个屏幕（含状态栏区域）。
-        // 之前用 status_bar_height 加 padding 会挤压 WebView 高度，导致网页内部的
-        // 输入框被顶出可视区域。网页顶部本身有一段空白，透明状态栏悬浮其上不遮挡内容。
+        // FrameLayout：WebView 铺满内容区（状态栏下方），悬浮按钮和进度条叠在上面。
+        // 系统已处理状态栏/导航栏，这里不再手动加 insets padding。
         val root = FrameLayout(this).apply {
-            setBackgroundColor(android.graphics.Color.WHITE)
+            setBackgroundColor(ContextCompat.getColor(this@HermesWebActivity, android.R.color.white))
         }
         // 隐藏青绿色进度分隔线：进度条移到顶部且不显示（透明度0）
         val progress = ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal).apply {
@@ -229,22 +231,6 @@ class HermesWebActivity : LocalizedActivity() {
                     progress.progress = newProgress
                 }
             }
-        }
-        // 顶底都按系统 insets 让开，但方式与早期硬编码 status_bar_height 不同：
-        // - 顶部：内容不能钻到状态栏底下（截图里顶栏被状态栏盖住），补 statusBars().top。
-        // - 底部：网页 composer 贴 WebView 底边，edge-to-edge 下会被系统导航条切掉，
-        //   网页 safe-area 因缺 viewport-fit=cover 不生效，补 navigationBars().bottom。
-        // 之前顶部 padding 把输入框顶出去，是"硬编码 padding + 底部没让开"叠加造成的；
-        // 现在底部已单独让开，顶部补 inset 不会再把输入框挤出屏幕。
-        ViewCompat.setOnApplyWindowInsetsListener(webView) { v, insets ->
-            val status = insets.getInsets(WindowInsetsCompat.Type.statusBars())
-            val nav = insets.getInsets(WindowInsetsCompat.Type.navigationBars())
-            val ime = insets.getInsets(WindowInsetsCompat.Type.ime())
-            // 键盘弹起时以 ime.bottom 作为底部让位（它已含导航栏高度），让 WebView 内容
-            // 随键盘上移，输入框不被盖住；键盘收起时退回 navigationBars.bottom。
-            val bottom = if (ime.bottom > nav.bottom) ime.bottom else nav.bottom
-            v.setPadding(0, status.top, 0, bottom)
-            insets
         }
         root.addView(progress)
         root.addView(webView)
