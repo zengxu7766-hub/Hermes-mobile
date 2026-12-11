@@ -74,7 +74,6 @@
     <string name="hermes_stop_gateway">停止网关</string>
     <string name="hermes_restart_gateway">重启网关</string>
     <string name="hermes_not_configured">Hermes 尚未完成初始化配置，请先在终端运行 hermes setup。</string>
-    <string name="hermes_dashboard_not_running">网页端尚未启动，请先点「启动网关」。</string>
     <string name="runtime_process_preflight_failed">当前系统未能创建 Ubuntu 线程或子进程。已尝试兼容启动，请导出诊断以确认系统或容器限制。详情：%1$s</string>
     <string name="runtime_output_interrupted">命令已结束，但读取输出时中断。请重试；再次出现时导出诊断，保留本次操作记录。</string>
     <string name="hermes_instance_inspection_timeout">检查现有 Hermes 实例超时，尚未启动第二个实例。请稍后重试；仍失败可进行环境检查或分享诊断。</string>
