@@ -2,4 +2,6 @@
 <resources>
     <!-- 悬浮菜单圆形按钮底色（深灰，约 87% 不透明）。 -->
     <color name="webview_fab_background">#DD202536</color>
+    <!-- WebView 状态栏底色：浅色，配深色图标与网页浅色背景一致。 -->
+    <color name="webview_status_bar">#FFF8FAFF</color>
 </resources>
