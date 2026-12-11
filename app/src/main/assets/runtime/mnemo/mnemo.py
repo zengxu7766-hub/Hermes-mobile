@@ -3,6 +3,7 @@
 
 一行一条 JSON，存于 ~/.hermes/mnemo/events.jsonl（append-only）。
 命令：add/search/get/update/delete/recent/export/import/embed/similar/status
+      v3.6：search --explain/--include-superseded（分解分走 stderr，不污染结果行）
 约定：add/update 从 stdin 读 JSON；search/get/recent 输出 JSONL；错误走 stderr。
 语义检索：依赖独立 venv（~/.hermes/mnemo/venv/bin/python），缺失时静默退关键词，
          任何向量环节失败都不阻止写入。
@@ -10,6 +11,11 @@
 五维检索（v2.6）：纲 cats + 坐标 五维（when/people/地点/项目线/场景）。
 检索语法：位置 token `维度:值`，`值1|值2` 维内 OR，`|` 一律 OR、`:` 只拆第一个，
 CLI 层无引号语义；违规值跳过并 W004。排序契约见 4.10（含 null 兜底）。
+
+v3.6（F1 失效链 + F2 可解释）：新条可选 supersedes:[旧id]，旧条不改写；
+失效状态记在派生 state.json（events_sha 自检，可整段重建，不进备份）；
+常规检索默认排除被取代条，--include-superseded 放行并标 superseded_by；
+get 命中被取代条发 SUPERSEDED notice。写入硬校验 dangling/cycle（与 lint 同一函数）。
 """
 import sys
 import os
@@ -26,6 +32,7 @@ HOME = os.environ.get("HOME", "/root")
 DATA_DIR = os.path.join(HOME, ".hermes", "mnemo")
 EVENTS = os.path.join(DATA_DIR, "events.jsonl")
 VECTORS = os.path.join(DATA_DIR, "vectors.jsonl")
+STATE = os.path.join(DATA_DIR, "state.json")       # 派生索引（失效链/墓碑），events_sha 自检，不进备份
 TAXONOMY = os.path.join(DATA_DIR, "taxonomy.yml")
 MODELS = os.path.join(DATA_DIR, "models")
 VENV_PY = os.path.join(DATA_DIR, "venv", "bin", "python")
@@ -51,6 +58,7 @@ DEFAULTS = {
     "created": None,
     "links": [],
     "archived": False,
+    "supersedes": [],   # v3.6 F1：本条取代的旧 id 列表（可选字段，旧数据 fail-open）
 }
 BUSINESS_FIELDS = ("when", "people", "event", "tags", "quotes", "source")
 
@@ -154,6 +162,131 @@ def read_all():
             except Exception:
                 continue
     return out
+
+
+# ---------------- v3.6 F1/F7：派生索引 state.json（可弃可重建，不进备份）----------------
+
+def _events_sha():
+    """events.jsonl 内容 hash；文件不存在视为空库 hash，供 state 自检。"""
+    h = hashlib.sha256()
+    if os.path.isfile(EVENTS):
+        with open(EVENTS, "rb") as f:
+            for chunk in iter(lambda: f.read(65536), b""):
+                h.update(chunk)
+    return h.hexdigest()
+
+
+def _successor_time(item):
+    """接任者排序键：when 缺失回落 created（与 _sort_time_value 同口径）。"""
+    return item.get("when") or item.get("created") or ""
+
+
+def rebuild_state():
+    """从 events.jsonl 全量重算 state.json。任何损坏/缺失都走这里，不读不修复旧 state。"""
+    items = read_all()
+    by_id = {it.get("id"): it for it in items if it.get("id")}
+    superseded = {}     # 旧id -> [接任id...]（按 when 降序，现役代表取 [0]）
+    for it in items:
+        iid = it.get("id")
+        if not iid:
+            continue
+        for old in (it.get("supersedes") or []):
+            if old in by_id:                     # dangling 由 add 写入时硬拒；这里只接纳存在的
+                superseded.setdefault(old, []).append(iid)
+    for old, succs in superseded.items():
+        # 去重 + 按接任者 when 降序（多条接任时现值代表取最新）
+        succs = list(dict.fromkeys(succs))
+        succs.sort(key=lambda sid: _successor_time(by_id.get(sid, {})), reverse=True)
+        superseded[old] = succs
+    tombstoned = {}     # 被合并id -> 保留id（v3.8 F7 预置结构，本期不填）
+    state = {
+        "version": 1,
+        "events_sha": _events_sha(),
+        "superseded": superseded,
+        "tombstoned": tombstoned,
+        "generated_at": now_iso(),
+    }
+    os.makedirs(DATA_DIR, exist_ok=True)
+    fd, tmp = tempfile.mkstemp(prefix="state-", suffix=".json", dir=DATA_DIR)
+    try:
+        with os.fdopen(fd, "w", encoding="utf-8") as f:
+            json.dump(state, f, ensure_ascii=False, separators=(",", ":"))
+            f.flush()
+            os.fsync(f.fileno())
+        os.replace(tmp, STATE)
+    except Exception:
+        try:
+            os.unlink(tmp)
+        except OSError:
+            pass
+    return state
+
+
+def ensure_state():
+    """读 state；events_sha 不一致或文件损坏则静默全量重建（派生可弃铁律）。"""
+    try:
+        with open(STATE, "r", encoding="utf-8") as f:
+            state = json.load(f)
+        if state.get("version") == 1 and state.get("events_sha") == _events_sha():
+            if "superseded" in state and "tombstoned" in state:
+                return state
+    except Exception:
+        pass
+    return rebuild_state()
+
+
+def _active_superseded(state=None):
+    """返回 {旧id: 现役接任id}（多条接任取 when 最新者）。"""
+    state = state or ensure_state()
+    return {old: (succs[0] if succs else None)
+            for old, succs in (state.get("superseded") or {}).items() if succs}
+
+
+def _supersedes_issues(items, item):
+    """纯判定：返回 item 的 supersedes 问题列表 [(符号码, 描述)]，写入与 lint 共用（D1 同一函数）。
+    items 为库内全部条目（item 若已在库中，应已替换为新值）。"""
+    issues = []
+    ids = {it.get("id") for it in items if it.get("id")}
+    succs = item.get("supersedes") or []
+    if not isinstance(succs, list):
+        return [("E_supersedes_dangling", "supersedes 必须是 id 数组")]
+    for old in succs:
+        if old not in ids:
+            issues.append(("E_supersedes_dangling", "指向不存在的 id: " + str(old)))
+    # 成环检测：边 = 新条 -> 其 supersedes 的旧条；从本条出发沿边 DFS，能回到自身即环。
+    iid = item.get("id")
+    graph = {}                                  # 新id -> [被取代的旧id...]
+    for it in items:
+        if it.get("id"):
+            graph[it["id"]] = list(it.get("supersedes") or [])
+    if iid:
+        graph[iid] = list(succs)
+        if iid in succs:
+            issues.append(("E_supersedes_cycle", "自指"))
+        else:
+            seen = set()
+            stack = list(succs)
+            cycle = False
+            while stack:
+                node = stack.pop()
+                if node == iid:
+                    cycle = True
+                    break
+                if node in seen:
+                    continue
+                seen.add(node)
+                stack.extend(graph.get(node, []))
+            if cycle:
+                issues.append(("E_supersedes_cycle", "环形取代"))
+    return issues
+
+
+def _validate_supersedes(items, item):
+    """写入硬校验（D1 双轨）：dangling/cycle 任一问题即 err() 退出，先校验后落盘。"""
+    issues = _supersedes_issues(items, item)
+    if issues:
+        code, desc = issues[0]
+        err("supersedes " + desc, code)
 
 
 def _lock_fd():
@@ -780,6 +913,14 @@ def cmd_lint(args):
     all_canonical = set(dim_values) | set(tax.aliases.keys())
     seen_ids = set()
     today = datetime.now(timezone.utc).date()
+    # v3.6：供 supersedes 判定用的库内条目快照（含脏行，fail-open）
+    lint_items = [x[1] for x in rows if isinstance(x[1], dict)]
+    # v3.6：一条旧条被多条新条接任 → W_supersedes_multi_successor（只报不拦）
+    succ_count = {}
+    for _it in lint_items:
+        for _old in (_it.get("supersedes") or []):
+            succ_count[_old] = succ_count.get(_old, 0) + 1
+    multi_succ_olds = {k for k, v in succ_count.items() if v > 1}
 
     def report(level, ln, item, desc, suggestion):
         counts[level] = counts.get(level, 0) + 1
@@ -806,6 +947,16 @@ def cmd_lint(args):
         when = item.get("when")
         if not when and not item.get("when_inferred"):
             report("W", ln, item, "when 为空", "mnemo update <id> 补 --when 或确认归档")
+
+        # v3.6 规则：supersedes dangling/cycle（E，不修，与写入同一判定函数）
+        if item.get("supersedes"):
+            for code, desc in _supersedes_issues(lint_items, item):
+                report("E", ln, item, code + ": " + desc, "人工核查 supersedes 引用")
+        # v3.6：本条取代的旧条若被多条接任，报 W（只报不拦）
+        for _old in (item.get("supersedes") or []):
+            if _old in multi_succ_olds:
+                report("W", ln, item, "W_supersedes_multi_successor: " + str(_old),
+                       "确认是否多条新条重复接任同一旧条")
 
         tags = list(item.get("tags", []) or [])
         new_tags = []
@@ -1201,9 +1352,17 @@ def cmd_add(args):
     if _when_missing(raw):
         notice("W001", "add 缺 when，已填充当下时刻（含设备偏移）")
     item = normalize(raw, fill_when=True)
+    # v3.6 F1：supersedes 硬校验（dangling/cycle），先校验后落盘
+    if item.get("supersedes"):
+        _validate_supersedes(read_all(), item)
     warn_taxonomy(item)
     append_one(item)
     print(item["id"])
+    # 派生索引重建失败不得阻止写入成功
+    try:
+        rebuild_state()
+    except Exception:
+        pass
     try:
         ensure_index([item])
     except Exception:
@@ -1212,6 +1371,15 @@ def cmd_add(args):
 
 def _mark_mode(mode):
     print("mnemo mode: " + mode, file=sys.stderr)
+
+
+def _emit_explain(rows, recalled, filtered, hit):
+    """v3.6 F2：分解分走 stderr 独立 JSONL，不污染正式结果行。hit_reason 闭合枚举。"""
+    for r in rows:
+        print("mnemo explain: " + json.dumps(r, ensure_ascii=False, separators=(",", ":")), file=sys.stderr)
+    print("mnemo explain summary: " + json.dumps(
+        {"recalled": recalled, "filtered": filtered, "hit": hit},
+        ensure_ascii=False, separators=(",", ":")), file=sys.stderr)
 
 
 def cmd_search(args):
@@ -1242,6 +1410,11 @@ def cmd_search(args):
         conditions["when"] = whens
     has_filter = bool(conditions)
 
+    # v3.6 F1：失效链索引（默认排除被取代条；--include-superseded 放行）
+    active_sup = _active_superseded()
+    include_sup = bool(getattr(args, "include_superseded", False))
+    explain = bool(getattr(args, "explain", False))
+
     all_items = read_all()
     # 全库模式扫描池：按 created 写入序取最新 max_scan 条（4.12 null 事件按 created 参与不沉底）
     if not has_filter:
@@ -1255,6 +1428,9 @@ def cmd_search(args):
     candidates = []
     for it in pool:
         if it.get("archived") and not args.include_archived:
+            continue
+        # v3.6 F1：被取代条默认不进候选
+        if it.get("id") in active_sup and not include_sup:
             continue
         if has_filter:
             ok, hit = match_dimensions(it, conditions, tax)
@@ -1271,13 +1447,18 @@ def cmd_search(args):
         notice("EMPTY_FILTERED", "坐标条件无命中；可移除坐标进入全库模式", "info")
         flush_notices()
         _mark_mode("keyword")
+        if explain:
+            _emit_explain([], 0, 0, 0)
         return
 
     # 关键词切词：显式 --q + 解析出的关键词 token
     needles = tokenize_query(args.q) + [k for tok in keywords for k in tokenize_query(tok)]
 
     semantic_ok = False
-    scored = []  # (score, item, hit_axes)
+    scored = []  # (score, item, hit_axes, detail)
+    explain_rows = []
+    recalled = 0
+    filtered = 0
     # 4.10：显式 --mode keyword 强制关键词；--mode semantic / --semantic 走语义（环境缺失自动退关键词）
     force_keyword = (args.mode == "keyword")
     want_semantic = bool((args.semantic or args.mode == "semantic") and needles and env_ready()
@@ -1294,21 +1475,33 @@ def cmd_search(args):
                 sc = smap.get(it["id"])
                 if sc is None:
                     continue
+                recalled += 1
                 blob = json.dumps(it, ensure_ascii=False).lower()
                 kw_hits = sum(1 for n in needles if n.lower() in blob)
                 lexical = min(0.2, 0.1 * kw_hits)
                 # S6：总分 clamp 到 [0,1]，与 --min 0.42 阈值口径一致
-                score = min(1.0, max(0.0, min(1.0, sc)) + lexical)
+                raw_cos = min(1.0, max(0.0, sc))
+                score = min(1.0, raw_cos + lexical)
                 if it.get("archived"):
                     score *= 0.9
-                # S1 两段式：召回集合由 raw 分（与 r 无关）过阈值决定；
-                # recency 系数只参与排序重排，绝不改变命中集合。
+                r = min(1.0, max(0.0, getattr(args, "recency", 0.45)))
+                recency_factor = _recency_factor(it)
+                sort_score = score
+                if r:
+                    sort_score = score * (1.0 - r + r * recency_factor)
+                detail = {
+                    "id": it.get("id"), "raw_cos": round(raw_cos, 6),
+                    "lexical": round(lexical, 6), "recency_factor": recency_factor,
+                    "sort_score": round(sort_score, 6), "hit_reason": "semantic",
+                }
+                # S1 两段式：召回集合由 raw 分（与 r 无关）过阈值决定；recency 只重排。
                 if score >= args.min:
-                    r = min(1.0, max(0.0, getattr(args, "recency", 0.45)))  # S2默认0.45 + clamp
-                    sort_score = score
-                    if r:
-                        sort_score = score * (1.0 - r + r * _recency_factor(it))
-                    scored.append((sort_score, it, hit))
+                    scored.append((sort_score, it, hit, detail))
+                else:
+                    filtered += 1
+                    detail["filtered"] = True
+                    detail["hit_reason"] = "filtered_by_min"
+                    explain_rows.append(detail)
             semantic_ok = bool(scored)
 
     if not semantic_ok:
@@ -1319,23 +1512,49 @@ def cmd_search(args):
             kw_hits = sum(1 for n in needles if n.lower() in blob)
             if needles and kw_hits == 0:
                 continue
+            recalled += 1
             score = (kw_hits / len(needles)) if needles else 0.0
             if it.get("archived"):
                 score *= 0.9
-            scored.append((score, it, hit))
+            r = min(1.0, max(0.0, getattr(args, "recency", 0.45)))
+            recency_factor = _recency_factor(it)
+            sort_score = score * (1.0 - r + r * recency_factor) if r else score
+            reason = "keyword" if needles else "fallback"
+            detail = {
+                "id": it.get("id"), "raw_cos": 0.0, "lexical": round(score, 6),
+                "recency_factor": recency_factor, "sort_score": round(sort_score, 6),
+                "hit_reason": reason,
+            }
+            scored.append((sort_score, it, hit, detail))
 
     contract_sort(scored)
-    out = [it for _, it, _ in scored]
+    # explain：命中行也进 explain（stderr），正式结果行字段集不变
+    if explain:
+        for _, it, _, detail in scored:
+            explain_rows.append(detail)
+    out = [it for _, it, _, _ in scored]
     if args.k and args.k > 0:
         out = out[:args.k]
     if args.limit and args.limit > 0:
         out = out[:args.limit]
     mode = "semantic" if semantic_ok else "keyword"
     _mark_mode(mode)
+    # v3.6 F1：--include-superseded 的输出项带 superseded_by（用副本，不改库对象）
+    if include_sup and active_sup:
+        decorated = []
+        for it in out:
+            sid = active_sup.get(it.get("id"))
+            if sid:
+                it = dict(it)
+                it["superseded_by"] = sid
+            decorated.append(it)
+        out = decorated
     if getattr(args, "alias_display", False):
         amap = display_alias_map(load_taxonomy())
         out = [apply_alias_display(it, amap) for it in out] if amap else out
     emit(out)
+    if explain:
+        _emit_explain(explain_rows, recalled, filtered, len(out))
     flush_notices()
 
 
@@ -1343,6 +1562,10 @@ def cmd_get(args):
     _, it = find_by_id(read_all(), args.id)
     if it is None:
         err("未找到 id: " + args.id)
+    # v3.6 F1：被取代条额外发 SUPERSEDED notice（含接任 id），不影响 JSONL 结果行
+    active = _active_superseded()
+    if args.id in active and active[args.id]:
+        notice("SUPERSEDED", "已被 " + str(active[args.id]) + " 取代", "info")
     emit([it])
 
 
@@ -1358,8 +1581,14 @@ def cmd_update(args):
             merged[key] = raw[key]
     if "archived" in raw:
         merged["archived"] = raw["archived"]
+    # v3.6 F1：supersedes 单独合并（非 BUSINESS_FIELDS，避免触发词表重算），仍走 normalize 透传
+    if "supersedes" in raw:
+        merged["supersedes"] = raw["supersedes"]
     # 4.1：--when 修正不触发重算/注册/护栏/别名（normalize 对已有 when 不动，保持）
     items[idx] = normalize(merged, for_update=True)
+    # v3.6 F1：update 若带 supersedes，硬校验（dangling/cycle），先校验后落盘
+    if items[idx].get("supersedes"):
+        _validate_supersedes(items, items[idx])
     # C1：软校验（含别名归一）必须在落盘前完成，与 add 的「先校验后落盘」对齐；
     # 否则 warn_taxonomy 只改内存副本、不回写，库内残留别名脏值。
     # 4.1：--when / archived 修正不触发注册/同义/护栏/别名重算；
@@ -1369,6 +1598,10 @@ def cmd_update(args):
         warn_taxonomy(items[idx])
     atomic_write_all(items)
     print("updated " + args.id)
+    try:
+        rebuild_state()
+    except Exception:
+        pass
     try:
         ensure_index([items[idx]])
     except Exception:
@@ -1575,6 +1808,10 @@ def build_parser():
     s.add_argument("--max-scan", dest="max_scan", type=int, default=MAX_SCAN_DEFAULT)
     s.add_argument("--limit", type=int, default=0)
     s.add_argument("--include-archived", action="store_true", dest="include_archived")
+    s.add_argument("--include-superseded", action="store_true", dest="include_superseded",
+                   help="v3.6：返回已被取代的条目并标 superseded_by（默认排除）")
+    s.add_argument("--explain", action="store_true", dest="explain",
+                   help="v3.6：分解分走 stderr（raw_cos/lexical/recency_factor/sort_score/hit_reason）")
     s.add_argument("--alias-display", action="store_true", dest="alias_display",
                    help="输出按 alias 展示 canonical（4.11 S3，默认关闭不改 P1 契约）")
 
