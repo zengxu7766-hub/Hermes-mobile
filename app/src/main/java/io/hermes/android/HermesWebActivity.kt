@@ -230,12 +230,20 @@ class HermesWebActivity : LocalizedActivity() {
                 }
             }
         }
-        // 顶部保持沉浸式（状态栏透明、内容延伸上去），但底部要让开系统导航栏/手势区：
-        // 网页 composer 贴在 WebView 底边，edge-to-edge 下会被系统导航条切掉，而网页的
-        // safe-area 因缺 viewport-fit=cover 不生效，所以由 App 补底部 navigationBars inset。
+        // 顶底都按系统 insets 让开，但方式与早期硬编码 status_bar_height 不同：
+        // - 顶部：内容不能钻到状态栏底下（截图里顶栏被状态栏盖住），补 statusBars().top。
+        // - 底部：网页 composer 贴 WebView 底边，edge-to-edge 下会被系统导航条切掉，
+        //   网页 safe-area 因缺 viewport-fit=cover 不生效，补 navigationBars().bottom。
+        // 之前顶部 padding 把输入框顶出去，是"硬编码 padding + 底部没让开"叠加造成的；
+        // 现在底部已单独让开，顶部补 inset 不会再把输入框挤出屏幕。
         ViewCompat.setOnApplyWindowInsetsListener(webView) { v, insets ->
+            val status = insets.getInsets(WindowInsetsCompat.Type.statusBars())
             val nav = insets.getInsets(WindowInsetsCompat.Type.navigationBars())
-            v.setPadding(0, 0, 0, nav.bottom)
+            val ime = insets.getInsets(WindowInsetsCompat.Type.ime())
+            // 键盘弹起时以 ime.bottom 作为底部让位（它已含导航栏高度），让 WebView 内容
+            // 随键盘上移，输入框不被盖住；键盘收起时退回 navigationBars.bottom。
+            val bottom = if (ime.bottom > nav.bottom) ime.bottom else nav.bottom
+            v.setPadding(0, status.top, 0, bottom)
             insets
         }
         root.addView(progress)
