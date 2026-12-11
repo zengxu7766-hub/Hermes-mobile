@@ -41,6 +41,12 @@ object HermesGateway {
     /** 控制 Webapp 监听器开关的配置键（官方 config.yaml，`hermes config set` 写入）。 */
     private const val WEBAPP_ENABLED_KEY = "webapp.enabled"
 
+    /**
+     * Webapp 凭据的格式，与官方 `gateway/webapp_listener.py` 的 `_TOKEN_FORMAT` 一致：
+     * `secrets.token_urlsafe(32)` 产生 43 个 URL-safe 字符。格式不符视为无效，不注入页面。
+     */
+    private val WEBAPP_TOKEN_FORMAT = Regex("[A-Za-z0-9_-]{43}")
+
     private var gatewayProcess: Process? = null
     private var dashboardProcess: Process? = null
     private var scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
@@ -318,6 +324,35 @@ object HermesGateway {
         }
         log.append("[webapp] 端口 $DASHBOARD_PORT 未在 20 秒内就绪\n")
         false
+    }
+
+    /**
+     * 读取 Webapp 的浏览器凭据（dashboard session token）。
+     *
+     * v1.0.0 的 Webapp 不再把凭据注入页面（`SurfacePolicy("webapp").html_token = false`），
+     * 只允许通过一次性启动链接把凭据写进该标签页的 `sessionStorage`。启动链接要经过
+     * `_peer_is_server_user` 校验（读 `/proc/net/tcp` 比对连接属主 UID），而 Android 的
+     * SELinux 禁止应用读这个文件，因此链接在手机上无法兑换。
+     *
+     * 凭据本身由 gateway 存在 `$HERMES_HOME/webapp/session-token`（`browser_session_token`
+     * 写入，权限 0600）。这个路径在 rootfs 里，而 rootfs 就在 App 自己的数据目录下，
+     * 所以可以直接读文件，不必经过 proot。
+     *
+     * 文件不存在或格式不对时返回 null（格式为 `secrets.token_urlsafe(32)`，43 个 URL-safe 字符）。
+     */
+    fun readWebappSessionToken(context: Context): String? {
+        val root = File(context.filesDir, "runtime-data/ubuntu")
+        val candidates = listOf(
+            "root/.hermes/webapp/session-token",
+            "root/root/.hermes/webapp/session-token",
+            "root/root/.local/share/hermes/webapp/session-token",
+        )
+        val token = candidates
+            .map { File(root, it) }
+            .firstOrNull { it.isFile }
+            ?.let { file -> runCatching { file.readText().trim() }.getOrNull() }
+            .orEmpty()
+        return token.takeIf { WEBAPP_TOKEN_FORMAT.matches(it) }
     }
 
     /**
