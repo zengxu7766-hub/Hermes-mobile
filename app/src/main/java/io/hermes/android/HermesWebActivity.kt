@@ -10,9 +10,10 @@ import android.webkit.WebSettings
 import android.webkit.WebView
 import android.widget.FrameLayout
 import android.widget.ImageButton
-import android.widget.LinearLayout
 import android.widget.ProgressBar
 import androidx.activity.enableEdgeToEdge
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsCompat
 import io.hermes.android.runtime.HermesGateway
 
 /** 简洁的 Hermes Web 管理后台（Webapp，端口取自 [HermesGateway.DASHBOARD_PORT]）WebView 容器。 */
@@ -52,17 +53,32 @@ class HermesWebActivity : LocalizedActivity() {
         val lp = main.layoutParams as FrameLayout.LayoutParams
         val x = lp.leftMargin
         val y = lp.topMargin
+        // 两个功能按钮上下排开，间隔 actionSize+12，避免互相重叠。
+        // 横向智能避让：主按钮左边放得下就朝左展开，否则朝右，防止拖到左边时按钮跑出屏幕。
+        val centerY = y + fabSize / 2
+        val leftX = x - actionSize - 24
+        val rightX = x + fabSize + 24
+        val actionsX = if (leftX >= 0) leftX else rightX
+        // 纵向同样避让：主按钮靠上时两个功能按钮整体下移，靠下时整体上移。
+        val rootH = (fabMain?.parent as? View)?.height ?: 0
+        var refreshY = centerY - actionSize - 12
+        var homeY = centerY + 12
+        if (refreshY < 0) { refreshY = 0; homeY = actionSize + 12 }
+        if (homeY + actionSize > rootH && rootH > 0) {
+            homeY = rootH - actionSize
+            refreshY = (homeY - actionSize - 12).coerceAtLeast(0)
+        }
         fabRefresh?.let {
             (it.layoutParams as FrameLayout.LayoutParams).apply {
-                leftMargin = (x - actionSize - 16).coerceAtLeast(0)
-                topMargin = (y - actionSize / 2).coerceAtLeast(0)
+                leftMargin = actionsX.coerceAtLeast(0)
+                topMargin = refreshY.coerceAtLeast(0)
             }
             it.layoutParams = it.layoutParams
         }
         fabHome?.let {
             (it.layoutParams as FrameLayout.LayoutParams).apply {
-                leftMargin = (x - actionSize - 16).coerceAtLeast(0)
-                topMargin = (y + fabSize / 2 - actionSize / 2 + 16).coerceAtLeast(0)
+                leftMargin = actionsX.coerceAtLeast(0)
+                topMargin = homeY.coerceAtLeast(0)
             }
             it.layoutParams = it.layoutParams
         }
@@ -213,6 +229,14 @@ class HermesWebActivity : LocalizedActivity() {
                     progress.progress = newProgress
                 }
             }
+        }
+        // 顶部保持沉浸式（状态栏透明、内容延伸上去），但底部要让开系统导航栏/手势区：
+        // 网页 composer 贴在 WebView 底边，edge-to-edge 下会被系统导航条切掉，而网页的
+        // safe-area 因缺 viewport-fit=cover 不生效，所以由 App 补底部 navigationBars inset。
+        ViewCompat.setOnApplyWindowInsetsListener(webView) { v, insets ->
+            val nav = insets.getInsets(WindowInsetsCompat.Type.navigationBars())
+            v.setPadding(0, 0, 0, nav.bottom)
+            insets
         }
         root.addView(progress)
         root.addView(webView)

@@ -69,7 +69,7 @@
     <string name="platform_qr_failed">Authorization was not completed. Request another code and confirm in the corresponding app.</string>
     <string name="platform_saved">Saved and handed to Hermes. Send a message to verify delivery.</string>
     <string name="platform_official_guide">Official guide</string>
-    <string name="home_dashboard">Open web UI</string>
+    <string name="home_dashboard">Open workbench</string>
     <string name="hermes_start_gateway">Start gateway</string>
     <string name="hermes_stop_gateway">Stop gateway</string>
     <string name="hermes_restart_gateway">Restart gateway</string>
