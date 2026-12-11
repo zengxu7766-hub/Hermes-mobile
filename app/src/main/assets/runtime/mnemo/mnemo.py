@@ -4,6 +4,7 @@
 一行一条 JSON，存于 ~/.hermes/mnemo/events.jsonl（append-only）。
 命令：add/search/get/update/delete/recent/export/import/embed/similar/status
       v3.6：search --explain/--include-superseded（分解分走 stderr，不污染结果行）
+      v3.6：stats（聚合 JSON，不读向量）/ todos（现役待办，与 search 行格式同构）
 约定：add/update 从 stdin 读 JSON；search/get/recent 输出 JSONL；错误走 stderr。
 语义检索：依赖独立 venv（~/.hermes/mnemo/venv/bin/python），缺失时静默退关键词，
          任何向量环节失败都不阻止写入。
@@ -1637,6 +1638,150 @@ def cmd_recent(args):
     emit(items[:args.n])
 
 
+# ---------------- v3.6 F3 stats / F4 todos（D5：同源判定，禁止两份口径）----------------
+
+def _tag_values(item, dim):
+    """取某维度 tag 的值集合：cat 走 cat:；其余走 `维度:值`。"""
+    out = []
+    for t in item.get("tags", []) or []:
+        if not isinstance(t, str) or ":" not in t:
+            continue
+        d, _, v = t.partition(":")
+        v = v.strip()
+        if not v:
+            continue
+        if dim == "cat" and d == "cat":
+            out.append(v)
+        elif dim != "cat" and d == dim:
+            out.append(v)
+    return out
+
+
+def _is_open_todo(item, active_sup):
+    """D5 唯一待办判定：含 #待办 tag、未归档、且未被 #已办 新条通过 supersedes 取代。
+    被取代判定用 state 失效链；取代者是否带 #已办 不强制（保留"新条记结论"的宽松语义）。"""
+    if item.get("archived"):
+        return False
+    tags = item.get("tags", []) or []
+    if "#待办" not in tags:
+        # 兼容 #待办 写在 event 文本里的历史写法
+        if "#待办" not in str(item.get("event") or ""):
+            return False
+    iid = item.get("id")
+    if iid in active_sup:                 # 已被某新条取代 → 不再现役待办
+        return False
+    return True
+
+
+def _collect_open_todos(items=None, active_sup=None):
+    """F4/F3 共用的取数：返回按 when 升序（缺 when 落尾）的现役待办列表。"""
+    items = items if items is not None else read_all()
+    active_sup = active_sup if active_sup is not None else _active_superseded()
+    todos = [it for it in items if _is_open_todo(it, active_sup)]
+    # when 升序；缺 when（None/空）落尾，用 created 兜底仍视为缺 → 落尾
+    todos.sort(key=lambda it: (
+        1 if (it.get("when") is None or (isinstance(it.get("when"), str) and not it.get("when").strip())) else 0,
+        _sort_time_value(it),
+    ))
+    return todos
+
+
+def cmd_todos(args):
+    """F4：列 #待办 且未被取代的条目，when 升序，行格式与 search 同构（emit）。"""
+    todos = _collect_open_todos()
+    tax = load_taxonomy()
+    # 复用 search 的结构过滤参数（--cat/--people/--since）
+    conditions = {}
+    if getattr(args, "cat", None):
+        conditions["cat"] = [tax.alias_of(c.strip()) for c in str(args.cat).split("|")]
+    if getattr(args, "people", None):
+        conditions["people"] = [tax.alias_of(p) for p in args.people]
+    if getattr(args, "since", None):
+        conditions["when"] = [">=" + args.since]
+    if conditions:
+        kept = []
+        for it in todos:
+            ok, _ = match_dimensions(it, conditions, tax)
+            if ok:
+                kept.append(it)
+        todos = kept
+    emit(todos)
+    flush_notices()
+
+
+def _age_bucket(when_or_created, today):
+    """返回距今天数；无有效日期返回 None。"""
+    raw = when_or_created
+    if not raw:
+        return None
+    try:
+        d = date.fromisoformat(str(raw)[:10])
+    except Exception:
+        return None
+    return (today - d).days
+
+
+def cmd_stats(args):
+    """F3：纯本地聚合，不读向量不联网，输出固定 key 的单个 JSON（D5：todo_open 同源 todos）。"""
+    items = read_all()
+    tax = load_taxonomy()
+    today = datetime.now(timezone.utc).date()
+    state = ensure_state()
+
+    by_cat = {}
+    by_dim = {}          # 维度 -> {值: 数量}
+    people_count = {}
+    earliest, latest = None, None
+    last_7d = last_30d = 0
+    for it in items:
+        # cat
+        for c in _all_cats(it) or ([_first_cat(it)] if _first_cat(it) else []):
+            by_cat[c] = by_cat.get(c, 0) + 1
+        # 其余维度：tags 里的 `维度:值`
+        for t in it.get("tags", []) or []:
+            if isinstance(t, str) and ":" in t:
+                d, _, v = t.partition(":")
+                v = v.strip()
+                if d and v and d != "cat":
+                    by_dim.setdefault(d, {})
+                    by_dim[d][v] = by_dim[d].get(v, 0) + 1
+        # people
+        for p in (it.get("people", []) or []):
+            pv = tax.alias_of(p) if isinstance(p, str) else p
+            people_count[pv] = people_count.get(pv, 0) + 1
+        # 时间：earliest/latest 用 when（缺回落 created）
+        tv = _sort_time_value(it)
+        if tv:
+            day = str(tv)[:10]
+            if earliest is None or day < earliest:
+                earliest = day
+            if latest is None or day > latest:
+                latest = day
+        # 写入量：按 created 统计近 7/30 天
+        age = _age_bucket(it.get("created"), today)
+        if age is not None:
+            if 0 <= age <= 7:
+                last_7d += 1
+            if 0 <= age <= 30:
+                last_30d += 1
+
+    people_top10 = sorted(people_count.items(), key=lambda x: (-x[1], str(x[0])))[:10]
+    result = {
+        "total": len(items),
+        "by_cat": by_cat,
+        "by_dim": by_dim,
+        "people_top10": [{"people": p, "count": c} for p, c in people_top10],
+        "last_7d": last_7d,
+        "last_30d": last_30d,
+        "earliest_when": earliest,
+        "latest_when": latest,
+        "superseded_count": len(state.get("superseded") or {}),
+        "todo_open": len(_collect_open_todos(items, _active_superseded(state))),
+    }
+    print(json.dumps(result, ensure_ascii=False, separators=(",", ":")))
+    flush_notices()
+
+
 def cmd_embed(args):
     if not env_ready():
         err("语义环境未就绪（venv/模型缺失），请在 App 记忆页安装")
@@ -1827,6 +1972,13 @@ def build_parser():
     r = sub.add_parser("recent", help="最近 N 条（JSONL 输出）")
     r.add_argument("n", type=int, nargs="?", default=20)
 
+    # v3.6 F3/F4
+    st = sub.add_parser("stats", help="本地聚合统计（单个 JSON，不读向量）")
+    td = sub.add_parser("todos", help="列现役待办（JSONL，与 search 同构）")
+    td.add_argument("--since", default=None, help="只列 when >= 该日期的待办")
+    td.add_argument("--cat", default=None)
+    td.add_argument("--people", nargs="*", default=[])
+
     e = sub.add_parser("embed", help="补缺嵌入 / 全量重建索引")
     e.add_argument("--rebuild", action="store_true")
 
@@ -1869,6 +2021,8 @@ def main():
         "update": cmd_update,
         "delete": cmd_delete,
         "recent": cmd_recent,
+        "stats": cmd_stats,
+        "todos": cmd_todos,
         "embed": cmd_embed,
         "similar": cmd_similar,
         "status": cmd_status,

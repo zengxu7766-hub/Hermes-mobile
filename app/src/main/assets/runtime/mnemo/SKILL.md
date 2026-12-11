@@ -13,7 +13,7 @@ metadata:
 
 轻量外接记忆工具：每条事件一行 JSON、追加写入、可检索（关键词默认，语义可选）。不常驻、不开端口、基础功能仅需标准库。
 
-本说明书对应 v3.6（五维检索 + 语义时间权重 + lint 体检 + 导入自愈 + 失效链 + 检索可解释）：纲（cats）+ 五维坐标（when/people/地点/项目线/场景），检索语法与词表 v3 均由 CLI 实现；环境细节保持抽象化（agent 只通过 `mnemo status` 感知语义环境）。能力归属：v3.6 = 失效链（supersedes）+ search --explain/--include-superseded。
+本说明书对应 v3.6（五维检索 + 语义时间权重 + lint 体检 + 导入自愈 + 失效链 + 检索可解释）：纲（cats）+ 五维坐标（when/people/地点/项目线/场景），检索语法与词表 v3 均由 CLI 实现；环境细节保持抽象化（agent 只通过 `mnemo status` 感知语义环境）。能力归属：v3.6 = 失效链（supersedes）+ search --explain/--include-superseded + stats 统计 + todos 待办视图。
 
 ## 与其他记忆形式的分工
 
@@ -53,6 +53,8 @@ mnemo search [位置token...] [--q 关键词] [--semantic|--mode semantic|keywor
     # --recency：语义排序时间权重，默认 0.45；0=关闭=纯相似度（回归口径）
     # v3.6 --include-superseded：默认排除被取代条；加此项才返回并带 superseded_by
     # v3.6 --explain：分解分走 stderr（mnemo explain: 行 + 汇总行），不污染正式 JSONL
+mnemo stats                        # v3.6：本地聚合统计（单个 JSON，不读向量不联网）
+mnemo todos [--since 日期] [--cat 分类] [--people 人物]   # v3.6：现役 #待办，when 升序，JSONL 与 search 同构
 mnemo gen-fixture N            # 程序化构造规模集（验收用，兼容 --gen-fixture N 写法）
     # --alias-display 可选：输出按 alias 展示 canonical（默认关闭，保持数据原样）
 mnemo get <id>                      # 按 id 取一条
@@ -72,6 +74,8 @@ mnemo import < zip>                 # 从备份恢复（库非空默认拒绝，
 
 v3.6 检索可解释：`search --explain` 时，每个候选一条 `mnemo explain: {id,raw_cos,lexical,recency_factor,sort_score,hit_reason}` 走 stderr，末条 `mnemo explain summary: {recalled,filtered,hit}`；`hit_reason` 为闭合枚举 `semantic|keyword|fallback|filtered_by_min`，被 `--min` 剔除的标 `filtered:true`。正式结果行字段集不变，agent 不得把 explain 行当检索结果。
 v3.6 失效链：常规 search 不返回已被取代的旧条；`get <旧id>` 会发 `SUPERSEDED` notice 指明接任 id。写入（add/update）带 `supersedes` 时硬校验悬空引用与成环，违规拒写。
+
+v3.6 统计与待办：`stats` 输出单个 JSON（total/by_cat/by_dim/people_top10/last_7d/last_30d/earliest_when/latest_when/superseded_count/todo_open），不读向量；`todos` 输出现役 `#待办`（未被 `#已办` 新条 supersedes），按 when 升序、缺 when 落尾，行格式与 search 同构。二者只输出结构化数据，人类视图交 UI。**D5 约束**：`stats.todo_open` 与 `todos` 条数同源（同一判定函数），agent 可据此互相校验。
 
 ## 条目字段
 
