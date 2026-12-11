@@ -6,7 +6,8 @@
       v3.6：search --explain/--include-superseded（分解分走 stderr，不污染结果行）
       v3.6：stats（聚合 JSON，不读向量）/ todos（现役待办，与 search 行格式同构）
       v3.7：brief（主动召回，近因+语义+未办待办加权）/ timeline（按日分组事件流水）
-约定：add/update 从 stdin 读 JSON；search/get/recent 输出 JSONL；错误走 stderr。
+      v3.8：merge（合并去重+墓碑）/ 附件 attachments（引用+alt 检索+--attached 过滤）
+约定：add/update 从 stdin 读 JSON；search/get/recent/brief 输出 JSONL；错误走 stderr。
 语义检索：依赖独立 venv（~/.hermes/mnemo/venv/bin/python），缺失时静默退关键词，
          任何向量环节失败都不阻止写入。
 
@@ -22,6 +23,11 @@ get 命中被取代条发 SUPERSEDED notice。写入硬校验 dangling/cycle（�
 v3.7（F5 brief + F6 timeline）：brief 复用 v3.5/v3.6 评分中间量，按
 语义相关+近因+未办待办加权召回近 N 天；无模型或空 query 退化 mode brief:keyword。
 timeline 按 D3 每日一行 JSON 输出，被取代/墓碑条不出现，缺 when 落尾并标 when_inferred。
+
+v3.8（F7 merge + F8 attachments）：merge 把多个 drop 的 quotes/tags/links 归拢到 keep，
+drop 不物理删除、记 tombstoned_by 墓碑（从事件派生 state.tombstoned），常规检索/统计排除墓碑；
+方向校验 W_merge_direction，幂等不重复吸收。attachments 只存 {type,ref,alt} 引用不搬字节，
+alt 纳入关键词/语义检索，--attached 过滤，引用失效只报 W_attachment_missing（UI 缩略图联调项）。
 """
 import sys
 import os
@@ -65,6 +71,7 @@ DEFAULTS = {
     "links": [],
     "archived": False,
     "supersedes": [],   # v3.6 F1：本条取代的旧 id 列表（可选字段，旧数据 fail-open）
+    "attachments": [],  # v3.8 F8：附件引用 [{type,ref,alt}]，只存引用不搬字节（可选，fail-open）
 }
 BUSINESS_FIELDS = ("when", "people", "event", "tags", "quotes", "source")
 
@@ -127,6 +134,11 @@ def normalize(raw, for_update=False, fill_when=False):
     # D2：when_inferred 非 DEFAULTS 键，须显式透传，否则读取链路 normalize 会丢标
     if raw.get("when_inferred") is not None:
         item["when_inferred"] = raw["when_inferred"]
+    # v3.8 F7：tombstoned_by 非 DEFAULTS 键，显式透传（被 merge 合并且指向保留条）
+    if raw.get("tombstoned_by") is not None:
+        item["tombstoned_by"] = raw["tombstoned_by"]
+    # v3.8 F8：attachments 字段护栏——只保留 {type,ref,alt} 合法项，畸形降级为空（fail-open）
+    item["attachments"] = _valid_attachments(item.get("attachments"))
     for key in ("people", "tags", "quotes", "links"):
         if not isinstance(item[key], list):
             item[key] = []
@@ -204,7 +216,12 @@ def rebuild_state():
         succs = list(dict.fromkeys(succs))
         succs.sort(key=lambda sid: _successor_time(by_id.get(sid, {})), reverse=True)
         superseded[old] = succs
-    tombstoned = {}     # 被合并id -> 保留id（v3.8 F7 预置结构，本期不填）
+    tombstoned = {}     # v3.8 F7：被合并id -> 保留id（从事件 tombstoned_by 派生）
+    for it in items:
+        iid = it.get("id")
+        keeper = it.get("tombstoned_by")
+        if iid and keeper and keeper in by_id and keeper != iid:
+            tombstoned[iid] = keeper
     state = {
         "version": 1,
         "events_sha": _events_sha(),
@@ -249,9 +266,57 @@ def _active_superseded(state=None):
 
 
 def _active_tombstoned(state=None):
-    """v3.7 供 brief/timeline 排除墓碑：返回 {被合并id: 保留id}（F7 预置结构，本期只读）。"""
+    """v3.7 供 brief/timeline 排除墓碑：返回 {被合并id: 保留id}（v3.8 F7 从事件派生）。"""
     state = state or ensure_state()
     return {k: v for k, v in (state.get("tombstoned") or {}).items() if k}
+
+
+# ---------------- v3.8 F7/F8：合并墓碑与附件引用 ----------------
+
+def _valid_attachments(raw):
+    """F8：附件数组护栏——只保留 {type,ref,alt} 形状合法的项，畸形的丢弃（fail-open）。"""
+    out = []
+    if not isinstance(raw, list):
+        return out
+    for a in raw:
+        if not isinstance(a, dict):
+            continue
+        typ, ref = a.get("type"), a.get("ref")
+        if typ not in ("image", "audio", "file") or not isinstance(ref, str) or not ref:
+            continue
+        out.append({"type": typ, "ref": ref, "alt": str(a.get("alt") or "")})
+    return out
+
+
+def _attachment_alt_text(it):
+    """F8：把附件的 alt 拼进可检索文本（关键词检索覆盖 alt）。"""
+    return " ".join(str(a.get("alt") or "") for a in (it.get("attachments") or []) if isinstance(a, dict))
+
+
+def _check_attachment_refs(items):
+    """F8：引用查不到只报 W_attachment_missing（只报不拦，UI 联调项）。
+    ref 形如 diary/<id>#res/<n>；这里只做基本形状与目的库是否存在的轻量校验，不解析资源本体。"""
+    for it in items:
+        for a in (it.get("attachments") or []):
+            if not isinstance(a, dict):
+                continue
+            ref = str(a.get("ref") or "")
+            # 形状：diary/...#res/... 或以已知前缀开头；畸形引用报缺失提示
+            ok = ("#res/" in ref) or ref.startswith(("diary/", "session/", "file/"))
+            if not ok:
+                notice("W_attachment_missing",
+                       "附件引用可能失效: {} (id={})".format(ref, it.get("id")), "warn")
+
+
+def _merge_direction_issue(keep, drops, items):
+    """F7 W_merge_direction：不许合并「曾取代 keep 的新条」——若某 drop 的 supersedes 含 keep，
+    说明 drop 是 keep 的接任新条，反向合并违反先后。返回违规 drop id 列表（只报并跳过）。"""
+    bad = []
+    for d in drops:
+        did = d.get("id")
+        if did and keep.get("id") in (d.get("supersedes") or []):
+            bad.append(did)
+    return bad
 
 
 def _supersedes_issues(items, item):
@@ -1154,6 +1219,7 @@ def item_text(it):
     parts += list(it.get("people", []) or [])
     parts += list(it.get("tags", []) or [])
     parts += list(it.get("quotes", []) or [])
+    parts += [_attachment_alt_text(it)]   # v3.8 F8：附件 alt 纳入语义文本
     return " ".join(str(p) for p in parts if p)
 
 
@@ -1368,6 +1434,9 @@ def cmd_add(args):
     if item.get("supersedes"):
         _validate_supersedes(read_all(), item)
     warn_taxonomy(item)
+    # v3.8 F8：附件引用查不到只报 W_attachment_missing（不阻断写入）
+    if item.get("attachments"):
+        _check_attachment_refs([item])
     append_one(item)
     print(item["id"])
     # 派生索引重建失败不得阻止写入成功
@@ -1427,6 +1496,9 @@ def cmd_search(args):
     active_sup = _active_superseded()
     include_sup = bool(getattr(args, "include_superseded", False))
     explain = bool(getattr(args, "explain", False))
+    # v3.8 F7/F8：墓碑条默认排除；--attached 按附件类型过滤
+    tomb = _active_tombstoned()
+    attached_filter = getattr(args, "attached", None)
 
     all_items = read_all()
     # 全库模式扫描池：按 created 写入序取最新 max_scan 条（4.12 null 事件按 created 参与不沉底）
@@ -1444,6 +1516,14 @@ def cmd_search(args):
             continue
         # v3.6 F1：被取代条默认不进候选
         if it.get("id") in active_sup and not include_sup:
+            continue
+        # v3.8 F7：墓碑条（被 merge 合并）默认不进候选
+        if it.get("id") in tomb:
+            continue
+        # v3.8 F8：--attached 过滤（有任一该类型附件才命中）
+        if attached_filter and not any(
+                isinstance(a, dict) and a.get("type") == attached_filter
+                for a in (it.get("attachments") or [])):
             continue
         if has_filter:
             ok, hit = match_dimensions(it, conditions, tax)
@@ -1489,7 +1569,7 @@ def cmd_search(args):
                 if sc is None:
                     continue
                 recalled += 1
-                blob = json.dumps(it, ensure_ascii=False).lower()
+                blob = (json.dumps(it, ensure_ascii=False) + " " + _attachment_alt_text(it)).lower()
                 kw_hits = sum(1 for n in needles if n.lower() in blob)
                 lexical = min(0.2, 0.1 * kw_hits)
                 # S6：总分 clamp 到 [0,1]，与 --min 0.42 阈值口径一致
@@ -1521,7 +1601,7 @@ def cmd_search(args):
         # 关键词模式：score = 命中查询词数 / 查询词数（4.10）
         scored = []
         for it, hit in candidates:
-            blob = json.dumps(it, ensure_ascii=False).lower()
+            blob = (json.dumps(it, ensure_ascii=False) + " " + _attachment_alt_text(it)).lower()
             kw_hits = sum(1 for n in needles if n.lower() in blob)
             if needles and kw_hits == 0:
                 continue
@@ -1579,6 +1659,10 @@ def cmd_get(args):
     active = _active_superseded()
     if args.id in active and active[args.id]:
         notice("SUPERSEDED", "已被 " + str(active[args.id]) + " 取代", "info")
+    # v3.8 F7：墓碑条 get 可见，发 TOMBSTONED notice 指明归并到的 keep id
+    tomb = _active_tombstoned()
+    if args.id in tomb and tomb[args.id]:
+        notice("TOMBSTONED", "已合并入 " + str(tomb[args.id]), "info")
     emit([it])
 
 
@@ -1597,6 +1681,9 @@ def cmd_update(args):
     # v3.6 F1：supersedes 单独合并（非 BUSINESS_FIELDS，避免触发词表重算），仍走 normalize 透传
     if "supersedes" in raw:
         merged["supersedes"] = raw["supersedes"]
+    # v3.8 F8：attachments 单独合并（非 BUSINESS_FIELDS，不触发词表重算）
+    if "attachments" in raw:
+        merged["attachments"] = raw["attachments"]
     # 4.1：--when 修正不触发重算/注册/护栏/别名（normalize 对已有 when 不动，保持）
     items[idx] = normalize(merged, for_update=True)
     # v3.6 F1：update 若带 supersedes，硬校验（dangling/cycle），先校验后落盘
@@ -1642,6 +1729,70 @@ def cmd_delete(args):
             os.close(lfd)
     except Exception:
         pass
+
+
+def cmd_merge(args):
+    """v3.8 F7：mnemo merge <keep> <drops...> [--yes]
+    把 drop 的 quotes/tags/links 归拢到 keep，drop 不物理删除、记 tombstoned_by 墓碑。
+    --yes 必填（防误操作）；方向校验 W_merge_direction；幂等（已合并 drop 不重复吸收）。"""
+    if not getattr(args, "yes", False):
+        err("merge 需显式 --yes 确认；用法: mnemo merge <keep> <drops...> --yes")
+    keep_id = args.keep
+    drop_ids = list(args.drops or [])
+    if not drop_ids:
+        err("merge 至少需要一个 drop id")
+    items = read_all()
+    idx_keep, keep = find_by_id(items, keep_id)
+    if keep is None:
+        err("未找到 keep id: " + keep_id)
+    state = ensure_state()
+    tomb = _active_tombstoned(state)
+    active_sup = _active_superseded(state)
+
+    # 解析 drops（去重、排除 keep 自身、排除已被合并的幂等场景）
+    seen, drops = set(), []
+    for did in drop_ids:
+        if did == keep_id or did in seen:
+            continue
+        seen.add(did)
+        di, d = find_by_id(items, did)
+        if d is None:
+            err("未找到 drop id: " + did)
+        if tomb.get(did) == keep_id:
+            continue      # 幂等：已经合并进 keep，跳过
+        drops.append((di, d))
+
+    # 方向校验：drop 曾 supersedes keep（是 keep 的接任新条）→ 只报 W 并跳过
+    bad = _merge_direction_issue(keep, [d for _, d in drops], items)
+    for bid in bad:
+        notice("W_merge_direction",
+               "拒绝反向合并: {} 曾取代 keep({})".format(bid, keep_id), "warn")
+    drops = [(di, d) for di, d in drops if d.get("id") not in bad]
+
+    # 归拢 quotes/tags/links（去重保序）
+    def absorb(dst_key):
+        acc = list(keep.get(dst_key) or [])
+        for _, d in drops:
+            for v in (d.get(dst_key) or []):
+                if v not in acc:
+                    acc.append(v)
+        keep[dst_key] = acc
+
+    for k in ("quotes", "tags", "links"):
+        absorb(k)
+    # 墓碑：drop 不删行，标记归 keep
+    for di, d in drops:
+        items[di] = dict(d)
+        items[di]["tombstoned_by"] = keep_id
+
+    atomic_write_all(items)
+    print("merged {} drops into {}: {}".format(len(drops), keep_id,
+                                                ",".join(d.get("id") for _, d in drops)))
+    try:
+        rebuild_state()
+    except Exception:
+        pass
+    flush_notices()
 
 
 def cmd_recent(args):
@@ -1695,7 +1846,9 @@ def _collect_open_todos(items=None, active_sup=None):
     """F4/F3 共用的取数：返回按 when 升序（缺 when 落尾）的现役待办列表。"""
     items = items if items is not None else read_all()
     active_sup = active_sup if active_sup is not None else _active_superseded()
-    todos = [it for it in items if _is_open_todo(it, active_sup)]
+    tomb = _active_tombstoned()
+    # v3.8 F7：墓碑条（被 merge 合并）不作为现役待办（D5 同源：stats.todo_open 与 todos 一致）
+    todos = [it for it in items if it.get("id") not in tomb and _is_open_todo(it, active_sup)]
     # when 升序；缺 when（None/空）落尾，用 created 兜底仍视为缺 → 落尾
     todos.sort(key=lambda it: (
         1 if (it.get("when") is None or (isinstance(it.get("when"), str) and not it.get("when").strip())) else 0,
@@ -1745,6 +1898,9 @@ def cmd_stats(args):
     tax = load_taxonomy()
     today = datetime.now(timezone.utc).date()
     state = ensure_state()
+    # v3.8 F7：常规统计排除墓碑条（被 merge 合并的不计入）
+    tomb = _active_tombstoned(state)
+    items = [it for it in items if it.get("id") not in tomb]
 
     by_cat = {}
     by_dim = {}          # 维度 -> {值: 数量}
@@ -2133,6 +2289,8 @@ def build_parser():
                    help="v3.6：分解分走 stderr（raw_cos/lexical/recency_factor/sort_score/hit_reason）")
     s.add_argument("--alias-display", action="store_true", dest="alias_display",
                    help="输出按 alias 展示 canonical（4.11 S3，默认关闭不改 P1 契约）")
+    s.add_argument("--attached", choices=["image", "audio", "file"], default=None,
+                   help="v3.8 F8：只返回含该类型附件的条目")
 
     g = sub.add_parser("get", help="按 id 取一条")
     g.add_argument("id")
@@ -2142,6 +2300,11 @@ def build_parser():
 
     d = sub.add_parser("delete", help="按 id 删")
     d.add_argument("id")
+
+    mg = sub.add_parser("merge", help="v3.8 F7：合并多条到 keep（drop 记墓碑，不物理删除）")
+    mg.add_argument("keep")
+    mg.add_argument("drops", nargs="+")
+    mg.add_argument("--yes", action="store_true", help="显式确认，必填")
 
     r = sub.add_parser("recent", help="最近 N 条（JSONL 输出）")
     r.add_argument("n", type=int, nargs="?", default=20)
@@ -2203,6 +2366,7 @@ def main():
         "get": cmd_get,
         "update": cmd_update,
         "delete": cmd_delete,
+        "merge": cmd_merge,
         "recent": cmd_recent,
         "stats": cmd_stats,
         "todos": cmd_todos,

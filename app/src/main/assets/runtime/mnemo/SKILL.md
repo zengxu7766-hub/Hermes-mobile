@@ -1,7 +1,7 @@
 ---
 name: mnemo
 description: "外接记忆 mnemo：记事件（mnemo add）、搜回忆（mnemo search）的轻量事件流水。"
-version: 3.7.0
+version: 3.8.0
 author: Hermes Agent
 license: MIT
 metadata:
@@ -13,7 +13,7 @@ metadata:
 
 轻量外接记忆工具：每条事件一行 JSON、追加写入、可检索（关键词默认，语义可选）。不常驻、不开端口、基础功能仅需标准库。
 
-本说明书对应 v3.7（五维检索 + 语义时间权重 + lint 体检 + 导入自愈 + 失效链 + 检索可解释 + 主动召回 + 时间线）：纲（cats）+ 五维坐标（when/people/地点/项目线/场景），检索语法与词表 v3 均由 CLI 实现；环境细节保持抽象化（agent 只通过 `mnemo status` 感知语义环境）。能力归属：v3.6 = 失效链（supersedes）+ search --explain/--include-superseded + stats 统计 + todos 待办视图；v3.7 = brief 主动召回 + timeline 时间线。
+本说明书对应 v3.8（五维检索 + 语义时间权重 + lint 体检 + 导入自愈 + 失效链 + 检索可解释 + 主动召回 + 时间线 + 合并去重 + 附件引用）：纲（cats）+ 五维坐标（when/people/地点/项目线/场景），检索语法与词表 v3 均由 CLI 实现；环境细节保持抽象化（agent 只通过 `mnemo status` 感知语义环境）。能力归属：v3.6 = 失效链（supersedes）+ search --explain/--include-superseded + stats 统计 + todos 待办视图；v3.7 = brief 主动召回 + timeline 时间线；v3.8 = merge 合并去重/墓碑 + attachments 附件引用。
 
 ## 与其他记忆形式的分工
 
@@ -30,7 +30,7 @@ metadata:
 ├── events.jsonl     唯一数据源（append-only，一行一条 JSON）
 ├── mnemo.py         唯一代码入口
 ├── vectors.jsonl    嵌入索引（派生数据，不备份，可整段重建）
-├── state.json       v3.6 派生索引（失效链/墓碑，events_sha 自检，不备份，损坏自动重建）
+├── state.json       v3.6/v3.8 派生索引（失效链/墓碑，events_sha 自检，不备份，损坏自动重建；v3.8 墓碑从事件 tombstoned_by 派生）
 ├── taxonomy.yml     词表（可选；缺失 = 不启用词表）
 └── （语义检索的模型与独立 python 环境由 UI 管理，agent 无需关心路径）
 ```
@@ -48,20 +48,22 @@ metadata:
 
 ```bash
 mnemo add < event.json              # 从 stdin 读一整条 JSON（id/created 由脚本生成）
-mnemo search [位置token...] [--q 关键词] [--semantic|--mode semantic|keyword] [--k 5] [--min 0.42] [--people 人物] [--from|--f 日期] [--to|--t 日期] [--cat 分类] [--tags 标签] [--dim 维度:值] [--max-scan 20000] [--include-archived] [--recency 0..1] [--include-superseded] [--explain]
+mnemo search [位置token...] [--q 关键词] [--semantic|--mode semantic|keyword] [--k 5] [--min 0.42] [--people 人物] [--from|--f 日期] [--to|--t 日期] [--cat 分类] [--tags 标签] [--dim 维度:值] [--max-scan 20000] [--include-archived] [--recency 0..1] [--include-superseded] [--explain] [--attached image|audio|file]
     # 位置token：维度:值，维内 OR 用 `值1|值2`，跨维 AND；CLI 无引号语义，`|` 一律 OR、`:` 只拆第一个
     # --recency：语义排序时间权重，默认 0.45；0=关闭=纯相似度（回归口径）
     # v3.6 --include-superseded：默认排除被取代条；加此项才返回并带 superseded_by
     # v3.6 --explain：分解分走 stderr（mnemo explain: 行 + 汇总行），不污染正式 JSONL
+    # v3.8 --attached：只返回含该类型附件的条目；关键词检索已覆盖附件 alt
 mnemo stats                        # v3.6：本地聚合统计（单个 JSON，不读向量不联网）
 mnemo todos [--since 日期] [--cat 分类] [--people 人物]   # v3.6：现役 #待办，when 升序，JSONL 与 search 同构
 mnemo brief [--q 话题] [--k 5] [--days 7]  # v3.7：主动召回近 N 天，语义相关+近因+未办待办加权，JSONL 与 search 同构
 mnemo timeline [--from 日期] [--to 日期]    # v3.7：按日分组时间线，D3 每日一行 JSON，被取代/墓碑条不出现
 mnemo gen-fixture N            # 程序化构造规模集（验收用，兼容 --gen-fixture N 写法）
     # --alias-display 可选：输出按 alias 展示 canonical（默认关闭，保持数据原样）
-mnemo get <id>                      # 按 id 取一条
+mnemo get <id>                      # 按 id 取一条（被取代发 SUPERSEDED、墓碑发 TOMBSTONED notice）
 mnemo update <id> < event.json      # 按 id 改
 mnemo delete <id>                   # 按 id 删
+mnemo merge <keep> <drops...> --yes # v3.8：合并去重，drop 记墓碑不物理删除，需 --yes 确认
 mnemo recent [N]                    # 最近 N 条
 mnemo embed [--rebuild]             # 补缺嵌入 / 全量重建索引
 mnemo similar <id> [--k 5]          # 以某条为种子找相近
@@ -71,7 +73,7 @@ mnemo export [--out 路径]            # 导出备份 zip（不指定则写默�
 mnemo import < zip>                 # 从备份恢复（库非空默认拒绝，需 --force）；v3.5 起自动重建语义索引并打印 coverage
 ```
 
-输出约定：`search` / `get` / `recent` / `brief` 输出固定 JSONL（一行一条 JSON，空结果无输出）；`timeline` 输出每日一行 `{"date","items":[...]}`（缺 when 的尾桶 date 为 `"null"` 并带 `when_inferred:true`）。检索通道标记走 stderr 一行 `mnemo mode: semantic|keyword`，brief 走 `mnemo mode: brief:semantic|brief:keyword`，均不进 JSONL；结构化提示走 stderr 一行 `mnemo notice: {"code","level","message"}`（W001–W010 / E001–E002 / v3.6 新增 E_supersedes_dangling、E_supersedes_cycle、W_supersedes_multi_successor、SUPERSEDED），App 会内联渲染；`status` 输出 JSON 含 `mode` 字段。
+输出约定：`search` / `get` / `recent` / `brief` 输出固定 JSONL（一行一条 JSON，空结果无输出）；`timeline` 输出每日一行 `{"date","items":[...]}`（缺 when 的尾桶 date 为 `"null"` 并带 `when_inferred:true`）。检索通道标记走 stderr 一行 `mnemo mode: semantic|keyword`，brief 走 `mnemo mode: brief:semantic|brief:keyword`，均不进 JSONL；结构化提示走 stderr 一行 `mnemo notice: {"code","level","message"}`（W001–W010 / E001–E002 / v3.6 新增 E_supersedes_dangling、E_supersedes_cycle、W_supersedes_multi_successor、SUPERSEDED / v3.8 新增 W_merge_direction、W_attachment_missing、TOMBSTONED），App 会内联渲染；`status` 输出 JSON 含 `mode` 字段。
 坐标模式零结果时发 `EMPTY_FILTERED` notice 且不降级，用户可移除坐标转全库模式（显式切换，非自动降级）。
 
 v3.6 检索可解释：`search --explain` 时，每个候选一条 `mnemo explain: {id,raw_cos,lexical,recency_factor,sort_score,hit_reason}` 走 stderr，末条 `mnemo explain summary: {recalled,filtered,hit,returned}`；`hit`=`returned`=经 k/limit 截断后的命中返回数（非召回数）。`hit_reason` 为闭合枚举 `semantic|keyword|fallback|filtered_by_min`，被 `--min` 剔除的标 `filtered:true`。正式结果行字段集不变，agent 不得把 explain 行当检索结果。
@@ -84,6 +86,10 @@ v3.7 主动召回与时间线：
 - `brief` 取近 `--days`（默认 7）天内事件（when 缺回落 created，超窗/未来不纳入），按 **语义相关 + 近因 + 未办待办** 加权输出 `--k`（默认 5）条 JSONL（行格式与 search 同构），stderr 出汇总 `mnemo brief summary: {...}`。有 `--q` 且语义环境就绪时走 `mode brief:semantic`（权重 semantic 0.55 / recency 0.30 / todo 0.15）；**无 `--q` 或语义不可用时退化** `mode brief:keyword`（仅 recency 0.85 + 待办 0.15），不生成自然语言夜报。被取代/墓碑/归档条不进召回。默认路径（近因+待办）与 `--q` 路径（叠加语义相关）区分力由验收 fixture 比对。
 - `timeline [--from/--to]` 按 D3 每日一行 `{"date","items":[{"id","when","event","cat","people"}]}` 输出，日期升序、日内按 when 升序；被取代/墓碑/归档条不出现；**缺 when 的条目落尾到 `"date":"null"` 专用桶并标 `when_inferred:true`**（不输出空日）。有区间过滤时缺 when 条目不参与。
 
+v3.8 合并去重与附件引用：
+- `mnemo merge <keep> <drops...> --yes`：把每个 drop 的 `quotes`/`tags`/`links` 归拢到 keep（去重保序），drop **不物理删除**、在自身标 `tombstoned_by:<keep>` 作为墓碑。`--yes` 必填防误操作。方向校验：若某 drop 的 `supersedes` 含 keep（它是 keep 的接任新条），报 `W_merge_direction` 并跳过该 drop。幂等：已合并进 keep 的 drop 再 merge 不重复吸收。常规 search/stats/todos/brief/timeline **默认排除墓碑条**；`get <墓碑id>` 仍可见并发出 `TOMBSTONED` notice（含 keep id）。
+- 附件 `attachments`（可选）：数组，每项 `{type:image|audio|file, ref, alt}`；**只存引用不搬字节**。`alt` 纳入关键词与语义检索文本；`search --attached image|audio|file` 只返回含该类型附件的条目；引用形状不合规只发 `W_attachment_missing` notice、不阻断写入。ref 指向日记/会话资源通道（如 `diary/123#res/45`），CLI 只验"存取/过滤/告警"，**UI 缩略图渲染为双方联调项**，不并入 mnemo 单方闭环。
+
 ## 条目字段
 
 - `when`：事发时间 ISO8601，如 `2026-11-26T18:30+08:00`（缺省 = 当下；import 缺 when 写 null 并标 `when_inferred:"import"`，读取/更新会保留该标记）
@@ -93,6 +99,8 @@ v3.7 主动召回与时间线：
 - `quotes`：原文引用数组，带说话人前缀 `"说话人：『原文』"`，不超 3 句
 - `source`：`session/<id>` 或 `diary/<id>`；状态型更新时新条 `links` 旧条，旧条不删
 - `supersedes`（v3.6，可选）：本条取代的旧事件 id 数组，如 `["evt-20261201-xxx"]`；旧条内容不改，失效状态记在 state.json。写入时硬校验引用存在与无环（悬空/成环拒写）；常规检索默认不返回被取代条。`#待办` 完成用新条带 `#已办` 并 `supersedes` 旧待办条，不回头改旧条
+- `attachments`（v3.8，可选）：附件引用数组 `[{"type":"image","ref":"diary/123#res/45","alt":"蓝花瓶"}]`；type 取 image/audio/file，只存引用不搬字节；alt 可被检索；引用失效只报 `W_attachment_missing`
+- `tombstoned_by`（v3.8，可选，系统写入）：本条被 merge 合并入的 keep id；带此字段即为墓碑，常规检索/统计不出现，`get` 仍可见并发 `TOMBSTONED` notice。agent 不手写此字段
 
 ## 语义检索
 
@@ -162,6 +170,7 @@ aliases:
 - `mnemo lint --fix`：仅修三类安全项并打印前后值——别名归一（按 taxonomy.aliases）、值首尾空格、大小写统一；其余规则只报不修
 - 8 条规则：W_dim_unknown（维度不在 dims）/ W_val_unknown（值不在词表无别名）/ W_cat_unknown（cat 不在六纲）/ W_people_unknown（人不在词表）/ W_dup_suspect（同日正文前 40 字符相近，正文 <20 字跳过；输出配对 id）/ W_stale_todo（`#待办` 未归档超 30 天）/ E_id_dup（同 id 多行）/ W_when_missing（when 为空；带 when_inferred 标记的推断/导入事件不报）
 - v3.6 新增 3 条：E_supersedes_dangling（supersedes 指向不存在 id）/ E_supersedes_cycle（supersedes 成环或自指，与写入同一判定函数）/ W_supersedes_multi_successor（一条旧条被多条新条接任，只报不拦；检索取 when 最新的接任者）
+- v3.8 新增的 W_merge_direction / W_attachment_missing / TOMBSTONED 属**命令期 notice**（merge/add/get 路径），不是 lint 规则，lint 不检这三项
 - 配合检索三件套翻欠账：`mnemo search --q "#待办" --mode keyword`；翻项目线：`mnemo search "项目线:X" --mode keyword`；翻时段：`--from/--to`
 
 ## 健康检查与修复边界
@@ -195,3 +204,20 @@ aliases:
 - `add`/`update` 走 stdin；底层为临时文件+rename 原子重写，不断电不坏
 - 事件条目保持一句话；生活叙事交日记应用
 - 重装向导不覆盖数据；语义检索环境由 UI 管理，重装不自动删
+
+## 附录：notice 符号码映射（编号一经占用不得重排）
+
+| 符号 | 级别 | 含义 | 引入版本 |
+|---|---|---|---|
+| W001–W010 | warn | add/import/词表/多纲/扫描池等既有提示 | ≤v3.5 |
+| E001 / E002 | error | 多纲 / 保留名维度 | ≤v3.5 |
+| E_supersedes_dangling | error | supersedes 指向不存在 id | v3.6 |
+| E_supersedes_cycle | error | supersedes 成环或自指 | v3.6 |
+| W_supersedes_multi_successor | warn | 一条旧条被多条新条接任 | v3.6 |
+| SUPERSEDED | notice | get 命中被取代条 | v3.6 |
+| EMPTY_FILTERED | notice | 坐标模式零结果 | ≤v3.5 |
+| W_merge_direction | warn | merge 方向违反先后（drop 曾取代 keep），跳过该 drop | v3.8 |
+| W_attachment_missing | warn | 附件 ref 形状不合规 / 可能失效，不阻断写入 | v3.8 |
+| TOMBSTONED | notice | get 命中墓碑条（已 merge 入 keep） | v3.8 |
+
+> 说明：v3.6 起新码采用**符号命名**而非数字编号，与 W001–W010/E001–E002 数字序列互不占用；本表为权威清单，新增符号只追加、不重排。
