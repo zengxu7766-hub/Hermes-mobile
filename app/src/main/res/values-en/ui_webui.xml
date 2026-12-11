@@ -68,4 +68,7 @@
     <string name="ui_webapp_bundle_build_now">"Build now"</string>
     <string name="ui_webapp_bundle_building">"Building the Web UI. Do not exit…"</string>
     <string name="ui_webapp_bundle_build_failed">"Web UI build failed. See the logs for details."</string>
+    <string name="ui_webview_menu">"Web UI menu"</string>
+    <string name="ui_webview_refresh">"Refresh page"</string>
+    <string name="ui_webview_back_to_app">"Back to App home"</string>
 </resources>
