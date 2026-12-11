@@ -29,13 +29,17 @@ data class HermesGatewayState(
  * "停止"执行官方 `hermes gateway stop` 优雅关闭，再 destroy 本 App 拉起的进程兜底。
  * 进程由 App 前台服务持有，停止时只管理本 App 拉起的进程，不影响用户在终端手动启动的会话。
  *
- * dashboard（网页端）不在此常驻——由 HermesWebActivity 打开网页时按需拉起。
+ * 网页端（v1.0.0 起为 Webapp）不单独常驻进程——它是 gateway 的一个监听器，
+ * 由 config.yaml 的 `webapp.enabled` 控制，随网关一起启停。
  * 端口统一取自 [ServiceId.HERMES.defaultPort]，与配置文件、安装器保持同一事实来源。
  */
 object HermesGateway {
     val state = MutableStateFlow(HermesGatewayState())
     val DASHBOARD_PORT: Int = ServiceId.HERMES.defaultPort
     val DASHBOARD_URL: String = "http://127.0.0.1:$DASHBOARD_PORT"
+
+    /** 控制 Webapp 监听器开关的配置键（官方 config.yaml，`hermes config set` 写入）。 */
+    private const val WEBAPP_ENABLED_KEY = "webapp.enabled"
 
     private var gatewayProcess: Process? = null
     private var dashboardProcess: Process? = null
@@ -151,6 +155,7 @@ object HermesGateway {
                 case "§cmd" in
                   *"gateway run"*) GW="§GW §pid";;
                   *"dashboard --host"*) DASH="§DASH §pid";;
+                  *"hermes webapp"*) DASH="§DASH §pid";;
                 esac
               done
             }
@@ -275,20 +280,35 @@ object HermesGateway {
         return runCatching { java.net.Socket("127.0.0.1", DASHBOARD_PORT).use { true } }.getOrDefault(false)
     }
 
-    /** 打开网页端时按需拉起 dashboard（若未运行）。返回是否可访问。 */
+    /**
+     * 确保网页端可访问。返回是否可访问。
+     *
+     * v1.0.0 起官方用 `hermes webapp` 取代 `hermes dashboard`：Webapp 不是独立进程，
+     * 而是 **gateway 的一个监听器**（`gateway/webapp_listener.py`，默认 9120，由
+     * `config.yaml` 的 `webapp.enabled` 控制）。因此这里不再拉起第二个进程，只负责：
+     *  1. 确保 `webapp.enabled: true`（未开启时用官方 `hermes config set` 写入）；
+     *  2. 等待端口就绪——gateway 启动时读取该配置并自行监听。
+     *
+     * 旧实现执行 `hermes dashboard --host ... --port 9119`，在 v1.0.0 下会另起一个
+     * 已废弃的 dashboard 服务，与 gateway 的 Webapp 抢同一个回环端口。
+     */
     suspend fun ensureDashboard(context: Context): Boolean = withContext(Dispatchers.IO) {
         check(isConfigured(context)) { AppText.get(R.string.hermes_not_configured) }
-        // 复用 dashboardRunning()：服务进程可能已在同一端口起了 dashboard，
-        // 只看自身句柄会误判"未运行"并再起一个实例。
+        val log = RuntimeStore.log(context, LogCategory.RUNTIME)
+        // Webapp 由 gateway 提供；已就绪则直接复用，避免重复写配置。
         if (dashboardRunning()) return@withContext true
-        val owned = BootstrapRuntime(context).processBuilder("/bin/bash", "-lc",
-            "${hermesEnv()}\nexec hermes dashboard --host 127.0.0.1 --port $DASHBOARD_PORT").start()
-        dashboardProcess = owned
-        scope.launch(Dispatchers.IO) {
-            val log = RuntimeStore.log(context, LogCategory.RUNTIME)
-            runCatching { owned.inputStream.bufferedReader() }.getOrNull()?.useLines { lines ->
-                lines.forEach { line -> log.append("[dashboard] $line\n") }
+        // 开启监听器开关。gateway 只在启动时读该配置，所以未开启时需重启网关才能生效。
+        val enabled = runCatching { MessagingConfigRepo.getEnabled(context, WEBAPP_ENABLED_KEY) }
+            .getOrDefault(false)
+        if (!enabled) {
+            val (ok, detail) = runCatching { MessagingConfigRepo.setEnabled(context, WEBAPP_ENABLED_KEY, true) }
+                .getOrDefault(false to "配置写入异常")
+            if (!ok) {
+                log.append("[webapp] 开启 $WEBAPP_ENABLED_KEY 失败: $detail\n")
+                return@withContext false
             }
+            log.append("[webapp] 已开启 $WEBAPP_ENABLED_KEY，重启网关以生效\n")
+            restartGatewayForWebapp(context)
         }
         // 等待端口就绪（最多 20 秒）
         repeat(20) {
@@ -296,7 +316,28 @@ object HermesGateway {
             if (up) return@withContext true
             delay(1000)
         }
+        log.append("[webapp] 端口 $DASHBOARD_PORT 未在 20 秒内就绪\n")
         false
+    }
+
+    /**
+     * 重启网关，让新写入的 `webapp.enabled` 生效（官方说明：gateway 仅在启动时读取该配置）。
+     * 先清理残留再拉起，与 [start] 走同一条启动命令，保持单一入口。
+     */
+    private suspend fun restartGatewayForWebapp(context: Context) {
+        killAllGatewayProcesses(context)
+        destroy(gatewayProcess)
+        gatewayProcess = null
+        val owned = BootstrapRuntime(context).processBuilder("/bin/bash", "-lc",
+            "${hermesEnv()}\necho \$\$ > /tmp/hermes-gw.pid\nexec hermes gateway run").start()
+        gatewayProcess = owned
+        scope.launch(Dispatchers.IO) {
+            val log = RuntimeStore.log(context, LogCategory.RUNTIME)
+            runCatching { owned.inputStream.bufferedReader() }.getOrNull()?.useLines { lines ->
+                lines.forEach { line -> log.append("[gateway] $line\n") }
+            }
+            if (gatewayProcess === owned) state.update { it.copy(active = false) }
+        }
     }
 
     private fun destroy(proc: Process?) {

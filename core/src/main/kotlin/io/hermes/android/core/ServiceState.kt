@@ -1,8 +1,14 @@
 package io.hermes.android.core
 
 enum class ServiceId(val label: String, val defaultPort: Int) {
-    /** dashboard 端口的唯一事实来源；HermesGateway / ComponentManifest 均从此取值。 */
-    HERMES("Hermes", 9119)
+    /**
+     * Webapp 端口的唯一事实来源；HermesGateway / ComponentManifest 均从此取值。
+     *
+     * v1.0.0 起官方用 `hermes webapp` 取代 `hermes dashboard`，默认端口为 9120
+     * （见官方 hermes_cli/subcommands/webapp.py: `webapp.port (default 9120)`）。
+     * 旧 dashboard 的 9119 仅作为历史配置迁移来源保留。
+     */
+    HERMES("Hermes", 9120)
 }
 enum class ProcessState { STOPPED, STARTING, RUNNING, STOPPING, CRASHED }
 enum class HealthState { UNKNOWN, WAITING, AVAILABLE, RECHECKING, UNRESPONSIVE, DISABLED }

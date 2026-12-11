@@ -28,6 +28,11 @@ data class WebUiConnection(
 class RuntimeConfiguration(private val persistent: File, private val rootfs: File) {
     constructor(context: Context) : this(File(context.filesDir, "persistent"), File(context.filesDir, "runtime-data/ubuntu"))
 
+    private companion object {
+        /** 旧版本写入 cmd_config.json 的 dashboard.port 遗留值：6185（更早）与 9119（dashboard 时代）。 */
+        val LEGACY_DASHBOARD_PORTS = setOf(6185, 9119)
+    }
+
     fun prepareDefaults() {
         listOf("home", "hermes/data", "manager").forEach { File(persistent, it).mkdirs() }
         val hermes = File(persistent, "hermes/data/cmd_config.json")
@@ -41,9 +46,10 @@ class RuntimeConfiguration(private val persistent: File, private val rootfs: Fil
     /**
      * 把旧版本写入的 dashboard.port 迁到当前 [ServiceId.HERMES.defaultPort]。
      *
-     * 历史版本用 6185 写进 cmd_config.json，而 App 的 WebUI/dashboard 走 9119，
-     * 导致同机两个 dashboard。这里只改 port 一个字段，其余配置原样保留；
-     * 任何异常静默放弃，不阻塞启动（下次启动会重试）。
+     * 历史遗留值有两代：更早的 6185，以及 dashboard 时代的 9119。v1.0.0 起网页端改为
+     * gateway 的 Webapp 监听器，默认 9120。这里**只迁移这两个已知遗留值**，用户自行
+     * 设置的其他端口原样保留（不做无条件覆盖，避免抹掉用户的主动配置）。
+     * 只改 port 一个字段，其余配置原样保留；任何异常静默放弃，不阻塞启动（下次启动会重试）。
      */
     private fun migrateDashboardPort(file: File) {
         runCatching {
@@ -52,7 +58,7 @@ class RuntimeConfiguration(private val persistent: File, private val rootfs: Fil
             val document = JSONObject(file.readText(Charsets.UTF_8).removePrefix("\uFEFF"))
             val config = document.optJSONObject("dashboard") ?: return@runCatching
             val current = config.opt("port")?.toString()?.toIntOrNull() ?: return@runCatching
-            if (current == ServiceId.HERMES.defaultPort) return@runCatching
+            if (current !in LEGACY_DASHBOARD_PORTS) return@runCatching
             config.put("port", ServiceId.HERMES.defaultPort)
             val mode = Os.stat(file.path).st_mode and 511
             val atomic = AtomicFile(file)
