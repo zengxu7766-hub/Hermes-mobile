@@ -278,11 +278,9 @@ class MainActivity : LocalizedActivity() {
             }
         }
         fun openDashboard() {
-            // 只负责打开网页控制台；dashboard 服务由「启动网关」按钮负责拉起。
-            if (!HermesGateway.dashboardRunning()) {
-                showNotice("Hermes", AppText.get(R.string.hermes_dashboard_not_running))
-                return
-            }
+            // 直接打开网页端，不做前置探测：Webapp 由 gateway 提供，
+            // 端口在网关启动后稍晚才就绪，预先探测会把"还在起"误判成"没启动"。
+            // 真连不上时由 WebView 自身的加载失败提示兜底。
             startActivity(Intent(this@MainActivity, HermesWebActivity::class.java)
                 .putExtra("url", HermesGateway.DASHBOARD_URL))
         }

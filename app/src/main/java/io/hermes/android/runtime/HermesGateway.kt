@@ -117,11 +117,11 @@ object HermesGateway {
                 if (gatewayProcess === owned) state.update { it.copy(active = false) }
             }
             // 启动按钮同时拉起 dashboard（网页端），异步避免阻塞。
-            // 统一端口后由 ensureDashboard 的 dashboardRunning() 探测兜底，不会重复起实例。
+            // 由 ensureDashboard 负责开启 webapp.enabled 并等待端口就绪。
             scope.launch(Dispatchers.IO) {
                 runCatching { ensureDashboard(context) }
                     .onFailure { e -> RuntimeStore.log(context, LogCategory.RUNTIME)
-                        .append("[dashboard] 启动失败: " + (e.message ?: "未知错误") + "\n") }
+                        .append("[webapp] 启动失败: " + (e.message ?: "未知错误") + "\n") }
             }
         } catch (e: Exception) {
             setDesired(context, false)
@@ -240,11 +240,11 @@ object HermesGateway {
                 }
                 if (gatewayProcess === owned) state.update { it.copy(active = false) }
             }
-            // 重启后异步重新拉起 dashboard，保证网页端可用。
+            // 重启后异步确保 Webapp 监听器就绪（gateway 启动时读取 webapp.enabled）。
             scope.launch(Dispatchers.IO) {
                 runCatching { ensureDashboard(context) }
                     .onFailure { e -> RuntimeStore.log(context, LogCategory.RUNTIME)
-                        .append("[dashboard] 重启后拉起失败: " + (e.message ?: "未知错误") + "\n") }
+                        .append("[webapp] 重启后拉起失败: " + (e.message ?: "未知错误") + "\n") }
             }
         } catch (e: Exception) {
             state.update { it.copy(error = e.message ?: "重启失败") }
