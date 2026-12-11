@@ -5,6 +5,7 @@
 命令：add/search/get/update/delete/recent/export/import/embed/similar/status
       v3.6：search --explain/--include-superseded（分解分走 stderr，不污染结果行）
       v3.6：stats（聚合 JSON，不读向量）/ todos（现役待办，与 search 行格式同构）
+      v3.7：brief（主动召回，近因+语义+未办待办加权）/ timeline（按日分组事件流水）
 约定：add/update 从 stdin 读 JSON；search/get/recent 输出 JSONL；错误走 stderr。
 语义检索：依赖独立 venv（~/.hermes/mnemo/venv/bin/python），缺失时静默退关键词，
          任何向量环节失败都不阻止写入。
@@ -17,6 +18,10 @@ v3.6（F1 失效链 + F2 可解释）：新条可选 supersedes:[旧id]，旧条
 失效状态记在派生 state.json（events_sha 自检，可整段重建，不进备份）；
 常规检索默认排除被取代条，--include-superseded 放行并标 superseded_by；
 get 命中被取代条发 SUPERSEDED notice。写入硬校验 dangling/cycle（与 lint 同一函数）。
+
+v3.7（F5 brief + F6 timeline）：brief 复用 v3.5/v3.6 评分中间量，按
+语义相关+近因+未办待办加权召回近 N 天；无模型或空 query 退化 mode brief:keyword。
+timeline 按 D3 每日一行 JSON 输出，被取代/墓碑条不出现，缺 when 落尾并标 when_inferred。
 """
 import sys
 import os
@@ -241,6 +246,12 @@ def _active_superseded(state=None):
     state = state or ensure_state()
     return {old: (succs[0] if succs else None)
             for old, succs in (state.get("superseded") or {}).items() if succs}
+
+
+def _active_tombstoned(state=None):
+    """v3.7 供 brief/timeline 排除墓碑：返回 {被合并id: 保留id}（F7 预置结构，本期只读）。"""
+    state = state or ensure_state()
+    return {k: v for k, v in (state.get("tombstoned") or {}).items() if k}
 
 
 def _supersedes_issues(items, item):
@@ -1789,6 +1800,159 @@ def cmd_stats(args):
     flush_notices()
 
 
+# ---------------- v3.7 F5 brief / F6 timeline ----------------
+
+def _brief_pool(days, today=None):
+    """取近 days 天事件池（when 缺回落 created），排除归档/被取代/墓碑。
+    返回 (pool, skipped_future, all_items)；越界（未来日期）不进池。"""
+    today = today or datetime.now(timezone.utc).date()
+    all_items = read_all()
+    state = ensure_state()
+    active_sup = _active_superseded(state)
+    tomb = _active_tombstoned(state)
+    pool = []
+    for it in all_items:
+        if it.get("archived"):
+            continue
+        if it.get("id") in active_sup or it.get("id") in tomb:
+            continue
+        raw = it.get("when") or it.get("created")
+        if not raw:
+            # 缺 when 且无 created 的时间无法定位窗口，brief 不纳入（timeline 才落尾）
+            continue
+        try:
+            d = date.fromisoformat(str(raw)[:10])
+        except Exception:
+            continue
+        age = (today - d).days
+        if age < 0 or age > days:
+            continue
+        pool.append(it)
+    return pool
+
+
+def cmd_brief(args):
+    """F5 主动召回：近 days 天事件按 语义相关+近因+未办待办 加权，输出 k 条 JSONL。
+    无模型/空 query 退化 mode brief:keyword（近因+待办，不生成自然语言）。
+    默认路径（无 --q）与 --q 路径区分力由验收 fixture 比对。"""
+    days = max(1, int(getattr(args, "days", 7)))
+    k = max(1, int(getattr(args, "k", 5)))
+    q = getattr(args, "q", "") or ""
+    today = datetime.now(timezone.utc).date()
+    pool = _brief_pool(days, today)
+    state = ensure_state()
+    active_sup = _active_superseded(state)
+    open_todo_ids = {it.get("id") for it in _collect_open_todos(pool, active_sup)}
+
+    # 语义路径：仅在有 query 且环境就绪时尝试
+    semantic_scores = {}
+    use_semantic = False
+    if q and env_ready() and pool:
+        vectors = load_vectors()
+        pairs = [(it["id"], vectors[it["id"]]["vec"])
+                 for it in pool if it["id"] in vectors and vectors[it["id"]].get("vec")]
+        if pairs:
+            sm = score_worker(q, pairs)
+            if sm:
+                semantic_scores = {sid: min(1.0, max(0.0, sc)) for sid, sc in sm}
+                use_semantic = True
+
+    scored = []
+    for it in pool:
+        recency = _recency_factor(it, today)
+        todo_bonus = 0.15 if it.get("id") in open_todo_ids else 0.0
+        if use_semantic:
+            cos = semantic_scores.get(it.get("id"))
+            if cos is None:
+                continue  # 语义召回只排有向量的候选
+            relevance = cos
+            score = 0.55 * relevance + 0.30 * recency + 0.15 * (1.0 if todo_bonus else 0.0)
+            reason = "semantic"
+        else:
+            # 退化：纯近因 + 待办（无语义相关维度）
+            score = 0.85 * recency + todo_bonus
+            reason = "keyword"
+        scored.append((score, it, reason, bool(todo_bonus)))
+
+    # 排序：分数降序；同分用 when/created 降序、id 降序（复用 contract_sort 的次要键口径）
+    scored.sort(key=lambda x: x[1].get("id") or "", reverse=True)
+    scored.sort(key=lambda x: _sort_time_value(x[1]), reverse=True)
+    scored.sort(key=lambda x: round(x[0], 6), reverse=True)
+
+    if use_semantic:
+        _mark_mode("brief:semantic")
+    else:
+        _mark_mode("brief:keyword")
+
+    emit([x[1] for x in scored[:k]])
+    print("mnemo brief summary: " + json.dumps({
+        "mode": "brief:semantic" if use_semantic else "brief:keyword",
+        "days": days, "pool": len(pool), "recalled": len(scored), "returned": min(k, len(scored)),
+        "todo_weight": 0.15, "weights": {
+            "semantic": 0.55, "recency": 0.30, "todo": 0.15,
+        } if use_semantic else {"recency": 0.85, "todo": 0.15},
+    }, ensure_ascii=False, separators=(",", ":")))
+    flush_notices()
+
+
+def cmd_timeline(args):
+    """F6 时间线：--from/--to 过滤，按 D3 每日一行 JSON 输出。
+    缺 when 落尾并标 when_inferred；被取代/墓碑/归档条不出现。"""
+    f = getattr(args, "f", None)
+    t = getattr(args, "t", None)
+    items = read_all()
+    state = ensure_state()
+    active_sup = _active_superseded(state)
+    tomb = _active_tombstoned(state)
+    tax = load_taxonomy()
+
+    dated, inferred = [], []
+    for it in items:
+        if it.get("archived"):
+            continue
+        if it.get("id") in active_sup or it.get("id") in tomb:
+            continue
+        raw = it.get("when")
+        missing = _when_missing(it)
+        if missing:
+            day = None
+        else:
+            day = str(raw)[:10]
+        if not missing:
+            if f and day < str(f)[:10]:
+                continue
+            if t and day > str(t)[:10]:
+                continue
+        elif f or t:
+            # 有区间过滤时，缺 when 的条目不参与（无法判定归属）
+            continue
+        row = {
+            "id": it.get("id"), "when": it.get("when"),
+            "event": it.get("event"), "cat": _first_cat(it) or "",
+            "people": list(it.get("people", []) or []),
+        }
+        if missing:
+            row["when_inferred"] = True
+            inferred.append((day, row))
+        else:
+            dated.append((day, row))
+
+    # 有日期：按 day 升序，日内按 when 完整值升序、id 升序
+    dated.sort(key=lambda x: (x[0], str(x[1].get("when") or ""), str(x[1].get("id") or "")))
+    groups = {}          # date -> [rows]，保持首次出现顺序
+    for day, row in dated:
+        groups.setdefault(day, []).append(row)
+
+    for day in sorted(groups.keys()):
+        print(json.dumps({"date": day, "items": groups[day]}, ensure_ascii=False, separators=(",", ":")))
+    # 缺 when 落尾：单列一行，date 用 "null" 标识（D3 不输出空日；这是专用尾桶）
+    if inferred:
+        inferred.sort(key=lambda x: str(x[1].get("id") or ""))
+        print(json.dumps({"date": "null", "items": [r for _, r in inferred], "when_inferred": True},
+                         ensure_ascii=False, separators=(",", ":")))
+    flush_notices()
+
+
 def cmd_embed(args):
     if not env_ready():
         err("语义环境未就绪（venv/模型缺失），请在 App 记忆页安装")
@@ -1986,6 +2150,15 @@ def build_parser():
     td.add_argument("--cat", default=None)
     td.add_argument("--people", nargs="*", default=[])
 
+    # v3.7 F5/F6
+    br = sub.add_parser("brief", help="v3.7：主动召回近 N 天（语义相关+近因+待办加权，JSONL）")
+    br.add_argument("--q", default="", help="话题；缺省走近因+待办退化路径")
+    br.add_argument("--k", type=int, default=5)
+    br.add_argument("--days", type=int, default=7)
+    tl = sub.add_parser("timeline", help="v3.7：按日分组时间线（D3 每日一行 JSON）")
+    tl.add_argument("--from", "--f", dest="f", default=None)
+    tl.add_argument("--to", "--t", dest="t", default=None)
+
     e = sub.add_parser("embed", help="补缺嵌入 / 全量重建索引")
     e.add_argument("--rebuild", action="store_true")
 
@@ -2030,6 +2203,8 @@ def main():
         "recent": cmd_recent,
         "stats": cmd_stats,
         "todos": cmd_todos,
+        "brief": cmd_brief,
+        "timeline": cmd_timeline,
         "embed": cmd_embed,
         "similar": cmd_similar,
         "status": cmd_status,
