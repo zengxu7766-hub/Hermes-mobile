@@ -1,7 +1,7 @@
 ---
 name: mnemo
 description: "外接记忆 mnemo：记事件（mnemo add）、搜回忆（mnemo search）的轻量事件流水。"
-version: 3.6.0
+version: 3.7.0
 author: Hermes Agent
 license: MIT
 metadata:
@@ -13,7 +13,7 @@ metadata:
 
 轻量外接记忆工具：每条事件一行 JSON、追加写入、可检索（关键词默认，语义可选）。不常驻、不开端口、基础功能仅需标准库。
 
-本说明书对应 v3.6（五维检索 + 语义时间权重 + lint 体检 + 导入自愈 + 失效链 + 检索可解释）：纲（cats）+ 五维坐标（when/people/地点/项目线/场景），检索语法与词表 v3 均由 CLI 实现；环境细节保持抽象化（agent 只通过 `mnemo status` 感知语义环境）。能力归属：v3.6 = 失效链（supersedes）+ search --explain/--include-superseded + stats 统计 + todos 待办视图。
+本说明书对应 v3.7（五维检索 + 语义时间权重 + lint 体检 + 导入自愈 + 失效链 + 检索可解释 + 主动召回 + 时间线）：纲（cats）+ 五维坐标（when/people/地点/项目线/场景），检索语法与词表 v3 均由 CLI 实现；环境细节保持抽象化（agent 只通过 `mnemo status` 感知语义环境）。能力归属：v3.6 = 失效链（supersedes）+ search --explain/--include-superseded + stats 统计 + todos 待办视图；v3.7 = brief 主动召回 + timeline 时间线。
 
 ## 与其他记忆形式的分工
 
@@ -55,6 +55,8 @@ mnemo search [位置token...] [--q 关键词] [--semantic|--mode semantic|keywor
     # v3.6 --explain：分解分走 stderr（mnemo explain: 行 + 汇总行），不污染正式 JSONL
 mnemo stats                        # v3.6：本地聚合统计（单个 JSON，不读向量不联网）
 mnemo todos [--since 日期] [--cat 分类] [--people 人物]   # v3.6：现役 #待办，when 升序，JSONL 与 search 同构
+mnemo brief [--q 话题] [--k 5] [--days 7]  # v3.7：主动召回近 N 天，语义相关+近因+未办待办加权，JSONL 与 search 同构
+mnemo timeline [--from 日期] [--to 日期]    # v3.7：按日分组时间线，D3 每日一行 JSON，被取代/墓碑条不出现
 mnemo gen-fixture N            # 程序化构造规模集（验收用，兼容 --gen-fixture N 写法）
     # --alias-display 可选：输出按 alias 展示 canonical（默认关闭，保持数据原样）
 mnemo get <id>                      # 按 id 取一条
@@ -69,7 +71,7 @@ mnemo export [--out 路径]            # 导出备份 zip（不指定则写默�
 mnemo import < zip>                 # 从备份恢复（库非空默认拒绝，需 --force）；v3.5 起自动重建语义索引并打印 coverage
 ```
 
-输出约定：`search` / `get` / `recent` 输出固定 JSONL（一行一条 JSON，空结果无输出）。检索通道标记走 stderr 一行 `mnemo mode: semantic|keyword`，不进 JSONL；结构化提示走 stderr 一行 `mnemo notice: {"code","level","message"}`（W001–W010 / E001–E002 / v3.6 新增 E_supersedes_dangling、E_supersedes_cycle、W_supersedes_multi_successor、SUPERSEDED），App 会内联渲染；`status` 输出 JSON 含 `mode` 字段。
+输出约定：`search` / `get` / `recent` / `brief` 输出固定 JSONL（一行一条 JSON，空结果无输出）；`timeline` 输出每日一行 `{"date","items":[...]}`（缺 when 的尾桶 date 为 `"null"` 并带 `when_inferred:true`）。检索通道标记走 stderr 一行 `mnemo mode: semantic|keyword`，brief 走 `mnemo mode: brief:semantic|brief:keyword`，均不进 JSONL；结构化提示走 stderr 一行 `mnemo notice: {"code","level","message"}`（W001–W010 / E001–E002 / v3.6 新增 E_supersedes_dangling、E_supersedes_cycle、W_supersedes_multi_successor、SUPERSEDED），App 会内联渲染；`status` 输出 JSON 含 `mode` 字段。
 坐标模式零结果时发 `EMPTY_FILTERED` notice 且不降级，用户可移除坐标转全库模式（显式切换，非自动降级）。
 
 v3.6 检索可解释：`search --explain` 时，每个候选一条 `mnemo explain: {id,raw_cos,lexical,recency_factor,sort_score,hit_reason}` 走 stderr，末条 `mnemo explain summary: {recalled,filtered,hit,returned}`；`hit`=`returned`=经 k/limit 截断后的命中返回数（非召回数）。`hit_reason` 为闭合枚举 `semantic|keyword|fallback|filtered_by_min`，被 `--min` 剔除的标 `filtered:true`。正式结果行字段集不变，agent 不得把 explain 行当检索结果。
@@ -77,6 +79,10 @@ v3.6 检索可解释：`search --explain` 时，每个候选一条 `mnemo explai
 v3.6 失效链：常规 search 不返回已被取代的旧条；`get <旧id>` 会发 `SUPERSEDED` notice 指明接任 id。写入（add/update）带 `supersedes` 时硬校验悬空引用与成环，违规拒写。
 
 v3.6 统计与待办：`stats` 输出单个 JSON（total/by_cat/by_dim/people_top10/last_7d/last_30d/earliest_when/latest_when/superseded_count/todo_open），不读向量；`todos` 输出现役 `#待办`，按 when 升序、缺 when 落尾，行格式与 search 同构。二者只输出结构化数据，人类视图交 UI。**待办判定（单一口径）**：含 `#待办`（tag 或 event 文本）且**不含 `#已办`**、未归档、未被新条通过 supersedes 取代——`tags:["#待办","#已办"]` 视为已完成，不进 todos。`#已办` 作为任务级状态标签，以当前条自身标签判定即可。**D5 约束**：`stats.todo_open` 与 `todos` 条数同源（同一判定函数 `_is_open_todo`），agent 可据此互相校验。
+
+v3.7 主动召回与时间线：
+- `brief` 取近 `--days`（默认 7）天内事件（when 缺回落 created，超窗/未来不纳入），按 **语义相关 + 近因 + 未办待办** 加权输出 `--k`（默认 5）条 JSONL（行格式与 search 同构），stderr 出汇总 `mnemo brief summary: {...}`。有 `--q` 且语义环境就绪时走 `mode brief:semantic`（权重 semantic 0.55 / recency 0.30 / todo 0.15）；**无 `--q` 或语义不可用时退化** `mode brief:keyword`（仅 recency 0.85 + 待办 0.15），不生成自然语言夜报。被取代/墓碑/归档条不进召回。默认路径（近因+待办）与 `--q` 路径（叠加语义相关）区分力由验收 fixture 比对。
+- `timeline [--from/--to]` 按 D3 每日一行 `{"date","items":[{"id","when","event","cat","people"}]}` 输出，日期升序、日内按 when 升序；被取代/墓碑/归档条不出现；**缺 when 的条目落尾到 `"date":"null"` 专用桶并标 `when_inferred:true`**（不输出空日）。有区间过滤时缺 when 条目不参与。
 
 ## 条目字段
 
