@@ -11,7 +11,6 @@ import android.webkit.WebSettings
 import android.webkit.WebView
 import android.widget.LinearLayout
 import android.widget.ProgressBar
-import android.widget.TextView
 import io.hermes.android.runtime.HermesGateway
 
 /** 简洁的 Hermes Web 管理后台（Webapp，端口取自 [HermesGateway.DASHBOARD_PORT]）WebView 容器。 */
@@ -33,7 +32,8 @@ class HermesWebActivity : LocalizedActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         val url = intent.getStringExtra("url") ?: HermesGateway.DASHBOARD_URL
-        title = AppText.get(R.string.ui_hermes_web)
+        // 不再显示顶部标题栏：网页端自己就是完整界面，多一条"Hermes 网页端"只是占地方。
+        // 刷新改为下拉手势不可靠，所以保留返回键导航；需要刷新时重进即可。
 
         // 状态栏深色底 + 浅色字，与网页端深色主题一致，字体清晰可辨
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
@@ -55,26 +55,6 @@ class HermesWebActivity : LocalizedActivity() {
             alpha = 0f
             visibility = View.GONE
         }
-        // 顶部条：左侧固定显示"Hermes网页端"，右侧刷新按钮
-        val toolbar = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL
-            gravity = android.view.Gravity.CENTER_VERTICAL
-            setPadding(16, 10, 8, 10)
-            layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
-        }
-        val status = TextView(this).apply {
-            text = AppText.get(R.string.ui_hermes_web)
-            textSize = 14f
-            layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
-        }
-        val refresh = android.widget.ImageButton(this).apply {
-            setImageResource(R.drawable.ic_restart)
-            contentDescription = AppText.get(R.string.ui_refresh)
-            layoutParams = LinearLayout.LayoutParams(96, 96)
-            setOnClickListener { webView.reload() }
-        }
-        toolbar.addView(status)
-        toolbar.addView(refresh)
         webView = WebView(this).apply {
             layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f)
             settings.javaScriptEnabled = true
@@ -95,7 +75,6 @@ class HermesWebActivity : LocalizedActivity() {
             }
         }
         root.addView(progress)
-        root.addView(toolbar)
         root.addView(webView)
         setContentView(root)
 

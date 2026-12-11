@@ -88,8 +88,10 @@
     <string name="home_gateway_center">Gateway Control Center</string>
     <string name="gateway_state_busy">Switching</string>
     <string name="gateway_state_running">Running</string>
+    <string name="gateway_state_starting">Starting…</string>
     <string name="gateway_state_error">Error</string>
     <string name="gateway_state_stopped">Stopped</string>
+    <string name="gateway_state_starting_hint">Gateway process is up, loading platforms and tools. Please wait.</string>
     <string name="gateway_state_running_hint">Gateway is running, messaging platforms online</string>
     <string name="gateway_state_stopped_hint">Gateway stopped, tap Start gateway to begin</string>
 </resources>

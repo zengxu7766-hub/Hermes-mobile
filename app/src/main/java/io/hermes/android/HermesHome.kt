@@ -45,21 +45,24 @@ import io.hermes.android.runtime.*
                         Column(Modifier.weight(1f)) {
                             Text(AppText.get(R.string.home_gateway_center), style = MaterialTheme.typography.titleMedium)
                         }
+                        // 进程活着但 HTTP 还没就绪时显示"启动中"：gateway 启动后还要跑
+                        // MCP 发现和模型预热，这期间页面 socket-ticket 会超时。
                         val gwLabel = when {
                             gatewayState.busy -> AppText.get(R.string.gateway_state_busy)
-                            gatewayState.active -> AppText.get(R.string.gateway_state_running)
+                            gatewayState.active && !gatewayState.ready -> AppText.get(R.string.gateway_state_starting)
+                            gatewayState.ready -> AppText.get(R.string.gateway_state_running)
                             gatewayState.error != null -> AppText.get(R.string.gateway_state_error)
                             else -> AppText.get(R.string.gateway_state_stopped)
                         }
-                        val badgeBg = if (gatewayState.active) UiTokens.Semantic.HOME_BADGE_OK_BG
+                        val badgeBg = if (gatewayState.ready) UiTokens.Semantic.HOME_BADGE_OK_BG
                             else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.10f)
-                        val badgeFg = if (gatewayState.active) UiTokens.Semantic.HOME_BADGE_OK_FG
+                        val badgeFg = if (gatewayState.ready) UiTokens.Semantic.HOME_BADGE_OK_FG
                             else MaterialTheme.colorScheme.onSurfaceVariant
                         Surface(shape = RoundedCornerShape(12.dp), color = badgeBg) {
                             Row(Modifier.padding(horizontal = 10.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically,
                                 horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                                 Text(gwLabel, style = MaterialTheme.typography.labelSmall, color = badgeFg)
-                                if (gatewayState.active) Text("✓", style = MaterialTheme.typography.labelSmall, color = badgeFg)
+                                if (gatewayState.ready) Text("✓", style = MaterialTheme.typography.labelSmall, color = badgeFg)
                             }
                         }
                     }
@@ -67,7 +70,8 @@ import io.hermes.android.runtime.*
                         when {
                             !state.hermesConfigured -> AppText.get(R.string.hermes_setup_hint)
                             gatewayState.error != null -> gatewayState.error ?: ""
-                            gatewayState.active -> AppText.get(R.string.gateway_state_running_hint)
+                            gatewayState.active && !gatewayState.ready -> AppText.get(R.string.gateway_state_starting_hint)
+                            gatewayState.ready -> AppText.get(R.string.gateway_state_running_hint)
                             else -> AppText.get(R.string.gateway_state_stopped_hint)
                         },
                         style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,

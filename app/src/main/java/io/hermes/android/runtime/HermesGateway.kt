@@ -13,6 +13,7 @@ import java.util.concurrent.TimeUnit
 data class HermesGatewayState(
     val running: Boolean = false,   // 用户期望网关运行
     val active: Boolean = false,    // 网关进程实际存活（由 probeState 探测，不再只信内存句柄）
+    val ready: Boolean = false,     // 网关真正就绪（端口可连且 /api/health 返回 200）。进程起来了不等于服务可用：MCP 发现、工具预热可能还要几十秒
     val busy: Boolean = false,
     val busySince: Long = 0L,       // busy 开始时间（SystemClock.elapsedRealtime），用于超时强制复位
     val error: String? = null,
@@ -46,6 +47,12 @@ object HermesGateway {
      * `secrets.token_urlsafe(32)` 产生 43 个 URL-safe 字符。格式不符视为无效，不注入页面。
      */
     private val WEBAPP_TOKEN_FORMAT = Regex("[A-Za-z0-9_-]{43}")
+
+    /**
+     * 构建 Webapp 前端的超时。官方命令在 bundle 最新时只读 receipt（秒级），真正重建要跑
+     * Vite 并可能下载依赖，手机上可能数分钟，所以给足 20 分钟再判失败。
+     */
+    private const val WEBAPP_BUILD_TIMEOUT_SECONDS = 1200L
 
     private var gatewayProcess: Process? = null
     private var dashboardProcess: Process? = null
@@ -114,13 +121,13 @@ object HermesGateway {
                 "${hermesEnv()}\necho \$\$ > /tmp/hermes-gw.pid\nexec hermes gateway run").start()
             gatewayProcess = owned
             setDesired(context, true)
-            state.update { it.copy(active = true, running = true, error = null) }
+            state.update { it.copy(active = true, ready = false, running = true, error = null) }
             monitor = scope.launch(Dispatchers.IO) {
                 val log = RuntimeStore.log(context, LogCategory.RUNTIME)
                 runCatching { owned.inputStream.bufferedReader() }.getOrNull()?.useLines { lines ->
                     lines.forEach { line -> log.append("[gateway] $line\n") }
                 }
-                if (gatewayProcess === owned) state.update { it.copy(active = false) }
+                if (gatewayProcess === owned) state.update { it.copy(active = false, ready = false) }
             }
             // 启动按钮同时拉起 dashboard（网页端），异步避免阻塞。
             // 由 ensureDashboard 负责开启 webapp.enabled 并等待端口就绪。
@@ -207,7 +214,7 @@ object HermesGateway {
             destroy(gatewayProcess); gatewayProcess = null
             destroy(dashboardProcess); dashboardProcess = null
             setDesired(context, false)
-            state.update { it.copy(active = false, running = false,
+            state.update { it.copy(active = false, ready = false, running = false,
                 error = if (cleaned) null else "网关停止可能未完全成功，请查看运行日志") }
             RuntimeStore.log(context, LogCategory.RUNTIME).append("Hermes gateway stop requested\n")
         } finally {
@@ -238,13 +245,13 @@ object HermesGateway {
             val owned = BootstrapRuntime(context).processBuilder("/bin/bash", "-lc",
                 "${hermesEnv()}\necho \$\$ > /tmp/hermes-gw.pid\nexec hermes gateway run").start()
             gatewayProcess = owned
-            state.update { it.copy(active = true, running = true, error = null) }
+            state.update { it.copy(active = true, ready = false, running = true, error = null) }
             monitor = scope.launch(Dispatchers.IO) {
                 val log = RuntimeStore.log(context, LogCategory.RUNTIME)
                 runCatching { owned.inputStream.bufferedReader() }.getOrNull()?.useLines { lines ->
                     lines.forEach { line -> log.append("[gateway] $line\n") }
                 }
-                if (gatewayProcess === owned) state.update { it.copy(active = false) }
+                if (gatewayProcess === owned) state.update { it.copy(active = false, ready = false) }
             }
             // 重启后异步确保 Webapp 监听器就绪（gateway 启动时读取 webapp.enabled）。
             scope.launch(Dispatchers.IO) {
@@ -276,9 +283,25 @@ object HermesGateway {
             val cmd = runCatching { File(p, "cmdline").readBytes().toString(Charsets.UTF_8) }.getOrDefault("")
             cmd.contains("gateway run")
         } || gatewayProcess?.isAlive == true
-        state.update { it.copy(active = gatewayUp) }
+        // 进程存活不等于服务就绪：gateway 启动后还要跑 MCP 发现、模型预热，可能几十秒。
+        // 这期间 /api/health 不返回 200，页面会 socket-ticket 超时。探测一次 health 区分
+        // "启动中"和"运行中"，失败不应把 active 打回 false（进程还活着）。
+        val ready = if (gatewayUp) gatewayHealthy() else false
+        state.update { it.copy(active = gatewayUp, ready = ready) }
         gatewayUp
     }
+
+    /** 网关 HTTP 服务是否真正可用：`/api/health` 返回 200。同步短超时，供 5 秒轮询调用。 */
+    private fun gatewayHealthy(): Boolean = runCatching {
+        val conn = java.net.URL("$DASHBOARD_URL/api/health").openConnection() as java.net.HttpURLConnection
+        conn.connectTimeout = 1500
+        conn.readTimeout = 1500
+        try {
+            conn.responseCode == 200
+        } finally {
+            conn.disconnect()
+        }
+    }.getOrDefault(false)
 
     /** 检测 dashboard 是否已在运行：本 App 持有的进程存活，或端口可连接。不拉起服务。 */
     fun dashboardRunning(): Boolean {
@@ -327,6 +350,51 @@ object HermesGateway {
     }
 
     /**
+     * Webapp 前端 bundle 的状态。
+     *
+     * 网页端的页面由 `apps/desktop/dist-webapp/` 这份 Vite 产物提供，而它**不随 rootfs
+     * 镜像带下来**——官方安装脚本会构建它，Hermes-mobile 只是解压镜像，因此这一步缺失。
+     * bundle 不在时网关不提供页面；`hermes update` 后旧产物会被打上 `.hermes-stale`
+     * 标记，网关同样拒绝提供（`gateway/webapp_listener.bundle_stale_reason`）。
+     *
+     * 这里只读两个文件，不执行任何命令，因此可以放心在打开网页端前调用。
+     */
+    enum class WebappBundle { Ready, Missing, Stale }
+
+    fun webappBundleState(context: Context): WebappBundle {
+        val root = File(context.filesDir, "runtime-data/ubuntu")
+        val candidates = listOf(
+            "root/.hermes/hermes-agent/apps/desktop/dist-webapp",
+            "root/root/.hermes/hermes-agent/apps/desktop/dist-webapp",
+            "root/root/.local/share/hermes/hermes-agent/apps/desktop/dist-webapp",
+        )
+        val dist = candidates.map { File(root, it) }.firstOrNull { it.isDirectory }
+            ?: return WebappBundle.Missing
+        if (!File(dist, "index.html").isFile) return WebappBundle.Missing
+        // `mark_webapp_stale` 写这个文件表示产物与后端不再匹配（`hermes update` 重建失败）。
+        return if (File(dist, ".hermes-stale").isFile) WebappBundle.Stale else WebappBundle.Ready
+    }
+
+    /**
+     * 构建 Webapp 前端 bundle（官方 `hermes webapp --build-only`）。
+     *
+     * bundle 已是最新时官方命令只读一份 receipt 就返回，不会重建；只有缺失或过期才真正
+     * 构建。构建可能下载前端依赖，在手机上耗时数分钟，所以调用方必须先征得用户同意。
+     */
+    suspend fun buildWebappBundle(context: Context): Boolean = withContext(Dispatchers.IO) {
+        val log = RuntimeStore.log(context, LogCategory.RUNTIME)
+        log.append("[webapp] 开始构建前端 bundle\n")
+        val result = BootstrapRuntime(context).execute(
+            "/bin/bash", "-lc", "${hermesEnv()}\nhermes webapp --build-only",
+            timeoutSeconds = WEBAPP_BUILD_TIMEOUT_SECONDS,
+        )
+        result.output.lines().filter { it.isNotBlank() }.forEach { log.append("[webapp] $it\n") }
+        val ok = result.exitCode == 0 && webappBundleState(context) == WebappBundle.Ready
+        log.append("[webapp] 构建${if (ok) "完成" else "失败"}（exit=${result.exitCode}）\n")
+        ok
+    }
+
+    /**
      * 读取 Webapp 的浏览器凭据（dashboard session token）。
      *
      * v1.0.0 的 Webapp 不再把凭据注入页面（`SurfacePolicy("webapp").html_token = false`），
@@ -371,7 +439,7 @@ object HermesGateway {
             runCatching { owned.inputStream.bufferedReader() }.getOrNull()?.useLines { lines ->
                 lines.forEach { line -> log.append("[gateway] $line\n") }
             }
-            if (gatewayProcess === owned) state.update { it.copy(active = false) }
+            if (gatewayProcess === owned) state.update { it.copy(active = false, ready = false) }
         }
     }
 
