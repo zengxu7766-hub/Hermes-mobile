@@ -1,7 +1,5 @@
 package io.hermes.android
 
-import android.graphics.Color
-import android.os.Build
 import android.os.Bundle
 import android.view.View
 import android.view.ViewGroup
@@ -11,6 +9,7 @@ import android.webkit.WebSettings
 import android.webkit.WebView
 import android.widget.LinearLayout
 import android.widget.ProgressBar
+import androidx.activity.enableEdgeToEdge
 import io.hermes.android.runtime.HermesGateway
 
 /** 简洁的 Hermes Web 管理后台（Webapp，端口取自 [HermesGateway.DASHBOARD_PORT]）WebView 容器。 */
@@ -18,8 +17,9 @@ class HermesWebActivity : LocalizedActivity() {
     private lateinit var webView: WebView
     /** 待注入的 Webapp 凭据；为空表示读不到，走官方流程。 */
     private var pendingToken: String? = null
-    // 网页端固定深色背景，状态栏用浅色图标；覆盖基类默认的深色图标。
-    override val lightStatusIcons: Boolean get() = false
+    // 网页端是浅色背景（--theme-background-seed: #f8faff），状态栏用深色图标才看得清。
+    // 基类 onPostCreate 会按此值设置 APPEARANCE_LIGHT_STATUS_BARS（深色图标）。
+    override val lightStatusIcons: Boolean get() = true
 
     /**
      * Webapp 在本标签页的凭据键，与官方前端 `apps/desktop/src/lib/browser-launch-session.ts`
@@ -35,19 +35,17 @@ class HermesWebActivity : LocalizedActivity() {
         // 不再显示顶部标题栏：网页端自己就是完整界面，多一条"Hermes 网页端"只是占地方。
         // 刷新改为下拉手势不可靠，所以保留返回键导航；需要刷新时重进即可。
 
-        // 状态栏深色底 + 浅色字，与网页端深色主题一致，字体清晰可辨
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
-            window.statusBarColor = Color.parseColor("#1C1B1F")
-            window.decorView.systemUiVisibility = window.decorView.systemUiVisibility and View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR.inv()
-        }
+        // 沉浸式状态栏：内容延伸到状态栏底下，状态栏透明，由网页自身的浅色背景填充。
+        // enableEdgeToEdge 默认按系统深色模式选图标颜色，基类 onPostCreate 会再按
+        // lightStatusIcons=true 纠正为深色图标（网页是浅色背景）。
+        enableEdgeToEdge()
 
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            // 下移到状态栏以下：用兼容写法读取状态栏高度作为顶部内边距（minSdk26）
-            val barId = resources.getIdentifier("status_bar_height", "dimen", "android")
-            val statusBarHeight = if (barId > 0) resources.getDimensionPixelSize(barId) else 0
-            setPadding(paddingLeft, paddingTop + statusBarHeight, paddingRight, paddingBottom)
-            setBackgroundColor(Color.parseColor("#1C1B1F"))
+            setBackgroundColor(android.graphics.Color.WHITE)
+            // 完全沉浸式：不加任何状态栏 padding，WebView 占满整个屏幕（含状态栏区域）。
+            // 之前用 status_bar_height 加 padding 会挤压 WebView 高度，导致网页内部的
+            // 输入框被顶出可视区域。网页顶部本身有一段空白，透明状态栏悬浮其上不遮挡内容。
         }
         // 隐藏青绿色进度分隔线：进度条移到工具栏上方且不显示（透明度0）
         val progress = ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal).apply {
