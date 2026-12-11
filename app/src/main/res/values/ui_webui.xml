@@ -68,4 +68,7 @@
     <string name="ui_webapp_bundle_build_now">"现在构建"</string>
     <string name="ui_webapp_bundle_building">"正在构建网页端，请勿退出…"</string>
     <string name="ui_webapp_bundle_build_failed">"网页端构建失败，可在日志中查看原因。"</string>
+    <string name="ui_webview_menu">"网页端菜单"</string>
+    <string name="ui_webview_refresh">"刷新页面"</string>
+    <string name="ui_webview_back_to_app">"返回 App 首页"</string>
 </resources>

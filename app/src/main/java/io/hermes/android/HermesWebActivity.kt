@@ -1,5 +1,6 @@
 package io.hermes.android
 
+import android.content.Intent
 import android.os.Bundle
 import android.view.View
 import android.view.ViewGroup
@@ -7,6 +8,8 @@ import android.webkit.CookieManager
 import android.webkit.WebChromeClient
 import android.webkit.WebSettings
 import android.webkit.WebView
+import android.widget.FrameLayout
+import android.widget.ImageButton
 import android.widget.LinearLayout
 import android.widget.ProgressBar
 import androidx.activity.enableEdgeToEdge
@@ -29,6 +32,145 @@ class HermesWebActivity : LocalizedActivity() {
      */
     private fun sessionStorageKey(origin: String) = "hermes.webapp.session.v1:${"[\"$origin\",\"\"]"}"
 
+    // 悬浮菜单状态与按钮引用（成员级，避免局部函数前向引用）。
+    private var fabExpanded = false
+    private var fabMain: ImageButton? = null
+    private var fabRefresh: ImageButton? = null
+    private var fabHome: ImageButton? = null
+
+    /** 展开/收起功能按钮。 */
+    private fun toggleFab() {
+        fabExpanded = !fabExpanded
+        val show = if (fabExpanded) View.VISIBLE else View.GONE
+        fabRefresh?.visibility = show
+        fabHome?.visibility = show
+    }
+
+    /** 把两个功能按钮摆在主按钮左侧，并跟着主按钮移动。 */
+    private fun positionFabActions(fabSize: Int, actionSize: Int) {
+        val main = fabMain ?: return
+        val lp = main.layoutParams as FrameLayout.LayoutParams
+        val x = lp.leftMargin
+        val y = lp.topMargin
+        fabRefresh?.let {
+            (it.layoutParams as FrameLayout.LayoutParams).apply {
+                leftMargin = (x - actionSize - 16).coerceAtLeast(0)
+                topMargin = (y - actionSize / 2).coerceAtLeast(0)
+            }
+            it.layoutParams = it.layoutParams
+        }
+        fabHome?.let {
+            (it.layoutParams as FrameLayout.LayoutParams).apply {
+                leftMargin = (x - actionSize - 16).coerceAtLeast(0)
+                topMargin = (y + fabSize / 2 - actionSize / 2 + 16).coerceAtLeast(0)
+            }
+            it.layoutParams = it.layoutParams
+        }
+    }
+
+    /**
+     * 可拖动、可展开的悬浮菜单：主按钮常驻，点击展开"刷新/返回首页"两个功能按钮，
+     * 拖动可把整个菜单移到屏幕任意位置。
+     */
+    private fun buildFab(root: FrameLayout) {
+        val fabSize = 132
+        val actionSize = 112
+        val initialTop = 320
+
+        val fabColor = androidx.core.content.ContextCompat.getColor(this, R.color.webview_fab_background)
+        fun circularButton(icon: Int, desc: String): ImageButton = ImageButton(this).apply {
+            setImageResource(icon)
+            contentDescription = desc
+            background = android.graphics.drawable.GradientDrawable().apply {
+                shape = android.graphics.drawable.GradientDrawable.OVAL
+                setColor(fabColor)
+            }
+            scaleType = android.widget.ImageView.ScaleType.CENTER_INSIDE
+            setColorFilter(android.graphics.Color.WHITE)
+        }
+
+        val fab = circularButton(R.drawable.ic_more, AppText.get(R.string.ui_webview_menu)).apply {
+            layoutParams = FrameLayout.LayoutParams(fabSize, fabSize).apply {
+                gravity = android.view.Gravity.TOP or android.view.Gravity.START
+                leftMargin = 0
+                topMargin = initialTop
+            }
+        }
+        val btnRefresh = circularButton(R.drawable.ic_restart, AppText.get(R.string.ui_webview_refresh)).apply {
+            visibility = View.GONE
+            layoutParams = FrameLayout.LayoutParams(actionSize, actionSize).apply {
+                gravity = android.view.Gravity.TOP or android.view.Gravity.START
+            }
+            setOnClickListener { webView.reload(); toggleFab() }
+        }
+        val btnHome = circularButton(R.drawable.ic_home, AppText.get(R.string.ui_webview_back_to_app)).apply {
+            visibility = View.GONE
+            layoutParams = FrameLayout.LayoutParams(actionSize, actionSize).apply {
+                gravity = android.view.Gravity.TOP or android.view.Gravity.START
+            }
+            setOnClickListener { backToApp(); toggleFab() }
+        }
+        fabMain = fab
+        fabRefresh = btnRefresh
+        fabHome = btnHome
+
+        // 拖动：按下记起点与原 margin，移动改 margin，松开若没移动则视为点击展开/收起。
+        var downX = 0f
+        var downY = 0f
+        var originX = 0
+        var originY = 0
+        var moved = false
+        fab.setOnTouchListener { v, event ->
+            val lp = v.layoutParams as FrameLayout.LayoutParams
+            when (event.actionMasked) {
+                android.view.MotionEvent.ACTION_DOWN -> {
+                    downX = event.rawX; downY = event.rawY
+                    originX = lp.leftMargin
+                    originY = lp.topMargin
+                    moved = false
+                    true
+                }
+                android.view.MotionEvent.ACTION_MOVE -> {
+                    val dx = (event.rawX - downX).toInt()
+                    val dy = (event.rawY - downY).toInt()
+                    if (kotlin.math.abs(dx) > 8 || kotlin.math.abs(dy) > 8) moved = true
+                    lp.leftMargin = (originX + dx).coerceAtLeast(0)
+                        .coerceAtMost((root.width - v.width).coerceAtLeast(0))
+                    lp.topMargin = (originY + dy).coerceAtLeast(0)
+                        .coerceAtMost((root.height - v.height).coerceAtLeast(0))
+                    v.layoutParams = lp
+                    positionFabActions(fabSize, actionSize)
+                    true
+                }
+                android.view.MotionEvent.ACTION_UP -> {
+                    if (!moved) toggleFab()
+                    true
+                }
+                else -> false
+            }
+        }
+
+        root.addView(btnHome)
+        root.addView(btnRefresh)
+        root.addView(fab)
+
+        // root 测量完成后把主按钮定位到右上角（初始 leftMargin=0 会在左上角闪一下）。
+        root.post {
+            (fab.layoutParams as FrameLayout.LayoutParams).leftMargin =
+                (root.width - fabSize - 40).coerceAtLeast(0)
+            fab.layoutParams = fab.layoutParams
+            positionFabActions(fabSize, actionSize)
+        }
+    }
+
+    /** 回到 App 首页，并结束当前 WebView 页面。 */
+    private fun backToApp() {
+        startActivity(Intent(this, MainActivity::class.java).apply {
+            flags = Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP
+        })
+        finish()
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         val url = intent.getStringExtra("url") ?: HermesGateway.DASHBOARD_URL
@@ -40,21 +182,21 @@ class HermesWebActivity : LocalizedActivity() {
         // lightStatusIcons=true 纠正为深色图标（网页是浅色背景）。
         enableEdgeToEdge()
 
-        val root = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
+        // FrameLayout：WebView 铺满底层，悬浮按钮和进度条叠在上面。
+        // 完全沉浸式：不加任何状态栏 padding，WebView 占满整个屏幕（含状态栏区域）。
+        // 之前用 status_bar_height 加 padding 会挤压 WebView 高度，导致网页内部的
+        // 输入框被顶出可视区域。网页顶部本身有一段空白，透明状态栏悬浮其上不遮挡内容。
+        val root = FrameLayout(this).apply {
             setBackgroundColor(android.graphics.Color.WHITE)
-            // 完全沉浸式：不加任何状态栏 padding，WebView 占满整个屏幕（含状态栏区域）。
-            // 之前用 status_bar_height 加 padding 会挤压 WebView 高度，导致网页内部的
-            // 输入框被顶出可视区域。网页顶部本身有一段空白，透明状态栏悬浮其上不遮挡内容。
         }
-        // 隐藏青绿色进度分隔线：进度条移到工具栏上方且不显示（透明度0）
+        // 隐藏青绿色进度分隔线：进度条移到顶部且不显示（透明度0）
         val progress = ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal).apply {
-            layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 4)
+            layoutParams = FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 4)
             alpha = 0f
             visibility = View.GONE
         }
         webView = WebView(this).apply {
-            layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f)
+            layoutParams = FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
             settings.javaScriptEnabled = true
             settings.domStorageEnabled = true
             settings.useWideViewPort = true
@@ -75,6 +217,7 @@ class HermesWebActivity : LocalizedActivity() {
         root.addView(progress)
         root.addView(webView)
         setContentView(root)
+        buildFab(root)
 
         // Webapp 的凭据必须在该标签页的 sessionStorage 里，前端启动时才读得到
         // （`browser-transport.ts` 的 `browserBootstrap()` → `readWebappSession()`）。
