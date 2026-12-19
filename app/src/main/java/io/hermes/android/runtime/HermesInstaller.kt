@@ -36,6 +36,14 @@ import java.util.zip.GZIPInputStream
 object HermesInstaller {
     val DASHBOARD_PORT: Int = ComponentManifest.DASHBOARD_PORT
 
+    // HERMES 安装 git 源竞速候选（空格分隔，无空格字符）。首个 ls-remote 成功者胜出；
+    // 全部失败时脚本回退官方源。镜像仅为传输代理，内容仍指向 NousResearch/hermes-agent。
+    private const val HERMES_GIT_SOURCES =
+        "https://github.com/NousResearch/hermes-agent.git " +
+        "https://gh-proxy.com/https://github.com/NousResearch/hermes-agent.git " +
+        "https://ghproxy.net/https://github.com/NousResearch/hermes-agent.git " +
+        "https://github.moeyy.xyz/https://github.com/NousResearch/hermes-agent.git"
+
     enum class Step { PREPARE, ROOTFS, EXTRACT, BOOTSTRAP, HERMES, VERIFY, DONE }
 
     data class StepState(
@@ -481,6 +489,27 @@ object HermesInstaller {
             curl -fsSL --http1.1 --retry 4 --retry-all-errors --retry-delay 2 --max-time 120 \
               ${ComponentManifest.HERMES_INSTALL_URL_FALLBACK} -o /tmp/hermes-install.sh
             [ -s /tmp/hermes-install.sh ] || { echo "install.sh 下载失败"; exit 1; }
+            # git clone 源竞速。用户网络下 github.com 走 fake-ip，git pack 大传输易断；
+            # 并行探测候选源，取最快 ls-remote 成功者注入 HERMES_REPO_URL 给 install.sh。
+            # 全失败则回退官方源（保持原行为，fail-open）。纯 POSIX sh 写法，外层是 /bin/sh。
+            rm -rf /tmp/hermes-src-lock /tmp/hermes-src-winner
+            for url in ${HERMES_GIT_SOURCES}; do
+              (
+                if timeout 20 git ls-remote --exit-code --heads "${'$'}url" >/dev/null 2>&1; then
+                  # mkdir 原子争锁：只有第一个成功者写结果，保证“最快者胜出”
+                  if mkdir /tmp/hermes-src-lock 2>/dev/null; then
+                    printf '%s' "${'$'}url" > /tmp/hermes-src-winner
+                  fi
+                fi
+              ) &
+            done
+            wait
+            if [ -s /tmp/hermes-src-winner ]; then
+              export HERMES_REPO_URL="${'$'}(cat /tmp/hermes-src-winner)"
+              echo "HERMES_SRC chosen: ${'$'}HERMES_REPO_URL"
+            else
+              echo "HERMES_SRC all probes failed; using official source"
+            fi
             # 官方 install.sh 使用 bash 专有语法（for ((...)) / [[ ]]），
             # 必须用 bash 执行；用 sh(dash) 会报 "Bad for loop variable"。
             bash /tmp/hermes-install.sh --channel ${ComponentManifest.HERMES_CHANNEL} \
