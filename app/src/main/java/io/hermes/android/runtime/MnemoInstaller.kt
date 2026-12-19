@@ -44,6 +44,10 @@ object MnemoInstaller {
         "people:\n"
         ).toByteArray(Charsets.UTF_8)
 
+    /** P3 宿主侧接线指南（随包安装到 ~/.hermes/mnemo/docs/，程序文档，内容比对幂等更新）。 */
+    private const val P3_DOC_ASSET = "runtime/mnemo/docs/P3消息审核-宿主侧接线指南.md"
+    private const val P3_DOC_GUEST = "root/.hermes/mnemo/docs/P3消息审核-宿主侧接线指南.md"
+
     /**
      * 只检查、不修改。列出结构化问题清单供 UI 勾选式修复。
      * 核心数据 events.jsonl 损坏只报告（autoFixable=false），绝不覆盖。
@@ -53,6 +57,7 @@ object MnemoInstaller {
         val root = rootfs(context.filesDir)
         val scriptBytes = context.assets.open("runtime/mnemo/mnemo.py").use { it.readBytes() }
         val skillBytes = context.assets.open("runtime/mnemo/SKILL.md").use { it.readBytes() }
+        val docBytes = context.assets.open(P3_DOC_ASSET).use { it.readBytes() }
         val issues = mutableListOf<HealthIssue>()
         // 程序文件：缺失/内容异常都可自动修复
         data class Check(val file: File, val bytes: ByteArray, val id: String, val label: String)
@@ -60,6 +65,7 @@ object MnemoInstaller {
             Check(File(root, "root/.hermes/mnemo/mnemo.py"), scriptBytes, "mnemo_py", "mnemo.py"),
             Check(File(root, "root/.hermes/skills/mnemo/SKILL.md"), skillBytes, "skill", "SKILL.md"),
             Check(File(root, "usr/local/bin/mnemo"), wrapperBytes(), "wrapper", "mnemo 命令"),
+            Check(File(root, P3_DOC_GUEST), docBytes, "p3_doc", "P3 接线指南"),
         )
         checks.forEach { c ->
             when {
@@ -121,9 +127,11 @@ object MnemoInstaller {
 
         val scriptBytes = context.assets.open("runtime/mnemo/mnemo.py").use { it.readBytes() }
         val skillBytes = context.assets.open("runtime/mnemo/SKILL.md").use { it.readBytes() }
+        val docBytes = context.assets.open(P3_DOC_ASSET).use { it.readBytes() }
         if (wanted("mnemo_py")) writeIfChanged(File(dataDir, "mnemo.py"), scriptBytes, executable = true)
         if (wanted("skill")) writeIfChanged(File(root, "root/.hermes/skills/mnemo/SKILL.md"), skillBytes)
         if (wanted("wrapper")) writeIfChanged(File(root, "usr/local/bin/mnemo"), wrapperBytes(), executable = true)
+        if (wanted("p3_doc")) writeIfChanged(File(root, P3_DOC_GUEST), docBytes)
         // taxonomy.yml 是用户数据（词表），与 events.jsonl 同等保护：
         // 只在文件不存在时创建空骨架，已存在绝不动（哪怕内容不是骨架）。
         if (wanted("taxonomy")) {

@@ -213,10 +213,12 @@ aliases:
 - **这是"上下文判定 + 审计"，不是字段级硬鉴权**。CLI 侧只能硬验"来源标记是否家庭通道白名单"（`--src` ∈ `origin` / `weixin_home`）；`group`/`other`/缺失直接拒执行（E_pending_src_denied）+ 审计。
 - "回复者是不是主人本人"由 agent 按对话上下文认定，CLI 无字段级保证；"转发/他人代答无效"依赖批次码 + 仅最近批次 + 来源白名单三重约束与 agent 上下文判断，**不是密码学保证**。
 - 三道硬闸：① 来源白名单 `--src`；② `pending_audit.jsonl` 记录 accept/reject/expire/refuse，只增不改；③ 批次防呆码（单批免码，多批必须 `K7Q2 收 1` 前缀，缺码拒执行）。码只防误触，不做身份判定。
-- 降级（fail-open）：推送失败候选原样保留，错误写入 `pending_state.json` 的 `last_push_error`，`mnemo status` 可见，不告警不阻断。推送接线与候选生成器属 P3-b（本期不做，agent 侧另行接入）。
+- 降级（fail-open）：推送失败候选原样保留，不告警不阻断。推送接线与候选生成器属 P3-b（本期不做，宿主 agent 侧另行接入）。`last_push_error` 由**宿主**在推送失败时写入 `pending_state.json`，CLI 不写此字段，只初始化、读取并在 `mnemo status` 展示。
 - 验收项：a 触发 / b 收后落库与 add 一致 / c 跳全批 rejected / d 来源白名单与多批码拒执行 / e 14 天 TTL / f 候选不进检索统计 brief / g 批次规则 / h 审计完备。
 
 **v3.9 错误码**（符号命名空间，不占 W001–W010/E001–E002）：`W_pending_batch_multi`（多批缺码）、`E_pending_src_denied`（来源非白名单）、`E_pending_code_missing`（多批无码）、`E_pending_bad_spec`（序号非法）、`E_pending_batch_unknown`（批次码不存在/已关闭）、`E_pending_bad_reply`（回复无法解析）、`PENDING_TTL`（TTL 过期 notice）、`PENDING_ACCEPTED`/`PENDING_SKIPPED`（结果 notice）。
+
+> P3 宿主侧接线（推送、候选生成、回复认定、fail-open 写入）见 `~/.hermes/mnemo/docs/P3消息审核-宿主侧接线指南.md`（随包安装，全文不在此重复）。
 
 ## 配套 UI 行为约定（摘要）
 
