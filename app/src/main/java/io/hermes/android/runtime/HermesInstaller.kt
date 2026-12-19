@@ -162,9 +162,11 @@ object HermesInstaller {
             stepInstallHermes(context)
             stepVerify(context)
             // mnemo 骨架铺设（幂等；失败不阻断安装，仅记日志）
+            // 含 P3 宿主侧接线指南（p3_doc）：随骨架一并铺设到 ~/.hermes/mnemo/docs/
             try {
                 val r = MnemoInstaller.install(context)
                 log("MNEMO: ${r.message}")
+                log("MNEMO: P3 接线指南随骨架铺设（~/.hermes/mnemo/docs/）")
             } catch (e: Exception) {
                 log("MNEMO 铺设失败（不影响核心）: ${e.message}")
             }
