@@ -82,7 +82,10 @@ DEFAULTS = {
     "archived": False,
     "supersedes": [],   # v3.6 F1：本条取代的旧 id 列表（可选字段，旧数据 fail-open）
     "attachments": [],  # v3.8 F8：附件引用 [{type,ref,alt}]，只存引用不搬字节（可选，fail-open）
+    "scope": "unset",   # v4.0：口径作用域 situated|standing|unset（可选字段，旧数据读时补默认）
+    "review_if": "",    # v4.0：口径收回条件（可选字段，旧数据读时补默认）
 }
+SCOPE_ENUM = ("situated", "standing", "unset")
 BUSINESS_FIELDS = ("when", "people", "event", "tags", "quotes", "source")
 
 # ---------------- notice 结构化（W001-W010 / E001-E002）----------------
@@ -149,6 +152,11 @@ def normalize(raw, for_update=False, fill_when=False):
         item["tombstoned_by"] = raw["tombstoned_by"]
     # v3.8 F8：attachments 字段护栏——只保留 {type,ref,alt} 合法项，畸形降级为空（fail-open）
     item["attachments"] = _valid_attachments(item.get("attachments"))
+    # v4.0：scope/review_if 读时补默认并护栏（旧数据无键、非法值均 fail-open 归默认）
+    if item.get("scope") not in SCOPE_ENUM:
+        item["scope"] = "unset"
+    if not isinstance(item.get("review_if"), str):
+        item["review_if"] = ""
     for key in ("people", "tags", "quotes", "links"):
         if not isinstance(item[key], list):
             item[key] = []
@@ -2218,6 +2226,27 @@ def _save_pending_state(s):
     os.replace(tmp, PENDING_STATE)
 
 
+def _pending_scope_review(raw, strict=False):
+    """v4.0：从候选输入提取 scope / review_if，供顶层与 payload 双写（同一 helper 不分叉）。
+    strict=True 用于 pending add：非法 scope 报 E_pending_bad_scope 拒执行；
+    strict=False 用于读取旧行：归默认 unset / ""（fail-open）。"""
+    raw = raw if isinstance(raw, dict) else {}
+    scope = raw.get("scope")
+    if scope is None or scope == "":
+        scope = "unset"  # 可选字段缺省：不传等于 unset（含旧输入）
+    elif scope not in SCOPE_ENUM:
+        if strict:
+            err("E_pending_bad_scope: scope 必须是 situated|standing|unset 之一（当前: {}）".format(scope),
+                "E_pending_bad_scope")
+        scope = "unset"
+    review = raw.get("review_if")
+    if not isinstance(review, str):
+        if strict and review is not None:
+            err("E_pending_bad_review_if: review_if 必须是字符串", "E_pending_bad_review_if")
+        review = ""
+    return scope, review
+
+
 def _pending_all():
     """每行是一条候选记录；状态机以最后一次出现的 status 为准。"""
     latest = {}
@@ -2243,10 +2272,12 @@ def _batch_code(existing_codes):
             return code
 
 
-def _pending_audit(action, batch, ids, src, cmd, result, reason=""):
+def _pending_audit(action, batch, ids, src, cmd, result, reason="", reason_note=""):
     rec = {"ts": now_iso(), "action": action, "batch": batch,
            "ids": list(ids or []), "src": src, "cmd": str(cmd or ""),
            "result": result, "reason": str(reason or "")}
+    if reason_note:
+        rec["reason_note"] = str(reason_note)
     try:
         _append_jsonl(PENDING_AUDIT, rec)
     except Exception:
@@ -2275,14 +2306,17 @@ def _mark_pending(pids, status):
         _append_jsonl(PENDING, row)
 
 
-def _skip_batch(batch, src, cmdline):
+def _skip_batch(batch, src, cmdline, reason_note=""):
     active = [r for r in _pending_active() if str(r.get("batch") or "") == batch]
     pids = [r["id"] for r in active if r.get("id")]
+    note = str(reason_note or "")
     for r in active:
-        _append_jsonl(PENDING_REJECTED, {"id": r.get("id"), "batch": batch,
-                                         "reason": "skip", "created": now_iso()})
+        rej = {"id": r.get("id"), "batch": batch, "reason": "skip", "created": now_iso()}
+        if note:
+            rej["reason_note"] = note
+        _append_jsonl(PENDING_REJECTED, rej)
     _mark_pending(pids, "rejected")
-    _pending_audit("reject", batch, pids, src, cmdline, "ok")
+    _pending_audit("reject", batch, pids, src, cmdline, "ok", reason_note=note)
     _close_batch(batch)
     print(json.dumps({"skipped": len(pids), "batch": batch}, ensure_ascii=False))
 
@@ -2361,7 +2395,7 @@ def cmd_pending_expire(args):
             expired.append(r)
     for r in expired:
         _append_jsonl(PENDING_REJECTED, {"id": r.get("id"), "batch": r.get("batch"),
-                                         "reason": "ttl", "created": now_iso()})
+                                         "reason": "ttl", "reason_note": "", "created": now_iso()})
     if expired:
         _mark_pending([r["id"] for r in expired if r.get("id")], "expired")
         _auto_close_empty_batches()  # P1-1：TTL 清空批同步关批（回执 P2-3）
@@ -2445,7 +2479,8 @@ def cmd_pending_apply(args):
     rows = open_batches.get(batch, [])
     cmdline = "pending apply --reply {}".format(getattr(args, "reply", ""))
     if op == "skip":
-        _skip_batch(batch, getattr(args, "src"), cmdline)
+        _skip_batch(batch, getattr(args, "src"), cmdline,
+                    getattr(args, "reason", "") or "")
         return
     if op == "all":
         pids = [r["id"] for r in rows if r.get("id")]
@@ -2524,7 +2559,8 @@ def cmd_pending(args):
         _check_src(args)
         active = _pending_active()
         batch = _resolve_code(args, {str(r.get("batch") or "") for r in active})
-        _skip_batch(batch, getattr(args, "src"), "pending skip")
+        _skip_batch(batch, getattr(args, "src"), "pending skip",
+                    getattr(args, "reason", "") or "")
     elif sub == "expire":
         cmd_pending_expire(args)
     elif sub == "apply":
@@ -2545,10 +2581,19 @@ def cmd_pending(args):
         else:
             code = _batch_code(set(state.get("batches", {}).keys()))
         raw = read_stdin_json()
-        payload = raw.get("payload") if isinstance(raw, dict) and isinstance(raw.get("payload"), dict) else raw
+        payload = dict(raw.get("payload")) if isinstance(raw, dict) and isinstance(raw.get("payload"), dict) else dict(raw)
+        # v4.0：scope/review_if 顶层优先、回退 payload；同一 helper 校验后双写，不分叉
+        merged = dict(payload)
+        for k in ("scope", "review_if"):
+            if isinstance(raw, dict) and k in raw:
+                merged[k] = raw[k]
+        scope, review = _pending_scope_review(merged, strict=True)
+        payload["scope"] = scope
+        payload["review_if"] = review
         rec = {"id": "p-{}".format(uuid.uuid4().hex[:12]), "batch": code,
-               "raw": str(raw.get("raw") or (payload.get("event") if isinstance(payload, dict) else "") or ""),
-               "payload": payload, "created": now_iso(), "status": "pending",
+               "raw": str(raw.get("raw") or payload.get("event") or ""),
+               "payload": payload, "scope": scope, "review_if": review,
+               "created": now_iso(), "status": "pending",
                "batch_created": str(state["batches"].get(code, {}).get("created") or now_iso())}
         _append_jsonl(PENDING, rec)
         meta = state["batches"].setdefault(code, {"created": now_iso(), "size": 0,
@@ -2741,11 +2786,13 @@ def build_parser():
     pk = psub.add_parser("skip", help="本批全跳")
     pk.add_argument("--src", default=None)
     pk.add_argument("--code", default=None)
+    pk.add_argument("--reason", default="", help="v4.0：人写驳回理由，写入 pending_rejected.jsonl.reason_note 与审计")
     pe = psub.add_parser("expire", help="14 天 TTL 过期扫描")
     papp = psub.add_parser("apply", help="解析回复原文并执行")
     papp.add_argument("--reply", required=True, help="回复原文，如 收 3 5 / 收 all / 跳 / K7Q2 收 1")
     papp.add_argument("--src", default=None)
     papp.add_argument("--code", default=None, help="批次码（多批必填；也可含在 --reply 前缀）")
+    papp.add_argument("--reason", default="", help="v4.0：驳回理由（仅『跳』路径使用），写入 reason_note 与审计")
     pck = psub.add_parser("check", help="触发检测（≥5 且有新批）；--emit-summary 输出摘要")
     pck.add_argument("--emit-summary", action="store_true", dest="emit_summary")
     pad = psub.add_parser("add", help="注入一条候选（stdin JSON；生成侧接口，P3-b 用）")

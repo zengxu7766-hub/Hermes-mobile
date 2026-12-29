@@ -1,7 +1,7 @@
 ---
 name: mnemo
 description: "外接记忆 mnemo：记事件（mnemo add）、搜回忆（mnemo search）的轻量事件流水。"
-version: 3.9.0
+version: 4.0.0
 author: Hermes Agent
 license: MIT
 metadata:
@@ -33,7 +33,7 @@ metadata:
 ├── state.json       v3.6/v3.8 派生索引（失效链/墓碑，events_sha 自检，不备份，损坏自动重建；v3.8 墓碑从事件 tombstoned_by 派生）
 ├── taxonomy.yml     词表（可选；缺失 = 不启用词表）
 ├── pending.jsonl        v3.9 P3-a：候选池 append-only，状态以最后一次出现的 status 为准
-├── pending_rejected.jsonl  v3.9：被跳/TTL 过期的候选留证（append-only）
+├── pending_rejected.jsonl  v3.9/v4.0：被跳/TTL 过期的候选留证（append-only；reason_note 存人写驳回理由）
 ├── pending_audit.jsonl v3.9：审核审计（accept/reject/expire/refuse，只增不改）
 ├── pending_state.json  v3.9：批次元数据 + last_push_error（损坏按 pending 重建）
 └── （语义检索的模型与独立 python 环境由 UI 管理，agent 无需关心路径）
@@ -68,13 +68,13 @@ mnemo get <id>                      # 按 id 取一条（被取代发 SUPERSEDED
 mnemo update <id> < event.json      # 按 id 改
 mnemo delete <id>                   # 按 id 删
 mnemo merge <keep> <drops...> --yes # v3.8：合并去重，drop 记墓碑不物理删除，需 --yes 确认
-# v3.9 P3-a：候选池与消息审核（候选不进检索/统计/brief；UI 零改动）
-mnemo pending add < event.json      # 注入一条候选（stdin：{event,when,...} 或 {raw,payload}）；自动归当前未关闭批次
+# v3.9 P3-a / v4.0：候选池与消息审核（候选不进检索/统计/brief；UI 零改动）
+mnemo pending add < event.json      # 注入一条候选（stdin：{event,when,scope,review_if,...} 或 {raw,payload}）；scope 取 situated|standing|unset（缺省 unset），review_if 为收回条件字符串；自动归当前未关闭批次
 mnemo pending list [--all]          # 列候选（默认仅 pending；n 为展示序号）
 mnemo pending check [--emit-summary] # 触发检测：pending≥5 且有新批时 triggered=true；--emit-summary 输出摘要 JSON（首行批次码+编号列表≤10），并置 notified 防重推
-mnemo pending apply --reply "收 3 5" --src origin [--code 批次码]  # 主人回复执行：收 n / 收 all / 跳；多批须带批次码前缀（K7Q2 收 1）
-mnemo pending accept <序号...|all> --src origin|weixin_home [--code 批次码]  # 直接收
-mnemo pending skip --src origin|weixin_home [--code 批次码]       # 本批全跳
+mnemo pending apply --reply "收 3 5" --src origin [--code 批次码] [--reason 驳回理由]  # 主人回复执行：收 n / 收 all / 跳（--reason 仅用于跳）
+mnemo pending accept <序号...|all> --src origin|weixin_home [--code 批次码]  # 直接收，scope/review_if 随 payload 透传落库
+mnemo pending skip --src origin|weixin_home [--code 批次码] [--reason 驳回理由]  # 本批全跳，理由写 pending_rejected.jsonl.reason_note 与审计
 mnemo pending expire                # 14 天 TTL 扫描 → pending_rejected.jsonl
 mnemo recent [N]                    # 最近 N 条
 mnemo embed [--rebuild]             # 补缺嵌入 / 全量重建索引
@@ -113,6 +113,8 @@ v3.8 合并去重与附件引用：
 - `supersedes`（v3.6，可选）：本条取代的旧事件 id 数组，如 `["evt-20261201-xxx"]`；旧条内容不改，失效状态记在 state.json。写入时硬校验引用存在与无环（悬空/成环拒写）；常规检索默认不返回被取代条。`#待办` 完成用新条带 `#已办` 并 `supersedes` 旧待办条，不回头改旧条
 - `attachments`（v3.8，可选）：附件引用数组 `[{"type":"image","ref":"diary/123#res/45","alt":"蓝花瓶"}]`；type 取 image/audio/file，只存引用不搬字节；alt 可被检索；引用失效只报 `W_attachment_missing`
 - `tombstoned_by`（v3.8，可选，系统写入）：本条被 merge 合并入的 keep id；带此字段即为墓碑，常规检索/统计不出现，`get` 仍可见并发 `TOMBSTONED` notice。agent 不手写此字段
+- `scope`（v4.0，可选）：口径作用域 `situated`（具体情境）/ `standing`（长期偏好）/ `unset`（待定）；缺省 `unset`，旧事件读时补默认，不回填历史行。`pending add` 校验枚举（非法 `E_pending_bad_scope`），`pending accept` 随 payload 透传落库
+- `review_if`（v4.0，可选）：口径收回条件字符串，缺省 `""`；与 `scope` 同路径透传。驳回理由另存 `pending_rejected.jsonl.reason_note` 与 `pending_audit.jsonl.reason_note`（原 `reason` 保持 `skip`/`ttl` 机器码）
 
 ## 语义检索
 
@@ -216,7 +218,7 @@ aliases:
 - 降级（fail-open）：推送失败候选原样保留，不告警不阻断。推送接线与候选生成器属 P3-b（本期不做，宿主 agent 侧另行接入）。`last_push_error` 由**宿主**在推送失败时写入 `pending_state.json`，CLI 不写此字段，只初始化、读取并在 `mnemo status` 展示。
 - 验收项：a 触发 / b 收后落库与 add 一致 / c 跳全批 rejected / d 来源白名单与多批码拒执行 / e 14 天 TTL / f 候选不进检索统计 brief / g 批次规则 / h 审计完备。
 
-**v3.9 错误码**（符号命名空间，不占 W001–W010/E001–E002）：`W_pending_batch_multi`（多批缺码）、`E_pending_src_denied`（来源非白名单）、`E_pending_code_missing`（多批无码）、`E_pending_bad_spec`（序号非法）、`E_pending_batch_unknown`（批次码不存在/已关闭）、`E_pending_bad_reply`（回复无法解析）、`PENDING_TTL`（TTL 过期 notice）、`PENDING_ACCEPTED`/`PENDING_SKIPPED`（结果 notice）。
+**v3.9/v4.0 错误码**（符号命名空间，不占 W001–W010/E001–E002）：`W_pending_batch_multi`（多批缺码）、`E_pending_src_denied`（来源非白名单）、`E_pending_code_missing`（多批无码）、`E_pending_bad_spec`（序号非法）、`E_pending_batch_unknown`（批次码不存在/已关闭）、`E_pending_bad_reply`（回复无法解析）、`PENDING_TTL`（TTL 过期 notice）、`PENDING_ACCEPTED`/`PENDING_SKIPPED`（结果 notice）；**v4.0 新增** `E_pending_bad_scope`（scope 不在 situated|standing|unset）、`E_pending_bad_review_if`（review_if 非字符串）。
 
 > P3 宿主侧接线（推送、候选生成、回复认定、fail-open 写入）见 `~/.hermes/mnemo/docs/P3消息审核-宿主侧接线指南.md`（随包安装，全文不在此重复）。
 
